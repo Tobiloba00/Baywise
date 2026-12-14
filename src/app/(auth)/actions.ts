@@ -41,7 +41,10 @@ export async function signUp(_: AuthState, form: FormData): Promise<AuthState> {
     return { error: error.code === "weak_password" ? error.message : "We couldn't create that account. Check the email address." };
   }
   if (!data.session) return { message: "Check your email and open the confirmation link, then sign in." };
-  if (invite) redirect(next);
+  if (invite) {
+    const joined = await supabase.rpc("accept_invite", { invite_token: invite, person_name: name });
+    redirect(joined.error ? next : "/dashboard");
+  }
 
   const created = await supabase.rpc("create_shop", { shop_name: shop, person_name: name });
   if (created.error) redirect("/onboarding");

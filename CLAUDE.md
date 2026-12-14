@@ -14,7 +14,7 @@ Multi-tenant web app for US auto repair shops.
 
 - The access token is `SUPABASE_ACCESS_TOKEN` in `.env.local` (git-ignored). Load it from there; never print it, commit it or pass it as a command-line argument.
 - Apply database changes yourself with migrations in `supabase/migrations`. Do not ask the user to run SQL or click through the dashboard.
-- The token reaches every project on the account. Touch only the Baywise project.
+- The token reaches every project on the account. Touch only the Baywise project: `Baywise US` (`feptwhrmfehaittucdrb`, US East). The older `Baywise` project in Ireland is unused.
 
 ## Hard rules
 
@@ -83,6 +83,6 @@ Appointments, inventory, dashboard and reports, settings.
 
 ## Before launch
 
-- Auth email: no mail service is configured, so Supabase only sends confirmation emails to the project's own team members. Set up SMTP.
+- Email confirmation is off for the demo, so anyone can sign up with an address they don't own. Set up SMTP, then turn it back on.
 - Password reset is not built.
 - Minimum password length is 6 on the server; the app's form asks for 8.

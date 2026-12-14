@@ -1,5 +1,6 @@
 // What a visitor without an account can and cannot do. Needs a running server.
 import { chromium } from "playwright";
+import { ref } from "./sb.mjs";
 
 const base = process.env.BASE_URL ?? "http://localhost:3000";
 const browser = await chromium.launch();
@@ -16,7 +17,7 @@ for (const path of ["/dashboard", "/board", "/orders/ro-1048", "/customers/c1", 
 }
 
 // A forged session cookie must not get through.
-await page.context().addCookies([{ name: "sb-usljpoeozdqurywtefun-auth-token", value: "base64-eyJhY2Nlc3NfdG9rZW4iOiJ4In0", url: base }]);
+await page.context().addCookies([{ name: `sb-${ref}-auth-token`, value: "base64-eyJhY2Nlc3NfdG9rZW4iOiJ4In0", url: base }]);
 await page.goto(`${base}/settings`, { waitUntil: "networkidle" });
 ok("forged session is refused", new URL(page.url()).pathname === "/sign-in");
 await page.context().clearCookies();

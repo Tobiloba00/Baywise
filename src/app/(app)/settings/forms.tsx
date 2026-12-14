@@ -7,7 +7,7 @@ import { roleName } from "@/lib/data";
 import type { Role, Shop } from "@/lib/types";
 import { changeRole, inviteStaff, removeStaff, revokeInvite, updateShop, type Result } from "./actions";
 
-const zones = ["America/New_York", "America/Chicago", "America/Denver", "America/Phoenix", "America/Los_Angeles", "America/Anchorage", "Pacific/Honolulu"];
+const zones = [["America/New_York", "Eastern"], ["America/Chicago", "Central"], ["America/Denver", "Mountain"], ["America/Phoenix", "Arizona"], ["America/Los_Angeles", "Pacific"], ["America/Anchorage", "Alaska"], ["Pacific/Honolulu", "Hawaii"]];
 const roleOptions = Object.entries(roleName).map(([value, label]) => <option key={value} value={value}>{label}</option>);
 
 function Notice({ state }: { state: Result }) {
@@ -27,7 +27,7 @@ export function ShopForm({ shop }: { shop: Shop }) {
         <Field label="City, state, ZIP"><input className="input" name="city" defaultValue={shop.city} maxLength={200} /></Field>
         <Field label="Labor rate per hour"><input className="input" name="rate" inputMode="decimal" defaultValue={(shop.laborRateCents / 100).toFixed(2)} /></Field>
         <Field label="Time zone">
-          <select className="input" name="timezone" defaultValue={shop.timezone}>{zones.map((z) => <option key={z}>{z}</option>)}</select>
+          <select className="input" name="timezone" defaultValue={shop.timezone}>{zones.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
         </Field>
         <Field label="Sales tax rate (%)"><input className="input" name="tax" inputMode="decimal" defaultValue={shop.taxRateBps / 100} /></Field>
         <fieldset className="text-sm">

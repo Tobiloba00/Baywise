@@ -8,7 +8,7 @@ export const env = Object.fromEntries(
     .filter((l) => l && !l.startsWith("#") && l.includes("="))
     .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]),
 );
-export const ref = new URL(env.NEXT_PUBLIC_SUPABASE_URL ?? "https://usljpoeozdqurywtefun.supabase.co").hostname.split(".")[0];
+export const ref = new URL(env.NEXT_PUBLIC_SUPABASE_URL).hostname.split(".")[0];
 
 export async function management(path, init = {}) {
   const response = await fetch(`https://api.supabase.com/v1/projects/${ref}${path}`, {
