@@ -38,6 +38,8 @@ Multi-tenant web app for US auto repair shops.
 
 ## Design
 
+The job board has its own look: see `DESIGN.md`. The rules below cover every other screen.
+
 - Calm, premium, built for a busy shop. Original; not a Shopmonkey copy.
 - Warm off-white background, near-black text, one accent (deep orange), IBM Plex Sans.
 - No purple gradients, glass effects, emoji, or generic three-card hero.
@@ -81,17 +83,9 @@ Appointments, inventory, dashboard and reports, settings.
 - `node scripts/check-signed-out.mjs`, `npm run shots`, `npm run shots:product`. These need a running server; app screens also need `SHOT_EMAIL` and `SHOT_PASSWORD`.
 - Database changes: add a file in `supabase/migrations`, then `supabase db push --linked` with the token loaded from `.env.local`. Grant each new table explicitly; nothing is granted by default.
 
-## Current work: design exploration (started 2026-12-14)
+## Design exploration (done 2026-12-14)
 
-Phase 2 is built; Phase 3 waits for approval. The user asked for this first:
-
-1. [x] Install (done 2026-12-14; restart before using them), showing each command and source first (official sources only), then tell the user when to restart:
-   - `claude mcp add playwright -s user -- npx @playwright/mcp@latest` (github.com/microsoft/playwright-mcp)
-   - `npx impeccable install -y --providers=claude --scope=project`, then `npx impeccable telemetry off` (github.com/pbakaus/impeccable)
-   - `claude plugin install frontend-design@claude-plugins-official` (github.com/anthropics/claude-plugins-official)
-2. [x] Research product design inside and outside software (automotive dashboards, workshop signage, editorial layout) and repair shop software (what to avoid). Start from them, copy none, push further.
-3. [x] Built at `/directions/{floor,rack,times}` (sample data, temporary; delete after the choice). Three clearly different directions for the job board only, as working pages. Each: short idea, type, colour, icons, imagery. No invented reviews, logos or statistics. They may depart from the Design section below; the hard rules still apply.
-4. [ ] Screenshotted, critiqued and improved. Waiting for the user's choice; then apply it to the real `/board`, write DESIGN.md and remove `/directions`.
+The user chose "Painted floor" for the job board; it is applied to `/board` and recorded in `DESIGN.md`. The rest of the app keeps the Design section above until the user asks to carry it over. Phase 3 still waits for approval.
 
 ## Before launch
 

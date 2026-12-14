@@ -1,0 +1,191 @@
+/* Painted floor: sealed concrete, safety yellow bay lines, and sign colours that
+   carry the same meaning they do on a shop wall. See DESIGN.md. */
+.board {
+  --concrete: #dcdeda;
+  --paint: #ffffff;
+  --ink: #15181c;
+  --ink-2: #3f464d;
+  --yellow: #f2c200;
+  --blue: #0b4a8f;
+  --red: #a9241b;
+  --green: #17603c;
+  container-type: inline-size;
+  margin: 0 -1rem;
+  padding: 1rem 0.75rem;
+  background: var(--concrete);
+  color: var(--ink);
+  font-family: var(--font-board), sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.board ::selection { background: var(--yellow); color: var(--ink); }
+.board :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+.top { display: grid; gap: 0.75rem; margin-bottom: 0.75rem; }
+.top h1 { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.top p { color: var(--ink-2); font-size: 0.875rem; }
+
+.bays { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 5px solid var(--yellow); }
+.bay {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  min-height: 4.5rem;
+  padding: 0.375rem 0.5rem;
+  border-right: 5px solid var(--yellow);
+  background: #cfd2ce;
+}
+.bay:first-child { border-left: 5px solid var(--yellow); }
+.bayNo { font-size: 1.25rem; font-weight: 900; line-height: 1; }
+.bayCar { display: flex; flex-direction: column; font-size: 0.75rem; line-height: 1.25; overflow-wrap: anywhere; }
+.bayCar b { font-weight: 800; }
+.topCar { width: 1.5rem; height: 2.75rem; margin-bottom: 0.25rem; fill: var(--ink); }
+.glass { fill: #cfd2ce; }
+.free { background: transparent; color: var(--ink-2); }
+
+/* Promised today. The side padding keeps the now line off the edges. */
+.timeline { padding: 0.625rem 0.75rem 0.5rem; background: var(--paint); }
+.timeline h2 { font-size: 0.875rem; font-weight: 800; }
+.noneToday { padding: 0.5rem 0; font-size: 0.875rem; color: var(--ink-2); }
+.track { position: relative; font-size: 0.75rem; }
+.track ul li { position: relative; height: 2.75rem; }
+.mark {
+  position: absolute;
+  top: 0.25rem;
+  z-index: 1;
+  min-height: 2.25rem;
+  padding: 0 0.5rem;
+  border-radius: 3px;
+  color: #fff;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mark b { margin-right: 0.25rem; font-weight: 900; }
+.toneLate, .tone_waiting { background: var(--red); }
+.tone_ours { background: var(--blue); }
+.tone_ready { background: var(--green); }
+.now { position: absolute; top: 0; bottom: calc(1.25rem + 2px); width: 2px; margin-left: -1px; background: var(--yellow); }
+.axis { position: relative; border-top: 2px solid var(--concrete); }
+/* The exact promised time, on the line itself. */
+.dot { position: absolute; z-index: 1; top: -5px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; }
+.hours { position: relative; height: 1.25rem; color: var(--ink-2); }
+.hours li { position: absolute; top: 0.25rem; white-space: nowrap; }
+
+.said { min-height: 1.75rem; padding: 0.25rem 0; font-size: 0.875rem; font-weight: 700; }
+
+.lane { margin-bottom: 0.75rem; background: var(--paint); }
+.head {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  column-gap: 0.75rem;
+  padding: 0.75rem;
+  color: #fff;
+}
+.waiting .head { background: var(--red); }
+.ours .head { background: var(--blue); }
+.ready .head { background: var(--green); }
+.sign { width: 2rem; height: 2rem; fill: currentColor; grid-row: span 2; }
+.head h2 { font-size: 1.125rem; font-weight: 800; line-height: 1.2; }
+.head p { grid-column: 2; font-size: 0.8125rem; }
+.count { grid-column: 3; grid-row: 1 / span 2; font-size: 2rem; font-weight: 900; line-height: 1; }
+.chevron { grid-column: 4; grid-row: 1 / span 2; }
+.flipped { transform: rotate(180deg); }
+.toggle { position: absolute; inset: 0; cursor: pointer; }
+.head .toggle:focus-visible { outline-color: var(--yellow); outline-offset: -5px; }
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.375rem 0.75rem;
+  padding: 0.875rem 0.75rem;
+  border-bottom: 2px solid var(--concrete);
+  scroll-margin-block: 6rem;
+}
+.row:last-child { border-bottom: 0; }
+.picked { background: #fdf3c4; }
+.empty { padding: 1.25rem 0.75rem; color: var(--ink-2); }
+.when { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 0.375rem; font-weight: 800; font-size: 0.9375rem; white-space: nowrap; }
+.day { font-weight: 600; font-size: 0.8125rem; }
+.late { color: var(--red); }
+.flag { align-self: center; padding: 0.0625rem 0.375rem; background: var(--red); color: #fff; font-size: 0.75rem; }
+.who { display: flex; flex-direction: column; min-width: 0; }
+.who a { font-size: 1.0625rem; font-weight: 800; line-height: 1.25; }
+.who a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.who span { font-size: 0.875rem; color: var(--ink-2); }
+.money { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-size: 0.875rem; }
+.money b { font-size: 1.0625rem; font-weight: 800; }
+.money span { color: var(--ink-2); }
+.money .nobody { color: var(--red); font-weight: 700; }
+.note { grid-column: 1 / -1; font-size: 0.9375rem; }
+
+.act { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; }
+.main,
+.moreButton,
+.more a,
+.more select {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  background: var(--paint);
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.main { padding: 0 0.75rem; }
+.main:hover { background: var(--ink); color: #fff; }
+.waiting .main { background: var(--ink); color: #fff; }
+.waiting .main:hover { box-shadow: 0 0 0 3px var(--yellow); }
+.moreButton { width: 2.75rem; }
+.moreButton:hover, .moreButton[aria-expanded="true"], .more a:hover { background: var(--yellow); }
+
+.more { grid-column: 1 / -1; display: grid; gap: 0.5rem; padding-top: 0.25rem; }
+.more[hidden] { display: none; }
+.more label { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 700; }
+.more select { flex: 1; padding: 0 0.5rem; }
+.more a { padding: 0 0.75rem; }
+
+@media (min-width: 768px) {
+  .toggle, .chevron { display: none; }
+  .head { grid-template-columns: auto 1fr auto; }
+  .more { display: flex; flex-wrap: wrap; justify-content: flex-end; }
+}
+@media (max-width: 767px) {
+  .folded { display: none; }
+}
+@media (min-width: 1024px) {
+  .board { margin: 0; padding: 1rem; border-radius: 6px; }
+}
+
+/* Mid width: details on the left, the action held to the right. */
+@container (min-width: 36rem) and (max-width: 53.99rem) {
+  .row { grid-template-columns: minmax(0, 1fr) auto 12.5rem; column-gap: 1rem; }
+  .when, .who, .note { grid-column: 1; }
+  .money { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+  .act { grid-column: 3; grid-row: 1 / span 3; align-self: center; }
+}
+
+/* Room for one line per job, with the group's sign down the side. */
+@container (min-width: 54rem) {
+  .top { grid-template-columns: 1fr 30rem; align-items: end; }
+  .track ul li { height: 2rem; }
+  .mark { top: 0.125rem; min-height: 1.75rem; }
+  .lane { display: grid; grid-template-columns: 11.5rem 1fr; }
+  .head { grid-template-columns: 1fr auto; align-content: start; row-gap: 0.25rem; padding: 0.875rem; }
+  .sign { width: 2.25rem; height: 2.25rem; grid-row: 1; grid-column: 1; }
+  .count { grid-column: 2; grid-row: 1; font-size: 2.25rem; }
+  .head h2, .head p { grid-column: 1 / -1; }
+  .head h2 { font-size: 1rem; }
+  .row { grid-template-columns: 5.5rem minmax(0, 12rem) minmax(0, 1fr) 7rem 12.5rem; align-items: center; align-content: center; column-gap: 1rem; padding: 0.75rem 1rem; }
+  .when, .note, .money, .act { grid-column: auto; grid-row: auto; }
+  .when { flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.25; }
+  .hour { font-size: 1.0625rem; }
+  .flag { align-self: flex-start; margin-top: 0.125rem; }
+  .main, .moreButton, .more a, .more select { min-height: 2.25rem; }
+  .moreButton { width: 2.25rem; }
+}
