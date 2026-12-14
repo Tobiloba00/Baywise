@@ -78,6 +78,87 @@ add("a used invite has no preview", "anon", "select * from public.invite_preview
 add("a signed-out visitor cannot create a shop", "anon", "select public.create_shop('x', 'x')", { error: denied });
 add("a signed-out visitor cannot create an invite", "anon", "select public.create_invite('z@example.invalid', 'owner')", { error: denied });
 
+// Core records. Each shop gets a customer, a vehicle and an order.
+const later = "'2030-01-02 16:00'";
+for (const [who, key] of [["ownerA", "A"], ["ownerB", "B"]] as const) {
+  add(`${key} adds a customer`, who, `insert into public.customers (shop_id, name) values (':${key}', 'Customer ${key}') returning id`, { rows: 1, save: `cust${key}` });
+  add(`${key} adds a vehicle`, who, `select public.add_vehicle(':cust${key}', 2019, 'Honda', 'Civic', '', 'vin${key}', '', 1000)`, { rows: 1, save: `car${key}` });
+  add(`${key} opens an order`, who, `select public.create_order(':car${key}', 'Brakes squeak', 1200, ${later})`, { rows: 1, save: `order${key}` });
+}
+add("order numbers start at 1001 in each shop", "admin", "select 1 from public.repair_orders where id in (':orderA', ':orderB') and number = 1001", { rows: 2 });
+
+const records = ["customers", "vehicles", "vehicle_ownership", "repair_orders"];
+for (const table of records) {
+  add(`A sees only its own ${table}`, "ownerA", `select id from public.${table}`, { rows: 1 });
+  add(`A cannot read B's ${table}`, "ownerA", `select id from public.${table} where shop_id = ':B'`, { rows: 0 });
+  add(`B cannot read A's ${table}`, "ownerB", `select id from public.${table} where shop_id = ':A'`, { rows: 0 });
+  add(`a stranger sees no ${table}`, "outsider", `select id from public.${table}`, { rows: 0 });
+  add(`a signed-out visitor cannot read ${table}`, "anon", `select id from public.${table}`, { error: denied });
+  add(`A cannot delete B's ${table}`, "ownerA", `delete from public.${table} where shop_id = ':B'`, { error: denied });
+}
+
+add("A cannot insert a customer into B", "ownerA", "insert into public.customers (shop_id, name) values (':B', 'Planted')", { error: denied });
+add("A cannot insert a vehicle directly", "ownerA", "insert into public.vehicles (shop_id, year, make, model) values (':B', 2000, 'x', 'y')", { error: denied });
+add("A cannot insert ownership directly", "ownerA", "insert into public.vehicle_ownership (shop_id, vehicle_id, customer_id, started_on) values (':B', ':carB', ':custB', '2020-01-01')", { error: denied });
+add("A cannot insert an order directly", "ownerA", "insert into public.repair_orders (shop_id, number, customer_id, vehicle_id, opened_on, promised_at, concern, mileage_in) values (':B', 9, ':custB', ':carB', now(), now(), 'x', 1)", { error: denied });
+add("A cannot update B's customer", "ownerA", "update public.customers set name = 'Taken' where id = ':custB'", { rows: 0 });
+add("A cannot move its customer into B", "ownerA", "update public.customers set shop_id = ':B' where id = ':custA'", { error: denied });
+add("A cannot update B's vehicle", "ownerA", "update public.vehicles set plate = 'TAKEN' where id = ':carB'", { rows: 0 });
+add("A cannot update B's ownership", "ownerA", "update public.vehicle_ownership set ended_on = now() where shop_id = ':B'", { error: denied });
+add("A cannot update B's order", "ownerA", "update public.repair_orders set stage = 'closed' where id = ':orderB'", { error: denied });
+
+add("A cannot add a vehicle for B's customer", "ownerA", "select public.add_vehicle(':custB', 2019, 'Kia', 'Rio')", { error: "not found" });
+add("A cannot transfer B's vehicle", "ownerA", "select public.transfer_vehicle(':carB', ':custA', current_date - 1)", { error: "not found" });
+add("A cannot hand its vehicle to B's customer", "ownerA", "select public.transfer_vehicle(':carA', ':custB', current_date - 1)", { error: "not found" });
+add("A cannot open an order on B's vehicle", "ownerA", `select public.create_order(':carB', 'x', 1, ${later})`, { error: "not found" });
+add("A cannot edit B's order", "ownerA", `select public.update_order(':orderB', null, null, ${later}, 'x', '', '')`, { error: "not found" });
+add("A cannot move B's order", "ownerA", "select public.move_order(':orderB', 'closed')", { error: "not found" });
+add("A cannot assign B's owner to a job", "ownerA", `select public.update_order(':orderA', '${users.ownerB}', null, ${later}, 'x', '', '')`, { error: "not on your staff" });
+for (const call of ["add_vehicle(':custA', 2019, 'a', 'b')", "transfer_vehicle(':carA', ':custA', current_date)", `create_order(':carA', 'x', 1, ${later})`, "move_order(':orderA', 'closed')"]) {
+  add(`a stranger cannot call ${call.split("(")[0]}`, "outsider", `select public.${call}`, { error: "Only an owner|not found" });
+  add(`a signed-out visitor cannot call ${call.split("(")[0]}`, "anon", `select public.${call}`, { error: denied });
+}
+add("B's records are unchanged", "admin", "select 1 from public.repair_orders o join public.customers c on c.id = o.customer_id join public.vehicles v on v.id = o.vehicle_id where o.id = ':orderB' and o.stage = 'estimate' and c.name = 'Customer B' and v.plate = ''", { rows: 1 });
+add("an order cannot point at another shop's vehicle", "admin", "update public.repair_orders set vehicle_id = ':carB' where id = ':orderA'", { error: "foreign key" });
+add("ownership cannot point at another shop's customer", "admin", "update public.vehicle_ownership set customer_id = ':custB' where vehicle_id = ':carA'", { error: "foreign key" });
+
+// The desk and the technician
+add("a writer sees the shop's orders", "writer", "select id from public.repair_orders", { rows: 1 });
+add("a writer adds a second customer", "writer", "insert into public.customers (shop_id, name) values (':A', 'Second') returning id", { rows: 1, save: "second" });
+add("a VIN is used once", "writer", "select public.add_vehicle(':second', 2020, 'a', 'b', '', 'VINA')", { error: "already on file" });
+add("a transfer cannot be dated in the future", "writer", "select public.transfer_vehicle(':carA', ':second', current_date + 30)", { error: "future" });
+
+add("an unassigned technician sees no orders", "techA", "select id from public.repair_orders", { rows: 0 });
+add("an unassigned technician sees no vehicles", "techA", "select id from public.vehicles", { rows: 0 });
+add("an unassigned technician cannot move an order", "techA", "select public.move_order(':orderA', 'in_progress')", { error: "not found" });
+add("a writer assigns the job and a bay", "writer", `select public.update_order(':orderA', '${users.techA}', 2, ${later}, 'Brakes squeak', 'Check rotors', 'Waiting for a start')`, { rows: 1 });
+add("the technician sees the assigned order", "techA", "select id from public.repair_orders", { rows: 1 });
+add("the technician sees its vehicle", "techA", "select id from public.vehicles", { rows: 1 });
+add("a technician never sees customers", "techA", "select id from public.customers", { rows: 0 });
+add("a technician never sees ownership", "techA", "select id from public.vehicle_ownership", { rows: 0 });
+add("a technician cannot add a customer", "techA", "insert into public.customers (shop_id, name) values (':A', 'x')", { error: denied });
+add("a technician cannot edit a vehicle", "techA", "update public.vehicles set plate = 'X' where id = ':carA'", { rows: 0 });
+add("a technician cannot edit an order", "techA", `select public.update_order(':orderA', null, null, ${later}, 'x', '', '')`, { error: "Only an owner" });
+add("a technician cannot open an order", "techA", `select public.create_order(':carA', 'x', 1, ${later})`, { error: "Only an owner" });
+add("a technician cannot start unapproved work", "techA", "select public.move_order(':orderA', 'in_progress')", { error: "front desk" });
+add("a writer marks it approved", "writer", "select public.move_order(':orderA', 'approved')", { rows: 1 });
+add("changing stage clears the holding note", "admin", "select 1 from public.repair_orders where id = ':orderA' and hold_note = '' and bay = 2", { rows: 1 });
+add("the technician starts it", "techA", "select public.move_order(':orderA', 'in_progress')", { rows: 1 });
+add("a technician cannot close an order", "techA", "select public.move_order(':orderA', 'closed')", { error: "front desk" });
+
+add("a writer opens a second order", "writer", `select public.create_order(':carA', 'Oil change', 1300, ${later})`, { rows: 1, save: "extraOrder" });
+add("a bay holds one car", "writer", `select public.update_order(':extraOrder', null, 2, ${later}, 'Oil change', '', '')`, { error: "already has a car" });
+add("the technician still sees one order", "techA", "select id from public.repair_orders", { rows: 1 });
+add("the technician finishes", "techA", "select public.move_order(':orderA', 'ready')", { rows: 1 });
+add("a finished car leaves its bay", "admin", "select 1 from public.repair_orders where id = ':orderA' and bay is null", { rows: 1 });
+add("promised times are stored from the shop's clock", "admin", "select 1 from public.repair_orders where id = ':orderA' and promised_at = '2030-01-02 21:00+00'", { rows: 1 });
+add("a transfer keeps the history", "writer", "select public.transfer_vehicle(':carA', ':second', (now() at time zone 'America/New_York')::date)", { rows: 1 });
+add("both owners stay on record", "writer", "select id from public.vehicle_ownership where vehicle_id = ':carA'", { rows: 2 });
+add("only one of them is current", "writer", "select id from public.vehicle_ownership where vehicle_id = ':carA' and ended_on is null and customer_id = ':second'", { rows: 1 });
+add("the old order keeps its customer", "writer", "select id from public.repair_orders where id = ':orderA' and customer_id = ':custA'", { rows: 1 });
+add("an owner removes the technician", "ownerA", `delete from public.memberships where user_id = '${users.techA}'`, { rows: 1 });
+add("their orders become unassigned", "admin", "select 1 from public.repair_orders where id = ':orderA' and tech_id is null and shop_id = ':A'", { rows: 1 });
+
 const quote = (value: string) => `'${value.replaceAll("'", "''")}'`;
 const script = `
 do $test$
@@ -151,7 +232,7 @@ test("every public table has shop_id and row level security", async () => {
     from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind = 'r' order by 1`);
   // A new table must be added to the cases above before this list may change.
-  assert.deepEqual(tables, ["invites", "memberships", "shops"].map((name) => ({ name, rls: true, shop_id: true })));
+  assert.deepEqual(tables, ["customers", "invites", "memberships", "repair_orders", "shops", "vehicle_ownership", "vehicles"].map((name) => ({ name, rls: true, shop_id: true })));
 });
 
 cases.forEach((c, i) => {

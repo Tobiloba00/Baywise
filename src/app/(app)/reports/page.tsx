@@ -4,6 +4,7 @@ import { customerById, invoices, orderById, shop, staff } from "@/lib/data";
 import { hours, shortDate } from "@/lib/format";
 import { money, totals } from "@/lib/money";
 import { requireMember } from "@/lib/session";
+import { SampleNote } from "@/components/sample-note";
 
 export const metadata: Metadata = { title: "Reports" };
 
@@ -35,6 +36,7 @@ export default async function ReportsPage() {
 
   return (
     <>
+      <SampleNote />
       <PageHeader title="Reports" meta="Invoices sent December 1 to 14" />
       <dl className="panel mb-6 grid grid-cols-2 gap-y-2 py-1 lg:grid-cols-4 lg:divide-x lg:divide-line">
         {figures.map(([label, value]) => (

@@ -7,9 +7,6 @@ async function Member({ children }: { children: React.ReactNode }) {
   const me = await requireMember();
   return (
     <Shell shopName={me.shop.name} user={me.name} role={me.role}>
-      <p className="no-print mb-4 bg-sunken px-3 py-2 text-sm text-ink-2">
-        The customers, orders and figures on these screens are samples and are not saved.
-      </p>
       {children}
     </Shell>
   );

@@ -4,10 +4,13 @@ import { SearchList } from "@/components/search-list";
 import { Badge, PageHeader } from "@/components/ui";
 import { parts } from "@/lib/data";
 import { money } from "@/lib/money";
+import { SampleNote } from "@/components/sample-note";
+import { requireMember } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Inventory" };
 
-export default function InventoryPage() {
+export default async function InventoryPage() {
+  await requireMember(["owner", "service_writer"]);
   const rows = parts.map((p) => ({
     id: p.id,
     group: p.onHand <= p.reorderAt ? "Low stock" : "In stock",
@@ -25,6 +28,7 @@ export default function InventoryPage() {
 
   return (
     <>
+      <SampleNote />
       <PageHeader title="Inventory">
         <FormDialog
           trigger="Add part"

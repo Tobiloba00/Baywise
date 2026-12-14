@@ -1,44 +1,47 @@
 import type { Metadata } from "next";
-import { currentOwner, customerById, orders, shop, vehicleById, vehicleName, vehicles } from "@/lib/data";
-import { due, stageName } from "@/lib/format";
-import { money, totals } from "@/lib/money";
-import { FormDialog } from "@/components/form-dialog";
 import { SearchList } from "@/components/search-list";
-import { PageHeader, StageBadge } from "@/components/ui";
-import { newOrderFields } from "../new-order";
+import { EmptyState, PageHeader, StageBadge } from "@/components/ui";
+import { due, stageName } from "@/lib/format";
+import { carName, listOrders, shopContext } from "@/lib/records";
+import { NewOrder } from "../new-order";
 
 export const metadata: Metadata = { title: "Repair orders" };
 
-export default function OrdersPage() {
-  const rows = [...orders]
-    .sort((a, b) => b.number - a.number)
-    .map((o) => {
-      const customer = customerById(o.customerId).name;
-      const vehicle = vehicleById(o.vehicleId);
-      const total = totals(o.jobs.filter((j) => j.approval !== "declined"), shop).total;
-      return {
-        id: o.id,
-        href: `/orders/${o.id}`,
-        group: o.stage === "closed" ? "Closed" : "Open",
-        search: `${o.number} ${customer} ${vehicleName(vehicle)} ${vehicle.plate} ${stageName[o.stage]}`,
-        cells: [`#${o.number}`, customer, vehicleName(vehicle), <StageBadge key="s" stage={o.stage} />, due(o.promised), total ? money(total) : "No estimate"],
-      };
-    });
+export default async function OrdersPage() {
+  const { desk, today } = await shopContext();
+  const orders = await listOrders();
+
+  const rows = orders.map((o) => {
+    const vehicle = carName(o.vehicle);
+    const who = o.customer?.name ?? o.concern;
+    return {
+      id: o.id,
+      href: `/orders/${o.id}`,
+      group: o.stage === "closed" ? "Closed" : "Open",
+      search: `${o.number} ${who} ${vehicle} ${o.vehicle.plate} ${stageName[o.stage]}`,
+      cells: [`#${o.number}`, who, vehicle, <StageBadge key="s" stage={o.stage} />, due(o.promised, today), o.tech?.name ?? "Unassigned"],
+    };
+  });
 
   return (
     <>
-      <PageHeader title="Repair orders">
-        <FormDialog trigger="New repair order" title="New repair order" submit="Create" variant="primary" fields={newOrderFields(vehicles.map((v) => `${currentOwner(v).name}, ${vehicleName(v)}`))} />
-      </PageHeader>
-      <SearchList
-        rows={rows}
-        groups={["Open", "Closed", "All"]}
-        columns={["Order", "Customer", "Vehicle", "Stage", "Promised", "Total"]}
-        numeric={[5]}
-        phone={{ title: 1, subtitle: 2, aside: 5, badge: 3 }}
-        placeholder="Search number, customer, vehicle or plate"
-        noun="repair orders"
-      />
+      <PageHeader title="Repair orders">{desk && <NewOrder today={today} />}</PageHeader>
+      {rows.length === 0 ? (
+        <div className="panel">
+          <EmptyState title={desk ? "No repair orders yet" : "Nothing is assigned to you"}>
+            {desk ? "Open one when a car comes in. It will show here and on the job board." : "Jobs show here when the front desk gives you one."}
+          </EmptyState>
+        </div>
+      ) : (
+        <SearchList
+          rows={rows}
+          groups={["Open", "Closed", "All"]}
+          columns={["Order", desk ? "Customer" : "Concern", "Vehicle", "Stage", "Promised", "Technician"]}
+          phone={{ title: 1, subtitle: 2, aside: 0, badge: 3 }}
+          placeholder={desk ? "Search number, customer, vehicle or plate" : "Search number, vehicle or plate"}
+          noun="repair orders"
+        />
+      )}
     </>
   );
 }

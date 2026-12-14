@@ -79,6 +79,8 @@ Appointments, inventory, dashboard and reports, settings.
 - `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`
 - `npm test` (money and customer view), `npm run test:rls` (shop isolation, real database, always rolled back)
 - `node scripts/check-signed-out.mjs`, `npm run shots`, `npm run shots:product`. These need a running server; app screens also need `SHOT_EMAIL` and `SHOT_PASSWORD`.
+- Customers, vehicles, orders and the board are real. Appointments, inventory, reports and invoices still show sample data from `src/lib/data.ts` (marked with `SampleNote`).
+- Orders and ownership change only through database functions, never a direct write. Records are not deleted.
 - Database changes: add a file in `supabase/migrations`, then `supabase db push --linked` with the token loaded from `.env.local`. Grant each new table explicitly; nothing is granted by default.
 
 ## Before launch

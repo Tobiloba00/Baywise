@@ -1,32 +1,37 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useId, useRef, useState, useTransition } from "react";
 
 export type FieldSpec = {
   name: string;
   label: string;
   type?: "text" | "email" | "tel" | "number" | "date" | "time" | "textarea";
-  options?: string[];
+  options?: (string | { value: string; label: string })[];
   placeholder?: string;
   value?: string;
   optional?: boolean;
 };
 
 /**
- * A button that opens a form. Without `onSave` it is a Phase 1 preview: it says
- * plainly that nothing is stored.
+ * A button that opens a form. Without `action` or `onSave` it is a sample screen:
+ * it says plainly that nothing is stored.
  */
-export function FormDialog({ trigger, title, submit = "Save", fields, onSave, variant = "secondary" }: {
+export function FormDialog({ trigger, title, submit = "Save", fields, onSave, action, variant = "secondary" }: {
   trigger: React.ReactNode;
   title: string;
   submit?: string;
   fields: FieldSpec[];
   onSave?: (values: Record<string, string>) => string | void; // return a message to show an error
+  action?: (form: FormData) => Promise<{ error?: string; to?: string }>;
   variant?: "primary" | "secondary" | "quiet";
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+
+  const [saving, startSaving] = useTransition();
+  const router = useRouter();
 
   function close() {
     ref.current?.close();
@@ -44,9 +49,25 @@ export function FormDialog({ trigger, title, submit = "Save", fields, onSave, va
         className="m-auto max-h-[90dvh] w-[min(30rem,calc(100vw-2rem))] rounded-xl border border-line-strong bg-surface p-0 text-left text-ink shadow-xl backdrop:bg-ink/40"
       >
         <form
+          // Fresh values after a save.
+          key={fields.map((f) => f.value).join("|")}
           onSubmit={(event) => {
             event.preventDefault();
-            const values = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
+            const form = event.currentTarget;
+            const data = new FormData(form);
+            if (action) {
+              // What was typed stays in place if saving fails.
+              startSaving(async () => {
+                setMessage(null);
+                const result = await action(data);
+                if (result.error) return setMessage({ text: result.error, error: true });
+                form.reset();
+                close();
+                if (result.to) router.push(result.to);
+              });
+              return;
+            }
+            const values = Object.fromEntries(data) as Record<string, string>;
             if (!onSave) {
               setMessage({ text: "This is sample data, so nothing was saved.", error: false });
               return;
@@ -54,7 +75,7 @@ export function FormDialog({ trigger, title, submit = "Save", fields, onSave, va
             const error = onSave(values);
             if (error) setMessage({ text: error, error: true });
             else {
-              event.currentTarget.reset();
+              form.reset();
               close();
             }
           }}
@@ -69,7 +90,7 @@ export function FormDialog({ trigger, title, submit = "Save", fields, onSave, va
                 </span>
                 {f.options ? (
                   <select name={f.name} defaultValue={f.value} className="input">
-                    {f.options.map((o) => <option key={o}>{o}</option>)}
+                    {f.options.map((o) => (typeof o === "string" ? <option key={o}>{o}</option> : <option key={o.value} value={o.value}>{o.label}</option>))}
                   </select>
                 ) : f.type === "textarea" ? (
                   <textarea name={f.name} rows={3} defaultValue={f.value} placeholder={f.placeholder} required={!f.optional} className="input py-2" />
@@ -86,7 +107,7 @@ export function FormDialog({ trigger, title, submit = "Save", fields, onSave, va
           </div>
           <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
             <button type="button" className="btn btn-quiet" onClick={close}>Close</button>
-            <button type="submit" className="btn btn-primary">{submit}</button>
+            <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? "Saving…" : submit}</button>
           </div>
         </form>
       </dialog>

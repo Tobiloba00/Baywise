@@ -18,9 +18,9 @@ export function clock(time: string) {
 }
 
 /** "Today 4:00 PM", "Tomorrow 12:00 PM" or "Dec 16, 12:00 PM". */
-export function due(value: string) {
+export function due(value: string, today: string = TODAY) {
   const [date, time] = value.split("T");
-  const days = (parse(date).getTime() - parse(TODAY).getTime()) / 86_400_000;
+  const days = (parse(date).getTime() - parse(today).getTime()) / 86_400_000;
   const day = days === 0 ? "Today" : days === 1 ? "Tomorrow" : shortDate(date);
   return `${day} ${clock(time)}`;
 }

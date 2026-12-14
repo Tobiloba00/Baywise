@@ -2,11 +2,12 @@
 
 import { ChevronDown, Ellipsis } from "lucide-react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 import { Bays } from "@/components/bays";
+import { EmptyState } from "@/components/ui";
 import { clock, dayName, due } from "@/lib/format";
-import { money } from "@/lib/money";
 import type { Stage } from "@/lib/types";
+import { moveOrder } from "../actions";
 import { Timeline } from "./timeline";
 import s from "./board.module.css";
 
@@ -17,12 +18,12 @@ export type Job = {
   number: number;
   stage: OpenStage;
   vehicle: string;
-  customer: string;
-  phone: string;
+  customer: string | null; // hidden from technicians
+  phone: string | null;
+  concern: string;
   tech: string | null;
   bay: number | null;
   promised: string; // YYYY-MM-DDTHH:mm, shop time
-  total: number; // cents, 0 when there is no estimate yet
   note: string;
 };
 
@@ -30,13 +31,16 @@ const stageLabel: Record<OpenStage, string> = { estimate: "Estimate", approval: 
 
 /** The one thing the desk would do next, and where that moves the job (null: off the board). */
 const step: Record<OpenStage, { label: string; to: OpenStage | null }> = {
-  estimate: { label: "Send estimate", to: "approval" },
+  estimate: { label: "Estimate sent", to: "approval" },
   approval: { label: "Mark approved", to: "approved" },
   approved: { label: "Start job", to: "in_progress" },
   in_progress: { label: "Mark ready", to: "ready" },
   parts: { label: "Parts arrived", to: "in_progress" },
   ready: { label: "Picked up", to: null },
 };
+
+/** Stages a technician may move an approved job between. */
+const floorStages: OpenStage[] = ["in_progress", "parts", "ready"];
 
 /** What holds a car once it has moved on from where the note was written. */
 const holding: Record<OpenStage, string> = {
@@ -72,23 +76,32 @@ const lanes: { key: LaneKey; title: string; hint: string; icon: ReactNode; has: 
 
 const laneOf = (job: Job) => lanes.find((l) => l.has.includes(job.stage))!.key;
 
-export function Board({ initial, now }: { initial: Job[]; now: string }) {
-  const [jobs, setJobs] = useState(() => [...initial].sort((a, b) => a.promised.localeCompare(b.promised)));
+export function Board({ jobs: saved, now, desk }: { jobs: Job[]; now: string; desk: boolean }) {
+  // The card moves at once; the server's answer replaces this a moment later.
+  const [jobs, preview] = useOptimistic(
+    [...saved].sort((a, b) => a.promised.localeCompare(b.promised)),
+    (list, change: { id: string; to: OpenStage | null }) =>
+      change.to === null ? list.filter((j) => j.id !== change.id) : list.map((j) => (j.id === change.id ? { ...j, stage: change.to!, note: "", bay: change.to === "ready" ? null : j.bay } : j)),
+  );
+  const [, startMove] = useTransition();
   const [said, setSaid] = useState("");
   const [more, setMore] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   // Only phones collapse stage groups; the stylesheet shows every group on wider screens.
   const [shown, setShown] = useState<Record<LaneKey, boolean>>({ waiting: true, ours: false, ready: false });
-  const notedAt = new Map(initial.map((j) => [j.id, j.stage]));
+  const today = now.slice(0, 10);
 
   const isLate = (job: Job) => job.stage !== "ready" && job.promised < now;
   const tone = (job: Job) => (isLate(job) ? s.toneLate : s[`tone_${laneOf(job)}`]);
 
   const move = (job: Job, to: OpenStage | null) => {
     if (job.stage === to) return;
-    setJobs((list) => (to === null ? list.filter((j) => j.id !== job.id) : list.map((j) => (j.id === job.id ? { ...j, stage: to } : j))));
-    setSaid(`Order ${job.number} ${to === null ? "picked up and taken off the board" : `moved to ${stageLabel[to]}`}.`);
     setMore(null);
+    startMove(async () => {
+      preview({ id: job.id, to });
+      const { error } = await moveOrder(job.id, to ?? "closed");
+      setSaid(error ?? `Order ${job.number} ${to === null ? "picked up and taken off the board" : `moved to ${stageLabel[to]}`}.`);
+    });
   };
 
   const pick = (job: Job) => {
@@ -102,23 +115,34 @@ export function Board({ initial, now }: { initial: Job[]; now: string }) {
       <header className={s.top}>
         <div>
           <h1>Job board</h1>
-          <p>{dayName(now)}, {clock(now.slice(11))}. {jobs.length} cars open.</p>
+          <p>{dayName(now)}, {clock(now.slice(11))}. {jobs.length} {jobs.length === 1 ? "car" : "cars"} open.</p>
         </div>
-        <div className={s.floor}>
-          <Bays
-            bays={[1, 2, 3, 4].map((bay) => {
-              const job = jobs.find((j) => j.bay === bay && j.stage !== "ready");
-              return { bay, car: job && { vehicle: job.vehicle, who: job.tech, href: `/orders/${job.id}` } };
-            })}
-          />
-        </div>
+        {/* A technician only sees their own cars, so a floor plan would call full bays free. */}
+        {desk && (
+          <div className={s.floor}>
+            <Bays
+              bays={[1, 2, 3, 4].map((bay) => {
+                const job = jobs.find((j) => j.bay === bay && j.stage !== "ready");
+                return { bay, car: job && { vehicle: job.vehicle, who: job.tech, href: `/orders/${job.id}` } };
+              })}
+            />
+          </div>
+        )}
       </header>
 
-      <Timeline jobs={jobs} now={now} tone={tone} onPick={pick} />
+      {jobs.length > 0 && <Timeline jobs={jobs} now={now} tone={tone} onPick={pick} />}
 
       <p role="status" className={s.said}>{said}</p>
 
-      {lanes.map((lane) => {
+      {jobs.length === 0 && (
+        <div className="panel">
+          <EmptyState title={desk ? "No cars on the board" : "Nothing is assigned to you"} action={desk && <Link href="/orders" className="btn btn-primary">Go to repair orders</Link>}>
+            {desk ? "Open a repair order and the car shows here." : "Jobs show here when the front desk gives you one."}
+          </EmptyState>
+        </div>
+      )}
+
+      {jobs.length > 0 && lanes.map((lane) => {
         const list = jobs.filter((j) => lane.has.includes(j.stage));
         const open = shown[lane.key];
         return (
@@ -143,41 +167,46 @@ export function Board({ initial, now }: { initial: Job[]; now: string }) {
               {list.map((job) => {
                 const late = isLate(job);
                 const expanded = more === job.id;
-                const writeUp = job.stage === "estimate" && !job.total;
+                const floor = !desk && ["approved", ...floorStages].includes(job.stage);
+                const action = desk || (floor && job.stage !== "ready") ? step[job.stage] : null;
+                const choices: OpenStage[] = desk ? (Object.keys(stageLabel) as OpenStage[]) : floor ? [...new Set([job.stage, ...floorStages])] : [];
                 return (
                   <li key={job.id} id={job.id} className={picked === job.id ? `${s.row} ${s.picked}` : s.row}>
                     <p className={late ? `${s.when} ${s.late}` : s.when}>
-                      <span className={s.day}>{due(job.promised).replace(/,? \d+:\d+ [AP]M$/, "")}</span>
+                      <span className={s.day}>{due(job.promised, today).replace(/,? \d+:\d+ [AP]M$/, "")}</span>
                       <span className={s.hour}>{clock(job.promised.slice(11))}</span>
                       {late && <span className={s.flag}>Late</span>}
                     </p>
                     <div className={s.who}>
                       <Link href={`/orders/${job.id}`}>{job.vehicle}</Link>
-                      <span>{job.customer}, #{job.number}</span>
+                      <span>{job.customer ?? job.concern}, #{job.number}</span>
                     </div>
-                    <p className={s.note}>{job.stage === notedAt.get(job.id) && job.note ? job.note : holding[job.stage]}</p>
+                    <p className={s.note}>{job.note || holding[job.stage]}</p>
                     <p className={s.money}>
-                      <b>{job.total ? money(job.total) : "No estimate"}</b>
+                      <b>{job.bay ? `Bay ${job.bay}` : "No bay"}</b>
                       <span className={job.tech ? undefined : s.nobody}>{job.tech ?? "No technician"}</span>
                     </p>
                     <div className={s.act}>
-                      {writeUp ? (
-                        <Link href={`/orders/${job.id}`} className={s.main}>Write estimate</Link>
+                      {action ? (
+                        <button type="button" className={s.main} onClick={() => move(job, action.to)}>{action.label}</button>
                       ) : (
-                        <button type="button" className={s.main} onClick={() => move(job, step[job.stage].to)}>{step[job.stage].label}</button>
+                        <Link href={`/orders/${job.id}`} className={s.main}>Open order</Link>
                       )}
                       <button type="button" className={s.moreButton} aria-expanded={expanded} aria-controls={`more-${job.id}`} aria-label={`More for order ${job.number}`} onClick={() => setMore(expanded ? null : job.id)}>
                         <Ellipsis aria-hidden="true" size={20} />
                       </button>
                     </div>
                     <div id={`more-${job.id}`} className={s.more} hidden={!expanded}>
-                      <label>
-                        Move to
-                        <select value={job.stage} onChange={(e) => move(job, e.target.value as OpenStage)}>
-                          {Object.entries(stageLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                        </select>
-                      </label>
-                      <a href={`tel:${job.phone.replace(/\D/g, "")}`}>Call {job.phone}</a>
+                      {choices.length > 0 && (
+                        <label>
+                          Move to
+                          <select value={job.stage} onChange={(e) => move(job, e.target.value === "closed" ? null : (e.target.value as OpenStage))}>
+                            {choices.map((value) => <option key={value} value={value}>{stageLabel[value]}</option>)}
+                            {desk && <option value="closed">Picked up</option>}
+                          </select>
+                        </label>
+                      )}
+                      {job.phone && <a href={`tel:${job.phone.replace(/\D/g, "")}`}>Call {job.phone}</a>}
                       <Link href={`/orders/${job.id}`}>Open order</Link>
                     </div>
                   </li>

@@ -5,11 +5,11 @@ import { signIn } from "./sign-in.mjs";
 const base = process.env.BASE_URL ?? "http://localhost:3000";
 const laptop = { width: 1280, height: 800 };
 const phone = { width: 390, height: 760 };
+// order.png and order-phone.png show line items, which return in Phase 4. Until
+// then they are left as they are.
 const shots = [
   ["today", "/dashboard", laptop],
   ["today-phone", "/dashboard", phone],
-  ["order", "/orders/ro-1048", laptop],
-  ["order-phone", "/orders/ro-1048", phone],
   ["approval", "/a/sample-9Qk2vXr7LmTd4HcNpA8sWfE1uYbJ6gZo", phone],
   ["board", "/board", { width: 1440, height: 640 }],
   ["board-phone", "/board", phone],
@@ -27,8 +27,6 @@ for (const [name, path, viewport] of shots) {
   // Leave out the sample-data banner and the development badge.
   await page.addStyleTag({ content: "main > p.no-print, nextjs-portal { display: none }" });
   await page.evaluate(() => document.fonts.ready);
-  // Show the line items rather than the page header on the repair order.
-  if (name.startsWith("order")) await page.evaluate(() => window.scrollTo(0, 150));
   await page.screenshot({ path: `public/shots/${name}.png` });
   await context.close();
 }

@@ -1,35 +1,32 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Bays } from "@/components/bays";
-import { FormDialog } from "@/components/form-dialog";
-import { Badge, PageHeader, Panel, StageBadge } from "@/components/ui";
-import { appointments, currentOwner, customerById, invoices, orders, parts, shop, staff, staffById, TODAY, vehicleById, vehicleName, vehicles } from "@/lib/data";
+import { EmptyState, PageHeader, Panel, StageBadge } from "@/components/ui";
 import { clock, dayName, due } from "@/lib/format";
-import { money, totals } from "@/lib/money";
-import { newOrderFields } from "../new-order";
+import { carName, listOrders, shopContext, type Order } from "@/lib/records";
+import { NewOrder } from "../new-order";
 
 export const metadata: Metadata = { title: "Today" };
 
-export default function Dashboard() {
-  const open = orders.filter((o) => o.stage !== "closed");
-  const waiting = open.filter((o) => o.stage === "approval");
-  const waitingValue = waiting.reduce((sum, o) => sum + totals(o.jobs.filter((j) => j.approval === "pending"), shop).total, 0);
-  const balance = invoices.reduce((sum, i) => sum + totals(i.jobs, shop).total - i.payments.reduce((s, p) => s + p.amountCents, 0), 0);
-  const today = appointments.filter((a) => a.date === TODAY);
-  const low = parts.filter((p) => p.onHand <= p.reorderAt);
-  const bays = [1, 2, 3, 4].map((bay) => ({ bay, order: open.find((o) => o.bay === bay) }));
+export default async function Dashboard() {
+  const { desk, now, today } = await shopContext();
+  const open = (await listOrders({ open: true })).sort((a, b) => a.promised.localeCompare(b.promised));
+  const late = (o: Order) => o.stage !== "ready" && o.promised < now;
+  const promised = open.filter((o) => o.promised.startsWith(today) || late(o));
+  const attention = open.filter((o) => ["approval", "parts", "ready", "estimate"].includes(o.stage));
+  const who = (o: Order) => o.customer?.name ?? o.concern;
 
   const figures = [
-    { label: "Open repair orders", value: String(open.length), href: "/orders" },
-    { label: "Awaiting approval", value: money(waitingValue), href: "/board" },
-    { label: "Ready for pickup", value: String(open.filter((o) => o.stage === "ready").length), href: "/board" },
-    { label: "Unpaid balance", value: money(balance), href: "/reports" },
+    { label: "Open repair orders", value: open.length, href: "/orders" },
+    { label: "Awaiting approval", value: open.filter((o) => o.stage === "approval").length, href: "/board" },
+    { label: "Ready for pickup", value: open.filter((o) => o.stage === "ready").length, href: "/board" },
+    { label: "Late", value: open.filter(late).length, href: "/board" },
   ];
 
   return (
     <>
-      <PageHeader title={dayName(TODAY)} meta={`${today.length} appointments today`}>
-        <FormDialog trigger="New repair order" title="New repair order" submit="Create" variant="primary" fields={newOrderFields(vehicles.map((v) => `${currentOwner(v).name}, ${vehicleName(v)}`))} />
+      <PageHeader title={dayName(today)} meta={`${open.length} ${open.length === 1 ? "car" : "cars"} open`}>
+        {desk && <NewOrder today={today} />}
       </PageHeader>
 
       <div className="panel mb-6 grid grid-cols-2 lg:grid-cols-4">
@@ -41,62 +38,73 @@ export default function Dashboard() {
         ))}
       </div>
 
-      <section aria-label="In the bays" className="mb-6">
-        <Bays
-          bays={bays.map(({ bay, order }) => ({
-            bay,
-            car: order && { vehicle: vehicleName(vehicleById(order.vehicleId)), who: staffById(order.techId)?.name ?? null, href: `/orders/${order.id}` },
-          }))}
-        />
-      </section>
+      {/* A technician only sees their own cars, so a floor plan would call full bays free. */}
+      {desk && (
+        <section aria-label="In the bays" className="mb-6">
+          <Bays
+            bays={[1, 2, 3, 4].map((bay) => {
+              const order = open.find((o) => o.bay === bay);
+              return { bay, car: order && { vehicle: carName(order.vehicle), who: order.tech?.name ?? null, href: `/orders/${order.id}` } };
+            })}
+          />
+        </section>
+      )}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
-        <Panel title="Needs your attention">
-          <ul className="divide-y divide-line">
-            {open.filter((o) => ["approval", "parts", "ready", "estimate"].includes(o.stage)).map((o) => (
-              <li key={o.id}>
-                <Link href={`/orders/${o.id}`} className="flex items-start justify-between gap-4 px-4 py-3 hover:bg-sunken">
-                  <span className="min-w-0">
-                    <span className="block font-medium">{customerById(o.customerId).name}</span>
-                    <span className="block text-sm text-muted">#{o.number} · {vehicleName(vehicleById(o.vehicleId))}</span>
-                  </span>
-                  <span className="shrink-0 text-right">
-                    <StageBadge stage={o.stage} />
-                    <span className="mt-1 block text-xs text-muted">Due {due(o.promised)}</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Panel>
-
-        <div className="space-y-6">
-          <Panel title="Today's schedule" action={<Link href="/appointments" className="link text-sm">All</Link>}>
-            <ul className="divide-y divide-line">
-              {today.map((a) => (
-                <li key={a.id} className="flex gap-3 px-4 py-3">
-                  <span className="w-20 shrink-0 text-sm font-semibold tabular-nums">{clock(a.time)}</span>
-                  <span className="min-w-0 flex-1 text-sm">
-                    <span className="block font-medium">{customerById(a.customerId).name}</span>
-                    <span className="block text-muted">{a.reason} · {staff.find((s) => s.id === a.techId)?.name ?? "Unassigned"}</span>
-                  </span>
-                  {!a.confirmed && <span><Badge tone="warn">Unconfirmed</Badge></span>}
-                </li>
-              ))}
-            </ul>
+      {open.length === 0 ? (
+        <div className="panel">
+          <EmptyState title={desk ? "No open repair orders" : "Nothing is assigned to you"}>
+            {desk ? "Add a customer and their vehicle, then open a repair order. The day fills in from there." : "Jobs show here when the front desk gives you one."}
+          </EmptyState>
+        </div>
+      ) : (
+        <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
+          <Panel title="Needs your attention">
+            {attention.length === 0 ? (
+              <EmptyState title="Nothing is stuck">Every open car is approved or being worked on.</EmptyState>
+            ) : (
+              <ul className="divide-y divide-line">
+                {attention.map((o) => (
+                  <li key={o.id}>
+                    <Link href={`/orders/${o.id}`} className="flex items-start justify-between gap-4 px-4 py-3 hover:bg-sunken">
+                      <span className="min-w-0">
+                        <span className="block font-medium">{who(o)}</span>
+                        <span className="block text-sm text-muted">#{o.number}, {carName(o.vehicle)}</span>
+                      </span>
+                      <span className="shrink-0 text-right">
+                        <StageBadge stage={o.stage} />
+                        <span className="mt-1 block text-xs text-muted">Due {due(o.promised, today).replace(/^T/, "t")}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Panel>
-          <Panel title="Low stock" action={<Link href="/inventory" className="link text-sm">Inventory</Link>}>
-            <ul className="divide-y divide-line text-sm">
-              {low.map((p) => (
-                <li key={p.id} className="flex justify-between gap-3 px-4 py-2.5">
-                  <span>{p.name}</span>
-                  <span className={`shrink-0 font-medium tabular-nums ${p.onHand === 0 ? "text-bad" : "text-warn"}`}>{p.onHand ? `${p.onHand} left` : "Out"}</span>
-                </li>
-              ))}
-            </ul>
+
+          <Panel title="Promised today" action={<Link href="/board" className="link text-sm">Job board</Link>}>
+            {promised.length === 0 ? (
+              <EmptyState title="No cars are promised today" />
+            ) : (
+              <ul className="divide-y divide-line">
+                {promised.map((o) => (
+                  <li key={o.id}>
+                    <Link href={`/orders/${o.id}`} className="flex gap-3 px-4 py-3 text-sm hover:bg-sunken">
+                      <span className={`w-20 shrink-0 font-semibold tabular-nums ${late(o) ? "text-bad" : ""}`}>
+                        {o.promised.startsWith(today) ? clock(o.promised.slice(11)) : due(o.promised, today).replace(/,? \d+:\d+ [AP]M$/, "")}
+                        {late(o) && <span className="block">Late</span>}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-medium">{carName(o.vehicle)}</span>
+                        <span className="block text-muted">{who(o)}. {o.tech?.name ?? "No technician"}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Panel>
         </div>
-      </div>
+      )}
     </>
   );
 }

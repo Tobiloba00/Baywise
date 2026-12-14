@@ -1,59 +1,80 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { FormDialog } from "@/components/form-dialog";
 import { Facts, PageHeader, Panel, StageBadge } from "@/components/ui";
-import { customerById, invoices, orderById, orders, SAMPLE_TOKEN, shop, staffById, vehicleById, vehicleName } from "@/lib/data";
-import { due, longDate, miles } from "@/lib/format";
-import { Jobs } from "./jobs";
+import { due, longDate, miles, stageName } from "@/lib/format";
+import { carName, getOrder, listStaff, shopContext } from "@/lib/records";
+import type { Stage } from "@/lib/types";
+import { updateOrder } from "../../actions";
+import { StageSelect } from "./stage-select";
 
 export const metadata: Metadata = { title: "Repair order" };
 
-export const generateStaticParams = () => orders.map((o) => ({ id: o.id }));
-
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
-  const order = orderById((await params).id);
+  const { desk, today } = await shopContext();
+  const order = await getOrder((await params).id);
   if (!order) notFound();
-  const customer = customerById(order.customerId);
-  const vehicle = vehicleById(order.vehicleId);
-  const invoice = invoices.find((i) => i.orderId === order.id);
+  const staff = desk ? await listStaff() : [];
+  const { customer, vehicle } = order;
+  const canMove = desk || ["approved", "in_progress", "parts", "ready"].includes(order.stage);
+  const choices: Stage[] = desk ? (Object.keys(stageName) as Stage[]) : ["in_progress", "parts", "ready"];
+  const finished = order.stage === "ready" || order.stage === "closed";
 
   return (
     <>
       <PageHeader
         back={{ href: "/orders", label: "Repair orders" }}
-        title={`#${order.number} · ${vehicleName(vehicle)}`}
-        meta={<span className="flex flex-wrap items-center gap-2"><StageBadge stage={order.stage} /> Promised {due(order.promised)}</span>}
+        title={`#${order.number}, ${carName(vehicle)}`}
+        meta={<span className="flex flex-wrap items-center gap-2"><StageBadge stage={order.stage} /> Promised {due(order.promised, today).replace(/^T/, "t")}</span>}
       >
-        {order.id === "ro-1048" && <Link href={`/a/${SAMPLE_TOKEN}`} className="btn btn-secondary">View customer page</Link>}
-        {invoice && <Link href={`/orders/${order.id}/invoice`} className="btn btn-primary">Invoice #{invoice.number}</Link>}
+        {canMove && <StageSelect id={order.id} stage={order.stage} choices={choices} />}
+        {desk && (
+          <FormDialog
+            trigger="Edit job"
+            title={`Edit order #${order.number}`}
+            action={updateOrder.bind(null, order.id)}
+            fields={[
+              { name: "tech", label: "Technician", value: order.tech?.id ?? "", options: [{ value: "", label: "Unassigned" }, ...staff.map((m) => ({ value: m.id, label: m.name }))] },
+              { name: "bay", label: "Bay", value: String(order.bay ?? ""), options: [{ value: "", label: "No bay" }, ...(finished ? [] : [1, 2, 3, 4].map((n) => ({ value: String(n), label: `Bay ${n}` })))] },
+              { name: "date", label: "Promised date", type: "date", value: order.promised.slice(0, 10) },
+              { name: "time", label: "Promised time", type: "time", value: order.promised.slice(11) },
+              { name: "concern", label: "Customer concern", type: "textarea", value: order.concern },
+              { name: "hold", label: "What is holding it", value: order.holdNote, optional: true, placeholder: "Shown on the job board" },
+              { name: "internal", label: "Internal note", type: "textarea", value: order.internalNote, optional: true },
+            ]}
+          />
+        )}
       </PageHeader>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-6">
           <Panel title="Customer concern">
             <p className="px-4 py-3">{order.concern}</p>
           </Panel>
-          <Jobs initial={order.jobs} rules={shop} invoiced={Boolean(invoice)} />
+          {order.holdNote && (
+            <Panel title="What is holding it">
+              <p className="px-4 py-3">{order.holdNote}</p>
+            </Panel>
+          )}
+          <Panel title="Shop notes">
+            <Facts items={[["Technician", order.tech?.name ?? "Unassigned"], ["Bay", order.bay ?? "None"], ["Opened", longDate(order.openedOn)]]} />
+            {order.internalNote && <p className="border-t border-line px-4 py-3 text-sm">{order.internalNote}<span className="mt-1 block text-xs text-muted">Internal. Customers never see this.</span></p>}
+          </Panel>
         </div>
 
-        <div className="grid items-start gap-6 md:grid-cols-2 xl:grid-cols-1">
-          <Panel title="Customer" action={<Link href={`/customers/${customer.id}`} className="link text-sm">Open</Link>}>
-            <Facts items={[
-              ["Name", customer.name],
-              ["Phone", <a key="p" href={`tel:${customer.phone}`} className="link">{customer.phone}</a>],
-              ["Prefers", customer.contact],
-            ]} />
-          </Panel>
+        <div className="grid items-start gap-6 md:grid-cols-2 lg:grid-cols-1">
+          {customer && (
+            <Panel title="Customer" action={<Link href={`/customers/${customer.id}`} className="link text-sm">Open</Link>}>
+              <Facts items={[
+                ["Name", customer.name],
+                ["Phone", customer.phone ? <a key="p" href={`tel:${customer.phone}`} className="link">{customer.phone}</a> : "None"],
+                ["Prefers", customer.contact],
+              ]} />
+            </Panel>
+          )}
           <Panel title="Vehicle" action={<Link href={`/vehicles/${vehicle.id}`} className="link text-sm">History</Link>}>
-            <Facts items={[["Plate", vehicle.plate], ["VIN", vehicle.vin], ["Mileage in", miles(order.mileageIn)]]} />
-          </Panel>
-          <Panel title="Shop notes">
-            <Facts items={[
-              ["Technician", staffById(order.techId)?.name ?? "Unassigned"],
-              ["Bay", order.bay ?? "None"],
-              ["Opened", longDate(order.openedOn)],
-            ]} />
-            {order.internalNote && <p className="border-t border-line px-4 py-3 text-sm">{order.internalNote}<span className="mt-1 block text-xs text-muted">Internal. Customers never see this.</span></p>}
+            <Facts items={[["Plate", vehicle.plate || "None"], ["VIN", vehicle.vin || "None"], ["Mileage in", miles(order.mileageIn)]]} />
           </Panel>
         </div>
       </div>

@@ -12,15 +12,15 @@ const items = [
   { href: "/dashboard", label: "Today", icon: House },
   { href: "/board", label: "Job board", icon: Columns3 },
   { href: "/orders", label: "Repair orders", short: "Orders", icon: ClipboardList },
-  { href: "/customers", label: "Customers", icon: Users },
-  { href: "/appointments", label: "Appointments", icon: CalendarDays },
-  { href: "/inventory", label: "Inventory", icon: Package },
+  { href: "/customers", label: "Customers", icon: Users, deskOnly: true },
+  { href: "/appointments", label: "Appointments", icon: CalendarDays, deskOnly: true },
+  { href: "/inventory", label: "Inventory", icon: Package, deskOnly: true },
   { href: "/reports", label: "Reports", icon: BarChart3, ownerOnly: true },
   { href: "/settings", label: "Settings", icon: Settings, ownerOnly: true },
 ];
 
 export function Shell({ shopName, user, role, children }: { shopName: string; user: string; role: Role; children: React.ReactNode }) {
-  const nav = items.filter((item) => !item.ownerOnly || role === "owner");
+  const nav = items.filter((item) => (!item.ownerOnly || role === "owner") && (!item.deskOnly || role !== "technician"));
   const path = usePathname();
   const [more, setMore] = useState(false);
   const active = (href: string) => path === href || path.startsWith(`${href}/`) || (href === "/customers" && path.startsWith("/vehicles"));
@@ -71,7 +71,7 @@ export function Shell({ shopName, user, role, children }: { shopName: string; us
             </button>
           </div>
         )}
-        <div className="grid grid-cols-5">
+        <div className="grid auto-cols-fr grid-flow-col">
           {nav.slice(0, 4).map(({ href, label, short, icon: Icon }) => (
             <Link
               key={href}

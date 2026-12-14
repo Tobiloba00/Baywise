@@ -3,14 +3,18 @@ import { FormDialog } from "@/components/form-dialog";
 import { Badge, PageHeader } from "@/components/ui";
 import { appointments, currentOwner, customerById, staff, staffById, TODAY, vehicleById, vehicleName, vehicles } from "@/lib/data";
 import { clock, dayName } from "@/lib/format";
+import { SampleNote } from "@/components/sample-note";
+import { requireMember } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Appointments" };
 
 const week = ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"];
 
-export default function AppointmentsPage() {
+export default async function AppointmentsPage() {
+  await requireMember(["owner", "service_writer"]);
   return (
     <>
+      <SampleNote />
       <PageHeader title="Appointments" meta="Week of December 14">
         <FormDialog
           trigger="Book appointment"

@@ -3,32 +3,41 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FormDialog } from "@/components/form-dialog";
 import { EmptyState, Facts, PageHeader, Panel, StageBadge } from "@/components/ui";
-import { currentOwner, customerById, customers, orders, vehicleName, vehicles } from "@/lib/data";
 import { longDate, miles } from "@/lib/format";
+import { carName, getVehicle, listCustomers, listOrders, shopContext } from "@/lib/records";
+import { transferVehicle, updateVehicle } from "../../actions";
+import { vehicleFields } from "../fields";
 
 export const metadata: Metadata = { title: "Vehicle" };
 
-export const generateStaticParams = () => vehicles.map((v) => ({ id: v.id }));
-
 export default async function VehiclePage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const vehicle = vehicles.find((v) => v.id === id);
+  const { desk, today } = await shopContext();
+  const vehicle = await getVehicle((await params).id);
   if (!vehicle) notFound();
-  const owner = currentOwner(vehicle);
-  const history = orders.filter((o) => o.vehicleId === id).sort((a, b) => b.number - a.number);
+  const [history, customers] = await Promise.all([listOrders({ vehicleId: vehicle.id }), desk ? listCustomers() : []]);
+  const owner = vehicle.owners.find((o) => !o.to)?.customer;
+  const others = customers.filter((c) => c.id !== owner?.id).map((c) => ({ value: c.id, label: c.name }));
 
   return (
     <>
-      <PageHeader back={{ href: `/customers/${owner.id}`, label: owner.name }} title={`${vehicleName(vehicle)} ${vehicle.trim}`} meta={`${vehicle.plate} · ${miles(vehicle.mileage)}`}>
-        <FormDialog
-          trigger="Transfer owner"
-          title="Transfer to a new owner"
-          submit="Transfer"
-          fields={[
-            { name: "owner", label: "New owner", options: customers.filter((c) => c.id !== owner.id).map((c) => c.name) },
-            { name: "date", label: "Transfer date", type: "date", value: "2026-12-14" },
-          ]}
-        />
+      <PageHeader
+        back={owner ? { href: `/customers/${owner.id}`, label: owner.name } : { href: "/board", label: "Job board" }}
+        title={`${carName(vehicle)} ${vehicle.trim}`.trim()}
+        meta={`${vehicle.plate && `${vehicle.plate}, `}${miles(vehicle.mileage)}`}
+      >
+        {desk && <FormDialog trigger="Edit" title="Edit vehicle" action={updateVehicle.bind(null, vehicle.id)} fields={vehicleFields(vehicle)} />}
+        {desk && others.length > 0 && (
+          <FormDialog
+            trigger="Transfer owner"
+            title="Transfer to a new owner"
+            submit="Transfer"
+            action={transferVehicle.bind(null, vehicle.id)}
+            fields={[
+              { name: "owner", label: "New owner", options: others },
+              { name: "date", label: "Transfer date", type: "date", value: today },
+            ]}
+          />
+        )}
       </PageHeader>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Panel title="Service history">
@@ -40,8 +49,8 @@ export default async function VehiclePage({ params }: { params: Promise<{ id: st
                 <li key={o.id}>
                   <Link href={`/orders/${o.id}`} className="flex items-start justify-between gap-3 px-4 py-3 hover:bg-sunken">
                     <span>
-                      <span className="block font-medium">{o.jobs.map((j) => j.title).join(", ") || o.concern}</span>
-                      <span className="block text-sm text-muted">#{o.number} · {longDate(o.openedOn)} · {miles(o.mileageIn)}</span>
+                      <span className="block font-medium">{o.concern}</span>
+                      <span className="block text-sm text-muted">#{o.number}, {longDate(o.openedOn)}, {miles(o.mileageIn)}</span>
                     </span>
                     <StageBadge stage={o.stage} />
                   </Link>
@@ -51,18 +60,20 @@ export default async function VehiclePage({ params }: { params: Promise<{ id: st
           )}
         </Panel>
         <div className="space-y-6">
-          <Panel title="Ownership">
-            <ol className="px-4 py-3">
-              {vehicle.ownership.map((o) => (
-                <li key={o.from} className={`border-l-2 pb-4 pl-3 last:pb-0 ${o.to ? "border-line-strong" : "border-ink"}`}>
-                  <Link href={`/customers/${o.customerId}`} className="link">{customerById(o.customerId).name}</Link>
-                  <span className="block text-sm text-muted">{longDate(o.from)} to {o.to ? longDate(o.to) : "now"}</span>
-                </li>
-              ))}
-            </ol>
-          </Panel>
+          {desk && (
+            <Panel title="Ownership">
+              <ol className="px-4 py-3">
+                {vehicle.owners.map((o) => (
+                  <li key={o.id} className={`border-l-2 pb-4 pl-3 last:pb-0 ${o.to ? "border-line-strong" : "border-ink"}`}>
+                    <Link href={`/customers/${o.customer.id}`} className="link">{o.customer.name}</Link>
+                    <span className="block text-sm text-muted">{longDate(o.from)} to {o.to ? longDate(o.to) : "now"}</span>
+                  </li>
+                ))}
+              </ol>
+            </Panel>
+          )}
           <Panel title="Details">
-            <Facts items={[["VIN", vehicle.vin], ["Plate", vehicle.plate], ["Trim", vehicle.trim]]} />
+            <Facts items={[["VIN", vehicle.vin || "None"], ["Plate", vehicle.plate || "None"], ["Trim", vehicle.trim || "None"]]} />
           </Panel>
         </div>
       </div>

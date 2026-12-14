@@ -1,42 +1,41 @@
 import type { Metadata } from "next";
 import { FormDialog } from "@/components/form-dialog";
 import { SearchList } from "@/components/search-list";
-import { Badge, PageHeader } from "@/components/ui";
-import { customers, orders, vehicleName, vehicles } from "@/lib/data";
+import { Badge, EmptyState, PageHeader } from "@/components/ui";
+import { carName, listCustomers, listOrders } from "@/lib/records";
+import { requireMember } from "@/lib/session";
+import { addCustomer } from "../actions";
+import { customerFields } from "./fields";
 
 export const metadata: Metadata = { title: "Customers" };
 
-export default function CustomersPage() {
-  const rows = [...customers]
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .map((c) => {
-      const owned = vehicles.filter((v) => v.ownership.some((o) => o.customerId === c.id && !o.to));
-      const open = orders.filter((o) => o.customerId === c.id && o.stage !== "closed").length;
-      const names = owned.map(vehicleName).join(", ");
-      return {
-        id: c.id,
-        href: `/customers/${c.id}`,
-        search: `${c.name} ${c.phone} ${c.email} ${names} ${owned.map((v) => v.plate).join(" ")}`,
-        cells: [c.name, c.phone, names, c.contact, open ? <Badge key="o" tone="neutral">{open} open</Badge> : <span key="o" className="text-muted">None</span>],
-      };
-    });
+export default async function CustomersPage() {
+  await requireMember(["owner", "service_writer"]);
+  const [customers, open] = await Promise.all([listCustomers(), listOrders({ open: true })]);
+
+  const rows = customers.map((c) => {
+    const names = c.cars.map(carName).join(", ");
+    const count = open.filter((o) => o.customer?.id === c.id).length;
+    return {
+      id: c.id,
+      href: `/customers/${c.id}`,
+      search: `${c.name} ${c.phone} ${c.email} ${names} ${c.cars.map((v) => v.plate).join(" ")}`,
+      cells: [c.name, c.phone || "No phone", names || "No vehicles", c.contact, count ? <Badge key="o" tone="neutral">{count} open</Badge> : <span key="o" className="text-muted">None</span>],
+    };
+  });
 
   return (
     <>
       <PageHeader title="Customers">
-        <FormDialog
-          trigger="New customer"
-          title="New customer"
-          variant="primary"
-          fields={[
-            { name: "name", label: "Name" },
-            { name: "phone", label: "Phone", type: "tel" },
-            { name: "email", label: "Email", type: "email", optional: true },
-            { name: "contact", label: "Preferred contact", options: ["Text", "Call", "Email"] },
-          ]}
-        />
+        <FormDialog trigger="New customer" title="New customer" variant="primary" action={addCustomer} fields={customerFields()} />
       </PageHeader>
-      <SearchList rows={rows} columns={["Name", "Phone", "Vehicles", "Prefers", "Repair orders"]} phone={{ title: 0, subtitle: 2, badge: 4 }} placeholder="Search name, phone, vehicle or plate" noun="customers" />
+      {rows.length === 0 ? (
+        <div className="panel">
+          <EmptyState title="No customers yet">Add a customer, then their vehicle. After that you can open a repair order.</EmptyState>
+        </div>
+      ) : (
+        <SearchList rows={rows} columns={["Name", "Phone", "Vehicles", "Prefers", "Repair orders"]} phone={{ title: 0, subtitle: 2, badge: 4 }} placeholder="Search name, phone, vehicle or plate" noun="customers" />
+      )}
     </>
   );
 }

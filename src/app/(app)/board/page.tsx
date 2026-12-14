@@ -1,40 +1,27 @@
 import type { Metadata } from "next";
-import { customerById, orders, shop, staffById, TODAY, vehicleById, vehicleName } from "@/lib/data";
-import { totals } from "@/lib/money";
+import { carName, listOrders, shopContext } from "@/lib/records";
 import { Board, type Job } from "./board";
 
 export const metadata: Metadata = { title: "Job board" };
 
-/** The sample clock: the afternoon of the sample day. */
-const NOW = `${TODAY}T13:40`;
-
-// What is holding each sample car. Becomes a field on the repair order in Phase 3.
-const notes: Record<number, string> = {
-  1048: "Estimate texted 9:40 AM. No answer yet.",
-  1047: "Water pump coming out now.",
-  1046: "Air/fuel sensor due Tuesday morning.",
-  1045: "Washed and parked out front.",
-  1044: "Road test first, then write it up.",
-  1043: "Approved. Waiting for a free bay.",
-};
-
-export default function BoardPage() {
+export default async function BoardPage() {
+  const { desk, now } = await shopContext();
+  const orders = await listOrders({ open: true });
   const jobs: Job[] = orders.flatMap((o) => {
     if (o.stage === "closed") return [];
-    const customer = customerById(o.customerId);
     return [{
       id: o.id,
       number: o.number,
       stage: o.stage,
-      vehicle: vehicleName(vehicleById(o.vehicleId)),
-      customer: customer.name,
-      phone: customer.phone,
-      tech: staffById(o.techId)?.name ?? null,
+      vehicle: carName(o.vehicle),
+      customer: o.customer?.name ?? null,
+      phone: o.customer?.phone || null,
+      concern: o.concern,
+      tech: o.tech?.name ?? null,
       bay: o.bay,
       promised: o.promised,
-      total: totals(o.jobs.filter((j) => j.approval !== "declined"), shop).total,
-      note: notes[o.number] ?? "",
+      note: o.holdNote,
     }];
   });
-  return <Board initial={jobs} now={NOW} />;
+  return <Board jobs={jobs} now={now} desk={desk} />;
 }

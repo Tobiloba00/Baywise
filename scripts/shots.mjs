@@ -12,12 +12,12 @@ const pages = {
   dashboard: "/dashboard",
   board: "/board",
   orders: "/orders",
-  order: "/orders/ro-1048",
+  order: ["/orders"], // a list: the first record on it is opened
   invoice: "/orders/ro-1045/invoice",
   approval: "/a/sample-9Qk2vXr7LmTd4HcNpA8sWfE1uYbJ6gZo",
   customers: "/customers",
-  customer: "/customers/c2",
-  vehicle: "/vehicles/v1",
+  customer: ["/customers"],
+  vehicle: ["/customers", "/customers/", "/vehicles/"],
   appointments: "/appointments",
   inventory: "/inventory",
   reports: "/reports",
@@ -35,9 +35,22 @@ for (const [device, viewport] of Object.entries(sizes)) {
   const problems = [];
   page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
   page.on("pageerror", (e) => problems.push(e.message));
-  for (const [name, path] of Object.entries(pages)) {
+  for (let [name, path] of Object.entries(pages)) {
     if (only.length && !only.includes(name)) continue;
     problems.length = 0;
+    if (Array.isArray(path)) {
+      // Record ids differ in every shop, so follow the links.
+      const [list, ...hops] = path;
+      path = list;
+      if (signedIn) {
+        for (const prefix of hops.length ? hops : [`${list}/`]) {
+          await page.goto(base + path, { waitUntil: "networkidle" });
+          const link = page.locator(`main a[href^="${prefix}"]:visible`).first();
+          if (!(await link.count())) break;
+          path = await link.getAttribute("href");
+        }
+      }
+    }
     const open = /^\/($|sign-|invite\/|a\/|design)/.test(path);
     if (!open && !signedIn) {
       console.log(name, device, "skipped: set SHOT_EMAIL and SHOT_PASSWORD");
