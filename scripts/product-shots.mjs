@@ -1,5 +1,6 @@
 // Captures the real app for the landing page. Needs a running server.
 import { chromium } from "playwright";
+import { signIn } from "./sign-in.mjs";
 
 const base = process.env.BASE_URL ?? "http://localhost:3000";
 const laptop = { width: 1280, height: 800 };
@@ -19,6 +20,8 @@ const shots = [
 const browser = await chromium.launch();
 for (const [name, path, viewport] of shots) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 2 });
+  // Without an account the app screens redirect, which would overwrite good images.
+  if (!(await signIn(context, base))) throw new Error("Set SHOT_EMAIL and SHOT_PASSWORD for a sample shop account.");
   const page = await context.newPage();
   await page.goto(base + path, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);

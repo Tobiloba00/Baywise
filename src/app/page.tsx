@@ -58,7 +58,7 @@ export default function Home() {
               <p className="text-lg text-ink-2">Repair orders, customer approvals, invoices and the day&rsquo;s schedule for independent auto repair shops.</p>
               <div className="mt-5 flex flex-wrap gap-3">
                 <Link href="/sign-up" className="btn btn-primary min-h-12 px-5">Create your shop</Link>
-                <Link href="/dashboard" className="btn btn-secondary min-h-12 px-5">Look around a sample shop</Link>
+                <Link href="/sign-in" className="btn btn-secondary min-h-12 px-5">Sign in</Link>
               </div>
             </div>
           </div>

@@ -139,7 +139,7 @@ before(async () => {
   );
   // The API returns the database error as a JSON string inside the response body.
   const body = JSON.parse(message.slice(message.indexOf("{"))).message as string;
-  const match = /RLS_RESULTS(.*)RLS_END/s.exec(body);
+  const match = /RLS_RESULTS([\s\S]*)RLS_END/.exec(body);
   assert.ok(match, body.slice(0, 500));
   results = JSON.parse(match[1]);
 });

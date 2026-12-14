@@ -4,20 +4,23 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { BarChart3, CalendarDays, ClipboardList, Columns3, House, Menu, Package, Settings, Users, X } from "lucide-react";
+import { signOut } from "@/app/(auth)/actions";
+import type { Role } from "@/lib/types";
 import { Logo } from "./ui";
 
-const nav = [
+const items = [
   { href: "/dashboard", label: "Today", icon: House },
   { href: "/board", label: "Job board", icon: Columns3 },
   { href: "/orders", label: "Repair orders", short: "Orders", icon: ClipboardList },
   { href: "/customers", label: "Customers", icon: Users },
   { href: "/appointments", label: "Appointments", icon: CalendarDays },
   { href: "/inventory", label: "Inventory", icon: Package },
-  { href: "/reports", label: "Reports", icon: BarChart3 },
-  { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/reports", label: "Reports", icon: BarChart3, ownerOnly: true },
+  { href: "/settings", label: "Settings", icon: Settings, ownerOnly: true },
 ];
 
-export function Shell({ shopName, user, children }: { shopName: string; user: string; children: React.ReactNode }) {
+export function Shell({ shopName, user, role, children }: { shopName: string; user: string; role: Role; children: React.ReactNode }) {
+  const nav = items.filter((item) => !item.ownerOnly || role === "owner");
   const path = usePathname();
   const [more, setMore] = useState(false);
   const active = (href: string) => path === href || path.startsWith(`${href}/`) || (href === "/customers" && path.startsWith("/vehicles"));
@@ -42,7 +45,7 @@ export function Shell({ shopName, user, children }: { shopName: string; user: st
         </nav>
         <p className="border-t border-line px-5 py-4 text-sm">
           <span className="block font-medium">{user}</span>
-          <Link href="/sign-in" className="text-muted hover:text-ink">Sign out</Link>
+          <button type="button" onClick={() => signOut()} className="min-h-8 text-muted hover:text-ink">Sign out</button>
         </p>
       </aside>
 
@@ -63,6 +66,9 @@ export function Shell({ shopName, user, children }: { shopName: string; user: st
                 {label}
               </Link>
             ))}
+            <button type="button" onClick={() => signOut()} className="col-span-2 min-h-12 rounded-md border-t border-line px-3 text-left text-sm font-medium hover:bg-sunken">
+              Sign out {user}
+            </button>
           </div>
         )}
         <div className="grid grid-cols-5">

@@ -3,10 +3,12 @@ import { PageHeader, Panel } from "@/components/ui";
 import { customerById, invoices, orderById, shop, staff } from "@/lib/data";
 import { hours, shortDate } from "@/lib/format";
 import { money, totals } from "@/lib/money";
+import { requireMember } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Reports" };
 
-export default function ReportsPage() {
+export default async function ReportsPage() {
+  await requireMember(["owner"]);
   const rows = invoices.map((i) => {
     const sums = totals(i.jobs, shop);
     const paid = i.payments.reduce((s, p) => s + p.amountCents, 0);

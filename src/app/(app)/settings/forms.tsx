@@ -1,0 +1,122 @@
+"use client";
+
+import { useState } from "react";
+import { Field } from "@/components/ui";
+import { useSubmit } from "@/components/use-submit";
+import { roleName } from "@/lib/data";
+import type { Role, Shop } from "@/lib/types";
+import { changeRole, inviteStaff, removeStaff, revokeInvite, updateShop, type Result } from "./actions";
+
+const zones = ["America/New_York", "America/Chicago", "America/Denver", "America/Phoenix", "America/Los_Angeles", "America/Anchorage", "Pacific/Honolulu"];
+const roleOptions = Object.entries(roleName).map(([value, label]) => <option key={value} value={value}>{label}</option>);
+
+function Notice({ state }: { state: Result }) {
+  if (state.error) return <p role="alert" className="text-sm text-bad">{state.error}</p>;
+  if (state.message) return <p role="status" className="text-sm text-ok">{state.message}</p>;
+  return null;
+}
+
+export function ShopForm({ shop }: { shop: Shop }) {
+  const [state, onSubmit, pending] = useSubmit<Result>(updateShop, {});
+  return (
+    <form className="p-4" onSubmit={onSubmit}>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Shop name"><input className="input" name="name" defaultValue={shop.name} maxLength={120} required /></Field>
+        <Field label="Phone"><input className="input" type="tel" name="phone" defaultValue={shop.phone} maxLength={40} /></Field>
+        <Field label="Street"><input className="input" name="address" defaultValue={shop.address} maxLength={200} /></Field>
+        <Field label="City, state, ZIP"><input className="input" name="city" defaultValue={shop.city} maxLength={200} /></Field>
+        <Field label="Labor rate per hour"><input className="input" name="rate" inputMode="decimal" defaultValue={(shop.laborRateCents / 100).toFixed(2)} /></Field>
+        <Field label="Time zone">
+          <select className="input" name="timezone" defaultValue={shop.timezone}>{zones.map((z) => <option key={z}>{z}</option>)}</select>
+        </Field>
+        <Field label="Sales tax rate (%)"><input className="input" name="tax" inputMode="decimal" defaultValue={shop.taxRateBps / 100} /></Field>
+        <fieldset className="text-sm">
+          <legend className="mb-1 font-medium">Apply sales tax to</legend>
+          <label className="mr-6 inline-flex min-h-11 items-center gap-2"><input type="checkbox" name="taxParts" defaultChecked={shop.taxParts} className="size-5 accent-accent" />Parts</label>
+          <label className="inline-flex min-h-11 items-center gap-2"><input type="checkbox" name="taxLabor" defaultChecked={shop.taxLabor} className="size-5 accent-accent" />Labor</label>
+        </fieldset>
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <button type="submit" disabled={pending} className="btn btn-primary">{pending ? "Saving" : "Save changes"}</button>
+        <Notice state={state} />
+      </div>
+    </form>
+  );
+}
+
+export function StaffRow({ userId, name, email, role, isMe }: { userId: string; name: string; email: string; role: Role; isMe: boolean }) {
+  const [roleState, onRole, savingRole] = useSubmit<Result>(changeRole, {});
+  const [removeState, onRemove, removing] = useSubmit<Result>(removeStaff, {});
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <li className="px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="min-w-0">
+          <span className="block font-medium">{name}{isMe && <span className="font-normal text-muted"> (you)</span>}</span>
+          <span className="block truncate text-sm text-muted">{email}</span>
+        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <form onSubmit={onRole} className="flex gap-2">
+            <input type="hidden" name="userId" value={userId} />
+            <select key={role} name="role" defaultValue={role} aria-label={`Role for ${name}`} className="input w-auto">{roleOptions}</select>
+            <button type="submit" disabled={savingRole} className="btn btn-secondary">Update</button>
+          </form>
+          {!isMe && (confirming ? (
+            <form onSubmit={onRemove} className="flex gap-2">
+              <input type="hidden" name="userId" value={userId} />
+              <button type="submit" disabled={removing} className="btn btn-secondary border-bad text-bad">Confirm removal</button>
+              <button type="button" className="btn btn-quiet" onClick={() => setConfirming(false)}>Keep</button>
+            </form>
+          ) : (
+            <button type="button" className="btn btn-quiet" onClick={() => setConfirming(true)}>Remove</button>
+          ))}
+        </div>
+      </div>
+      <Notice state={roleState} />
+      <Notice state={removeState} />
+    </li>
+  );
+}
+
+export function InviteForm() {
+  const [state, onSubmit, pending] = useSubmit<Result>(inviteStaff, {});
+  const [copied, setCopied] = useState("");
+  return (
+    <div className="border-t border-line bg-paper p-4">
+      <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-[1fr_12rem_auto] sm:items-end">
+        <Field label="Invite by email"><input className="input" type="email" name="email" required /></Field>
+        <Field label="Role"><select className="input" name="role" defaultValue="technician">{roleOptions}</select></Field>
+        <button type="submit" disabled={pending} className="btn btn-primary">{pending ? "Creating" : "Create invite link"}</button>
+      </form>
+      <div className="mt-2"><Notice state={state} /></div>
+      {state.link && (
+        <div role="status" className="mt-3 rounded-md border border-line-strong bg-surface p-3 text-sm">
+          <p className="mb-2 font-medium">Send this link to them yourself. It works once, for 7 days, and is shown only now.</p>
+          <div className="flex gap-2">
+            <input readOnly value={state.link} aria-label="Invite link" onFocus={(e) => e.target.select()} className="input" />
+            <button type="button" className="btn btn-secondary" onClick={() => navigator.clipboard.writeText(state.link!).then(() => setCopied(state.link!))}>
+              {copied === state.link ? "Copied" : "Copy"}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function PendingInvite({ id, email, role, expires }: { id: string; email: string; role: Role; expires: string }) {
+  const [state, onSubmit, pending] = useSubmit<Result>(revokeInvite, {});
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <span className="min-w-0">
+        <span className="block truncate font-medium">{email}</span>
+        <span className="block text-sm text-muted">{roleName[role]} · expires {expires}</span>
+      </span>
+      <form onSubmit={onSubmit}>
+        <input type="hidden" name="id" value={id} />
+        <button type="submit" disabled={pending} className="btn btn-quiet">Cancel invite</button>
+      </form>
+      <Notice state={state} />
+    </li>
+  );
+}

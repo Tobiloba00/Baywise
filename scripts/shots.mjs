@@ -1,11 +1,14 @@
 // Screenshots every screen at phone and laptop size. Needs a running server.
 // Usage: npm run shots -- [name ...]
 import { chromium } from "playwright";
+import { signIn } from "./sign-in.mjs";
 
 const base = process.env.BASE_URL ?? "http://localhost:3000";
 const pages = {
   landing: "/",
   "sign-up": "/sign-up",
+  "sign-in": "/sign-in",
+  "invite-invalid": "/invite/not-a-real-token",
   dashboard: "/dashboard",
   board: "/board",
   orders: "/orders",
@@ -27,6 +30,7 @@ const only = process.argv.slice(2);
 const browser = await chromium.launch();
 for (const [device, viewport] of Object.entries(sizes)) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: device === "phone" ? 2 : 1 });
+  const signedIn = await signIn(context, base);
   const page = await context.newPage();
   const problems = [];
   page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
@@ -34,6 +38,11 @@ for (const [device, viewport] of Object.entries(sizes)) {
   for (const [name, path] of Object.entries(pages)) {
     if (only.length && !only.includes(name)) continue;
     problems.length = 0;
+    const open = /^\/($|sign-|invite\/|a\/|design)/.test(path);
+    if (!open && !signedIn) {
+      console.log(name, device, "skipped: set SHOT_EMAIL and SHOT_PASSWORD");
+      continue;
+    }
     const response = await page.goto(base + path, { waitUntil: "networkidle" });
     await page.evaluate(() => document.fonts.ready);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

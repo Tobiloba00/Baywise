@@ -76,5 +76,13 @@ Appointments, inventory, dashboard and reports, settings.
 
 ## Commands
 
-- `npm run dev`, `npm run build`, `npm test`, `npm run lint`, `npm run typecheck`
-- `npm run shots` (all screens) and `npm run shots:product` (landing images). Both need a running server.
+- `npm run dev`, `npm run build`, `npm run lint`, `npm run typecheck`
+- `npm test` (money and customer view), `npm run test:rls` (shop isolation, real database, always rolled back)
+- `node scripts/check-signed-out.mjs`, `npm run shots`, `npm run shots:product`. These need a running server; app screens also need `SHOT_EMAIL` and `SHOT_PASSWORD`.
+- Database changes: add a file in `supabase/migrations`, then `supabase db push --linked` with the token loaded from `.env.local`. Grant each new table explicitly; nothing is granted by default.
+
+## Before launch
+
+- Auth email: no mail service is configured, so Supabase only sends confirmation emails to the project's own team members. Set up SMTP.
+- Password reset is not built.
+- Minimum password length is 6 on the server; the app's form asks for 8.
