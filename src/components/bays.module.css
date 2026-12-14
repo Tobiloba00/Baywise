@@ -1,0 +1,19 @@
+.bays { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 5px solid var(--color-mark); }
+.bay {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  min-height: 4.5rem;
+  padding: 0.375rem 0.5rem;
+  border-right: 5px solid var(--color-mark);
+  background: #cfd2ce;
+}
+.bay:first-child { border-left: 5px solid var(--color-mark); }
+.bayNo { font-size: 1.25rem; font-weight: 900; line-height: 1; }
+.bayCar { display: flex; flex-direction: column; flex: 1; font-size: 0.75rem; line-height: 1.25; overflow-wrap: anywhere; }
+.bayCar b { font-weight: 800; }
+a.bayCar:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.topCar { width: 1.5rem; height: 2.75rem; margin-bottom: 0.25rem; fill: var(--color-ink); }
+.glass { fill: #cfd2ce; }
+.free { background: transparent; color: var(--color-ink-2); }

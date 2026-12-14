@@ -32,9 +32,9 @@ export default function AppointmentsPage() {
           const day = appointments.filter((a) => a.date === date);
           return (
             <section key={date} className="lg:grid lg:grid-cols-[13rem_1fr]">
-              <h2 className={`px-4 py-3 text-sm font-semibold lg:border-r lg:border-line ${date === TODAY ? "bg-accent-soft" : "bg-sunken"}`}>
+              <h2 className={`px-4 py-3 text-sm font-semibold lg:border-r lg:border-line ${date === TODAY ? "bg-mark-soft" : "bg-sunken"}`}>
                 {dayName(date)}
-                {date === TODAY && <span className="block font-normal text-accent-strong">Today</span>}
+                {date === TODAY && <span className="block font-normal text-ink">Today</span>}
               </h2>
               {day.length === 0 ? (
                 <p className="px-4 py-3 text-sm text-muted">Nothing booked.</p>

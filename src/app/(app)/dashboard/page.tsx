@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Bays } from "@/components/bays";
 import { FormDialog } from "@/components/form-dialog";
 import { Badge, PageHeader, Panel, StageBadge } from "@/components/ui";
 import { appointments, currentOwner, customerById, invoices, orders, parts, shop, staff, staffById, TODAY, vehicleById, vehicleName, vehicles } from "@/lib/data";
@@ -35,34 +36,19 @@ export default function Dashboard() {
         {figures.map((f, i) => (
           <Link key={f.label} href={f.href} className={`px-4 py-3 hover:bg-sunken ${i % 2 ? "border-l border-line" : ""} ${i > 1 ? "border-t border-line lg:border-t-0" : ""} ${i === 2 ? "lg:border-l" : ""}`}>
             <span className="block text-sm text-muted">{f.label}</span>
-            <span className="text-2xl font-semibold tabular-nums">{f.value}</span>
+            <span className="text-3xl font-black tabular-nums">{f.value}</span>
           </Link>
         ))}
       </div>
 
-      <Panel title="In the bays" className="mb-6">
-        <ul className="grid divide-y divide-line lg:grid-cols-4 lg:divide-x lg:divide-y-0">
-          {bays.map(({ bay, order }) => (
-            <li key={bay}>
-              {order ? (
-                <Link href={`/orders/${order.id}`} className="flex h-full gap-3 p-4 hover:bg-sunken lg:flex-col">
-                  <span className="w-12 shrink-0 text-sm font-semibold text-accent">Bay {bay}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-medium">{vehicleName(vehicleById(order.vehicleId))}</span>
-                    <span className="block text-sm text-muted">{staffById(order.techId)?.name} · due {due(order.promised)}</span>
-                    <span className="mt-2 block"><StageBadge stage={order.stage} /></span>
-                  </span>
-                </Link>
-              ) : (
-                <div className="flex h-full gap-3 p-4 lg:flex-col">
-                  <span className="w-12 shrink-0 text-sm font-semibold text-muted">Bay {bay}</span>
-                  <span className="text-sm text-muted">Open</span>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      </Panel>
+      <section aria-label="In the bays" className="mb-6">
+        <Bays
+          bays={bays.map(({ bay, order }) => ({
+            bay,
+            car: order && { vehicle: vehicleName(vehicleById(order.vehicleId)), who: staffById(order.techId)?.name ?? null, href: `/orders/${order.id}` },
+          }))}
+        />
+      </section>
 
       <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
         <Panel title="Needs your attention">

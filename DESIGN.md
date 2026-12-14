@@ -1,15 +1,10 @@
 # Design
 
-Two looks exist today. Do not mix them without being asked.
-
-- **Job board (`/board`): "Painted floor"**, chosen by the user on 2026-12-14. Described below.
-- **Everything else:** the Phase 1 system in `src/app/globals.css` (warm off-white, deep orange, IBM Plex Sans).
-
-## Painted floor
+**"Painted floor"**, chosen by the user on 2026-12-14 for the job board and then carried across the whole app the same day.
 
 A shop floor's own signs: sealed concrete, yellow bay lines, and sign colours that mean something.
 
-Tokens live at the top of `src/app/(app)/board/board.module.css`.
+Tokens and shared controls live in `src/app/globals.css`. Use those, not new hex values.
 
 | Role | Value |
 |---|---|
@@ -23,10 +18,13 @@ Tokens live at the top of `src/app/(app)/board/board.module.css`.
 
 - **Type:** Overpass (drawn from US road signs). Heavy weights for times, names and counts; tabular figures.
 - **Icons:** solid one-shape sign pictograms. Lucide only for the small controls (more, fold).
-- **Imagery:** the four bays drawn as a floor plan, with cars seen from above.
+- **Imagery:** the four bays drawn as a floor plan, with cars seen from above (`src/components/bays.tsx`, on Today and the job board).
+- **Shell:** ink sidebar and top bar, yellow logo, current page as a yellow block.
+- **Controls:** primary is solid ink, secondary is white with an ink border, both turn yellow on hover.
+- **Stage badges:** red for approval and parts, blue for estimate, approved and in progress, green for ready, concrete for closed.
 - **Shape:** square blocks, 2px ink borders on controls, 3px corners.
 
-## Rules
+## Job board rules
 
 - Jobs are grouped by who holds the car, sorted by promised time.
 - One main action per job. Everything else sits behind the "more" button.

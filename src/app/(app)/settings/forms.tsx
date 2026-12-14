@@ -32,8 +32,8 @@ export function ShopForm({ shop }: { shop: Shop }) {
         <Field label="Sales tax rate (%)"><input className="input" name="tax" inputMode="decimal" defaultValue={shop.taxRateBps / 100} /></Field>
         <fieldset className="text-sm">
           <legend className="mb-1 font-medium">Apply sales tax to</legend>
-          <label className="mr-6 inline-flex min-h-11 items-center gap-2"><input type="checkbox" name="taxParts" defaultChecked={shop.taxParts} className="size-5 accent-accent" />Parts</label>
-          <label className="inline-flex min-h-11 items-center gap-2"><input type="checkbox" name="taxLabor" defaultChecked={shop.taxLabor} className="size-5 accent-accent" />Labor</label>
+          <label className="mr-6 inline-flex min-h-11 items-center gap-2"><input type="checkbox" name="taxParts" defaultChecked={shop.taxParts} className="size-5 accent-ink" />Parts</label>
+          <label className="inline-flex min-h-11 items-center gap-2"><input type="checkbox" name="taxLabor" defaultChecked={shop.taxLabor} className="size-5 accent-ink" />Labor</label>
         </fieldset>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -82,7 +82,7 @@ export function InviteForm() {
   const [state, onSubmit, pending] = useSubmit<Result>(inviteStaff, {});
   const [copied, setCopied] = useState("");
   return (
-    <div className="border-t border-line bg-paper p-4">
+    <div className="border-t border-line bg-sunken p-4">
       <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-[1fr_12rem_auto] sm:items-end">
         <Field label="Invite by email"><input className="input" type="email" name="email" required /></Field>
         <Field label="Role"><select className="input" name="role" defaultValue="technician">{roleOptions}</select></Field>

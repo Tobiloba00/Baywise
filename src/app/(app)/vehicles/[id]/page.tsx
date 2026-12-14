@@ -54,7 +54,7 @@ export default async function VehiclePage({ params }: { params: Promise<{ id: st
           <Panel title="Ownership">
             <ol className="px-4 py-3">
               {vehicle.ownership.map((o) => (
-                <li key={o.from} className={`border-l-2 pb-4 pl-3 last:pb-0 ${o.to ? "border-line-strong" : "border-accent"}`}>
+                <li key={o.from} className={`border-l-2 pb-4 pl-3 last:pb-0 ${o.to ? "border-line-strong" : "border-ink"}`}>
                   <Link href={`/customers/${o.customerId}`} className="link">{customerById(o.customerId).name}</Link>
                   <span className="block text-sm text-muted">{longDate(o.from)} to {o.to ? longDate(o.to) : "now"}</span>
                 </li>

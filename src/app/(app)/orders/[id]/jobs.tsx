@@ -99,7 +99,7 @@ export function Jobs({ initial, rules, invoiced }: { initial: Job[]; rules: Shop
             ))}
           </ul>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-paper px-4 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-sunken px-4 py-2">
             <div className="flex flex-wrap gap-2">
               {!invoiced && job.approval === "pending" && (
                 <>

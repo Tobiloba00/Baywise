@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
-import { Overpass } from "next/font/google";
 import { customerById, orders, shop, staffById, TODAY, vehicleById, vehicleName } from "@/lib/data";
 import { totals } from "@/lib/money";
 import { Board, type Job } from "./board";
-
-const overpass = Overpass({ subsets: ["latin"], variable: "--font-board" });
 
 export const metadata: Metadata = { title: "Job board" };
 
@@ -39,9 +36,5 @@ export default function BoardPage() {
       note: notes[o.number] ?? "",
     }];
   });
-  return (
-    <div className={overpass.variable}>
-      <Board initial={jobs} now={NOW} />
-    </div>
-  );
+  return <Board initial={jobs} now={NOW} />;
 }

@@ -59,7 +59,7 @@ export function Approve({ view }: { view: CustomerView }) {
                 </details>
               </div>
               {open ? (
-                <div role="group" aria-label={`Decision for ${job.title}`} className="grid grid-cols-2 gap-2 border-t border-line bg-paper p-3">
+                <div role="group" aria-label={`Decision for ${job.title}`} className="grid grid-cols-2 gap-2 border-t border-line bg-sunken p-3">
                   <button type="button" aria-pressed={status === "approved"} onClick={() => setChoices({ ...choices, [job.id]: "approved" })} className="btn btn-secondary min-h-12 aria-pressed:border-ok aria-pressed:bg-ok aria-pressed:text-white">
                     {status === "approved" ? "Approved" : "Approve"}
                   </button>
@@ -68,7 +68,7 @@ export function Approve({ view }: { view: CustomerView }) {
                   </button>
                 </div>
               ) : (
-                <div className="border-t border-line bg-paper px-4 py-2"><ApprovalBadge approval={status} /></div>
+                <div className="border-t border-line bg-sunken px-4 py-2"><ApprovalBadge approval={status} /></div>
               )}
             </li>
           );

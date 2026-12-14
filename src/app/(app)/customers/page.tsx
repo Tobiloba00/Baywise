@@ -17,7 +17,7 @@ export default function CustomersPage() {
         id: c.id,
         href: `/customers/${c.id}`,
         search: `${c.name} ${c.phone} ${c.email} ${names} ${owned.map((v) => v.plate).join(" ")}`,
-        cells: [c.name, c.phone, names, c.contact, open ? <Badge key="o" tone="accent">{open} open</Badge> : <span key="o" className="text-muted">None</span>],
+        cells: [c.name, c.phone, names, c.contact, open ? <Badge key="o" tone="neutral">{open} open</Badge> : <span key="o" className="text-muted">None</span>],
       };
     });
 

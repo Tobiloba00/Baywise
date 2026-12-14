@@ -38,10 +38,8 @@ Multi-tenant web app for US auto repair shops.
 
 ## Design
 
-The job board has its own look: see `DESIGN.md`. The rules below cover every other screen.
-
+- The look is "Painted floor", recorded in `DESIGN.md`: concrete ground, ink, bay-line yellow, sign colours with fixed meanings, Overpass.
 - Calm, premium, built for a busy shop. Original; not a Shopmonkey copy.
-- Warm off-white background, near-black text, one accent (deep orange), IBM Plex Sans.
 - No purple gradients, glass effects, emoji, or generic three-card hero.
 - The landing page shows the real product. No invented testimonials, logos or statistics.
 - Clear tables, good spacing, and loading, empty and error states on every data screen.
@@ -82,10 +80,6 @@ Appointments, inventory, dashboard and reports, settings.
 - `npm test` (money and customer view), `npm run test:rls` (shop isolation, real database, always rolled back)
 - `node scripts/check-signed-out.mjs`, `npm run shots`, `npm run shots:product`. These need a running server; app screens also need `SHOT_EMAIL` and `SHOT_PASSWORD`.
 - Database changes: add a file in `supabase/migrations`, then `supabase db push --linked` with the token loaded from `.env.local`. Grant each new table explicitly; nothing is granted by default.
-
-## Design exploration (done 2026-12-14)
-
-The user chose "Painted floor" for the job board; it is applied to `/board` and recorded in `DESIGN.md`. The rest of the app keeps the Design section above until the user asks to carry it over. Phase 3 still waits for approval.
 
 ## Before launch
 

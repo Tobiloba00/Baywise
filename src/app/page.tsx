@@ -82,7 +82,7 @@ export default function Home() {
         {steps.map((step, i) => (
           <section key={step.shot} className="mx-auto max-w-6xl px-4 pt-20 lg:px-8">
             <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-10">
-              <div className={`border-t-2 border-accent pt-4 lg:col-span-3 ${i % 2 ? "lg:order-2" : ""}`}>
+              <div className={`border-t-4 border-ink pt-4 lg:col-span-3 ${i % 2 ? "lg:order-2" : ""}`}>
                 <h2 className="text-2xl font-semibold">{step.title}</h2>
                 <p className="mt-2 text-ink-2">{step.body}</p>
               </div>

@@ -3,6 +3,7 @@
 import { ChevronDown, Ellipsis } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { Bays } from "@/components/bays";
 import { clock, dayName, due } from "@/lib/format";
 import { money } from "@/lib/money";
 import type { Stage } from "@/lib/types";
@@ -50,15 +51,6 @@ const holding: Record<OpenStage, string> = {
 // Solid pictograms in the manner of safety signs: one shape, no outlines.
 const Sign = ({ children }: { children: ReactNode }) => (
   <svg viewBox="0 0 48 48" aria-hidden="true" className={s.sign}>{children}</svg>
-);
-
-/** A car seen from above, parked in its bay. */
-const TopCar = () => (
-  <svg viewBox="0 0 40 72" aria-hidden="true" className={s.topCar}>
-    <path d="M8 6Q20 0 32 6l3 14v42q0 6-6 8H11q-6-2-6-8V20z" />
-    <path className={s.glass} d="M10 22q10-5 20 0l-2 10H12zM12 50h16l2 9q-10 4-20 0z" />
-    <path d="M1 25h4v7H1zM35 25h4v7h-4z" />
-  </svg>
 );
 
 type LaneKey = "waiting" | "ours" | "ready";
@@ -112,25 +104,14 @@ export function Board({ initial, now }: { initial: Job[]; now: string }) {
           <h1>Job board</h1>
           <p>{dayName(now)}, {clock(now.slice(11))}. {jobs.length} cars open.</p>
         </div>
-        <ol className={s.bays} aria-label="Bays">
-          {[1, 2, 3, 4].map((bay) => {
-            const job = jobs.find((j) => j.bay === bay && j.stage !== "ready");
-            return (
-              <li key={bay} className={job ? s.bay : `${s.bay} ${s.free}`}>
-                <span className={s.bayNo}>{bay}</span>
-                {job ? (
-                  <span className={s.bayCar}>
-                    <TopCar />
-                    <b>{job.vehicle.replace(/^\d{4} /, "")}</b>
-                    <span>{job.tech?.split(" ")[0] ?? "No tech"}</span>
-                  </span>
-                ) : (
-                  <span className={s.bayCar}><b>Free</b></span>
-                )}
-              </li>
-            );
-          })}
-        </ol>
+        <div className={s.floor}>
+          <Bays
+            bays={[1, 2, 3, 4].map((bay) => {
+              const job = jobs.find((j) => j.bay === bay && j.stage !== "ready");
+              return { bay, car: job && { vehicle: job.vehicle, who: job.tech, href: `/orders/${job.id}` } };
+            })}
+          />
+        </div>
       </header>
 
       <Timeline jobs={jobs} now={now} tone={tone} onPick={pick} />

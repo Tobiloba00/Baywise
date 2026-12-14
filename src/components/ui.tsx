@@ -2,11 +2,12 @@ import Link from "next/link";
 import { stageName } from "@/lib/format";
 import type { Approval, Stage } from "@/lib/types";
 
-export function Logo({ className = "" }: { className?: string }) {
+/** `markClass` colours the three bay doors; yellow only reads on a dark ground. */
+export function Logo({ className = "", markClass = "text-ink" }: { className?: string; markClass?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2 text-lg font-semibold tracking-tight ${className}`}>
+    <span className={`inline-flex items-center gap-2 text-lg font-extrabold tracking-tight ${className}`}>
       {/* Three bay doors */}
-      <svg width="24" height="20" viewBox="0 0 24 20" aria-hidden="true" className="text-accent">
+      <svg width="24" height="20" viewBox="0 0 24 20" aria-hidden="true" className={markClass}>
         <path d="M0 6 12 0l12 6v2H0Z" fill="currentColor" />
         <path d="M1 10h6v10H1zM9 10h6v10H9zM17 10h6v10h-6z" fill="currentColor" />
       </svg>
@@ -30,7 +31,7 @@ export function PageHeader({ title, meta, back, children }: {
             {back.label}
           </Link>
         )}
-        <h1 className="text-2xl font-semibold">{title}</h1>
+        <h1 className="text-[1.75rem] leading-tight font-extrabold">{title}</h1>
         {meta && <div className="mt-1 text-sm text-muted">{meta}</div>}
       </div>
       {children && <div className="flex flex-wrap gap-2">{children}</div>}
@@ -47,8 +48,8 @@ export function Panel({ title, action, children, className = "" }: {
   return (
     <section className={`panel overflow-hidden ${className}`}>
       {title && (
-        <div className="flex min-h-12 items-center justify-between gap-3 border-b border-line px-4 py-2">
-          <h2 className="text-[15px] font-semibold">{title}</h2>
+        <div className="flex min-h-12 items-center justify-between gap-3 border-b-2 border-line px-4 py-2">
+          <h2 className="text-base font-extrabold">{title}</h2>
           {action}
         </div>
       )}
@@ -70,25 +71,28 @@ export function Facts({ items }: { items: [string, React.ReactNode][] }) {
   );
 }
 
-type Tone = "neutral" | "accent" | "ok" | "warn" | "bad";
+type Tone = "neutral" | "ours" | "accent" | "ok" | "warn" | "bad";
 const tones: Record<Tone, string> = {
-  neutral: "bg-sunken text-ink-2",
-  accent: "bg-accent-soft text-accent-strong",
-  ok: "bg-ok-soft text-ok",
-  warn: "bg-warn-soft text-warn",
+  neutral: "bg-paper text-ink",
+  ours: "bg-ours text-white",
+  accent: "bg-accent text-white",
+  ok: "bg-ok text-white",
+  warn: "bg-mark text-ink",
   bad: "bg-bad-soft text-bad",
 };
 
 export function Badge({ tone = "neutral", children }: { tone?: Tone; children: React.ReactNode }) {
-  return <span className={`inline-flex items-center rounded px-2 py-0.5 text-xs font-medium whitespace-nowrap ${tones[tone]}`}>{children}</span>;
+  return <span className={`inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-extrabold whitespace-nowrap ${tones[tone]}`}>{children}</span>;
 }
 
+// The same meanings as the job board's signs: red is waiting on someone else,
+// blue is our move, green is ready to hand back.
 const stageTone: Record<Stage, Tone> = {
-  estimate: "neutral",
+  estimate: "ours",
   approval: "accent",
-  approved: "neutral",
-  in_progress: "neutral",
-  parts: "warn",
+  approved: "ours",
+  in_progress: "ours",
+  parts: "accent",
   ready: "ok",
   closed: "neutral",
 };

@@ -1,12 +1,8 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans } from "next/font/google";
+import { Overpass } from "next/font/google";
 import "./globals.css";
 
-const plex = IBM_Plex_Sans({
-  variable: "--font-plex",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-});
+const overpass = Overpass({ variable: "--font-floor", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "Baywise: shop management for auto repair", template: "%s | Baywise" },
@@ -15,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${plex.variable} antialiased`}>
+    <html lang="en" className={`${overpass.variable} antialiased`}>
       <body className="font-sans">{children}</body>
     </html>
   );

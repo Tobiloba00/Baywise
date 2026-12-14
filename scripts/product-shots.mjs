@@ -24,6 +24,8 @@ for (const [name, path, viewport] of shots) {
   if (!(await signIn(context, base))) throw new Error("Set SHOT_EMAIL and SHOT_PASSWORD for a sample shop account.");
   const page = await context.newPage();
   await page.goto(base + path, { waitUntil: "networkidle" });
+  // Leave out the sample-data banner and the development badge.
+  await page.addStyleTag({ content: "main > p.no-print, nextjs-portal { display: none }" });
   await page.evaluate(() => document.fonts.ready);
   // Show the line items rather than the page header on the repair order.
   if (name.startsWith("order")) await page.evaluate(() => window.scrollTo(0, 150));
