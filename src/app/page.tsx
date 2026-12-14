@@ -22,7 +22,7 @@ const steps = [
     title: "See every car at once",
     body: "The job board shows what is being estimated, what is waiting on the customer or on parts, and what is ready for pickup.",
     shot: "board",
-    alt: "The job board with repair orders in columns by stage",
+    alt: "The job board with a timeline of cars promised today and repair orders grouped by who they are waiting on",
   },
   {
     title: "Invoice and record the payment",
