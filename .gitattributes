@@ -1,0 +1,2 @@
+# The design hook launcher is a shell script; CRLF would break it.
+.claude/skills/impeccable/scripts/impeccable text eol=lf
