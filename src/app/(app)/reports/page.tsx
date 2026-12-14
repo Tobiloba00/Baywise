@@ -1,0 +1,91 @@
+import type { Metadata } from "next";
+import { PageHeader, Panel } from "@/components/ui";
+import { customerById, invoices, orderById, shop, staff } from "@/lib/data";
+import { hours, shortDate } from "@/lib/format";
+import { money, totals } from "@/lib/money";
+
+export const metadata: Metadata = { title: "Reports" };
+
+export default function ReportsPage() {
+  const rows = invoices.map((i) => {
+    const sums = totals(i.jobs, shop);
+    const paid = i.payments.reduce((s, p) => s + p.amountCents, 0);
+    return { invoice: i, order: orderById(i.orderId)!, sums, paid, balance: sums.total - paid };
+  });
+  const sum = (pick: (r: (typeof rows)[number]) => number) => rows.reduce((s, r) => s + pick(r), 0);
+  const sales = sum((r) => r.sums.subtotal);
+  const profit = sales - sum((r) => r.sums.cost);
+  const mix = [["Labor", sum((r) => r.sums.labor)], ["Parts", sum((r) => r.sums.parts)], ["Fees", sum((r) => r.sums.fees)]] as const;
+  const technicians = staff.filter((s) => s.role === "technician").map((s) => ({
+    name: s.name,
+    billed: rows
+      .filter((r) => r.order.techId === s.id)
+      .flatMap((r) => r.invoice.jobs.flatMap((j) => j.lines))
+      .filter((l) => l.kind === "labor")
+      .reduce((total, l) => total + l.qtyHundredths, 0),
+  }));
+  const figures = [
+    ["Sales before tax", money(sales)],
+    ["Gross profit", money(profit)],
+    ["Margin", sales ? `${Math.round((profit / sales) * 100)}%` : "0%"],
+    ["Average invoice", money(rows.length ? Math.round(sales / rows.length) : 0)],
+  ];
+
+  return (
+    <>
+      <PageHeader title="Reports" meta="Invoices sent December 1 to 14" />
+      <dl className="panel mb-6 grid grid-cols-2 gap-y-2 py-1 lg:grid-cols-4 lg:divide-x lg:divide-line">
+        {figures.map(([label, value]) => (
+          <div key={label} className="px-4 py-2">
+            <dt className="text-sm text-muted">{label}</dt>
+            <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <Panel title="Sales by type">
+          <ul className="space-y-3 px-4 py-4">
+            {mix.map(([label, value]) => (
+              <li key={label}>
+                <span className="flex justify-between text-sm"><span>{label}</span><span className="tabular-nums">{money(value)}</span></span>
+                <span className="mt-1 block h-2 rounded-sm bg-sunken"><span className="block h-2 rounded-sm bg-ink-2" style={{ width: `${sales ? (value / sales) * 100 : 0}%` }} /></span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+        <Panel title="Billed hours by technician">
+          <table className="data-table">
+            <thead><tr><th>Technician</th><th className="num">Hours</th></tr></thead>
+            <tbody>{technicians.map((t) => <tr key={t.name}><td>{t.name}</td><td className="num">{hours(t.billed)}</td></tr>)}</tbody>
+          </table>
+        </Panel>
+        <Panel title="Invoices" className="lg:col-span-2">
+          <table className="data-table hidden sm:table">
+            <thead><tr><th>Invoice</th><th>Customer</th><th>Sent</th><th className="num">Total</th><th className="num">Paid</th><th className="num">Balance</th></tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.invoice.id}>
+                  <td>#{r.invoice.number}</td>
+                  <td>{customerById(r.order.customerId).name}</td>
+                  <td>{shortDate(r.invoice.sentOn!)}</td>
+                  <td className="num">{money(r.sums.total)}</td>
+                  <td className="num">{money(r.paid)}</td>
+                  <td className={`num font-medium ${r.balance ? "text-warn" : ""}`}>{money(r.balance)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <ul className="divide-y divide-line sm:hidden">
+            {rows.map((r) => (
+              <li key={r.invoice.id} className="flex justify-between gap-3 px-4 py-3 text-sm">
+                <span>{customerById(r.order.customerId).name}<span className="block text-muted">#{r.invoice.number} · {shortDate(r.invoice.sentOn!)}</span></span>
+                <span className="text-right tabular-nums">{money(r.sums.total)}<span className={`block ${r.balance ? "text-warn" : "text-muted"}`}>{r.balance ? `${money(r.balance)} due` : "Paid"}</span></span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      </div>
+    </>
+  );
+}

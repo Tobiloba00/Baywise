@@ -1,0 +1,47 @@
+import type { Metadata } from "next";
+import { FormDialog } from "@/components/form-dialog";
+import { SearchList } from "@/components/search-list";
+import { Badge, PageHeader } from "@/components/ui";
+import { parts } from "@/lib/data";
+import { money } from "@/lib/money";
+
+export const metadata: Metadata = { title: "Inventory" };
+
+export default function InventoryPage() {
+  const rows = parts.map((p) => ({
+    id: p.id,
+    group: p.onHand <= p.reorderAt ? "Low stock" : "In stock",
+    search: `${p.name} ${p.sku} ${p.location}`,
+    cells: [
+      p.name,
+      p.sku,
+      p.location,
+      p.onHand === 0 ? <Badge key="s" tone="bad">Out of stock</Badge> : p.onHand <= p.reorderAt ? <Badge key="s" tone="warn">{p.onHand} left</Badge> : <span key="s">{p.onHand}</span>,
+      p.reorderAt,
+      money(p.costCents),
+      money(p.priceCents),
+    ],
+  }));
+
+  return (
+    <>
+      <PageHeader title="Inventory">
+        <FormDialog
+          trigger="Add part"
+          title="Add part"
+          variant="primary"
+          fields={[
+            { name: "name", label: "Name" },
+            { name: "sku", label: "Part number" },
+            { name: "location", label: "Location", optional: true },
+            { name: "qty", label: "On hand", type: "number" },
+            { name: "reorder", label: "Reorder at", type: "number" },
+            { name: "cost", label: "Cost", placeholder: "0.00" },
+            { name: "price", label: "Price", placeholder: "0.00" },
+          ]}
+        />
+      </PageHeader>
+      <SearchList rows={rows} groups={["All", "Low stock", "In stock"]} columns={["Part", "Number", "Location", "On hand", "Reorder at", "Cost", "Price"]} numeric={[3, 4, 5, 6]} phone={{ title: 0, subtitle: 1, aside: 6, badge: 3 }} placeholder="Search part, number or location" noun="parts" />
+    </>
+  );
+}
