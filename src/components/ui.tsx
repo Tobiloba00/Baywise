@@ -4,7 +4,7 @@ import type { Approval, Stage } from "@/lib/types";
 
 export function Logo({ className = "", markClass = "text-brand" }: { className?: string; markClass?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2 font-display text-xl font-bold tracking-tight ${className}`}>
+    <span className={`inline-flex items-center gap-2 font-display text-[1.75rem] leading-none font-extrabold ${className}`}>
       {/* A car on a two-post lift: the mark is the thing the shop does all day. */}
       <svg width="28" height="22" viewBox="0 0 28 22" aria-hidden="true" className={markClass}>
         <path d="M2 21V2h3v19zM23 21V2h3v19z" fill="currentColor" />
@@ -28,7 +28,7 @@ export function PageHeader({ title, meta, back, children }: {
   children?: React.ReactNode;
 }) {
   return (
-    <header className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+    <header className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
         {back && (
           <Link href={back.href} className="mb-2 inline-flex min-h-8 items-center text-sm font-medium text-muted hover:text-ink">
@@ -36,8 +36,8 @@ export function PageHeader({ title, meta, back, children }: {
             {back.label}
           </Link>
         )}
-        <h1 className="text-[2rem] leading-[1.05] font-bold tracking-[-0.03em] lg:text-[2.5rem]">{title}</h1>
-        {meta && <div className="mt-2 text-[0.9375rem] text-muted">{meta}</div>}
+        <h1 className="text-[3rem] leading-[0.92] lg:text-[4.25rem]">{title}</h1>
+        {meta && <div className="mt-3 text-base text-muted">{meta}</div>}
       </div>
       {children && <div className="flex flex-wrap gap-2">{children}</div>}
     </header>
@@ -58,14 +58,16 @@ export function TagHeader({ back, kicker, title, children, actions }: {
         <span aria-hidden="true" className="mr-1.5">&larr;</span>
         {back.label}
       </Link>
-      <header className="relative mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-5 overflow-hidden rounded-xl bg-chrome p-6 pl-16 text-white lg:p-8 lg:pl-20">
-        <span aria-hidden="true" className="absolute top-6 left-5 size-5 rounded-full bg-paper shadow-[inset_0_2px_3px_rgb(0_0_0/0.45)] lg:left-7 lg:size-6" />
+      <header className="panel mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 p-6 lg:p-8">
         <div className="min-w-0">
-          <p className="font-mono text-sm font-medium text-brand">{kicker}</p>
-          <h1 className="mt-1.5 text-[2rem] leading-[1.05] font-bold tracking-[-0.03em] lg:text-[2.75rem]">{title}</h1>
-          {children && <div className="mt-3 flex flex-wrap items-center gap-3 text-white/70">{children}</div>}
+          <p className="flex items-center gap-2 font-mono text-sm font-medium text-ink-2">
+            <span aria-hidden="true" className="size-2.5 bg-brand" />
+            {kicker}
+          </p>
+          <h1 className="mt-3 text-[3rem] leading-[0.92] lg:text-[4.5rem]">{title}</h1>
+          {children && <div className="mt-4 flex flex-wrap items-center gap-3 text-muted">{children}</div>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2 text-white">{actions}</div>}
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </header>
     </>
   );
@@ -80,8 +82,8 @@ export function Panel({ title, action, children, className = "" }: {
   return (
     <section className={`panel overflow-hidden ${className}`}>
       {title && (
-        <div className="flex min-h-12 items-center justify-between gap-3 border-b border-line-strong bg-sunken px-5 py-2">
-          <h2 className="font-display text-base font-bold tracking-tight">{title}</h2>
+        <div className="flex min-h-14 items-center justify-between gap-3 border-b border-line px-5 py-3">
+          <h2 className="text-[1.625rem] leading-none">{title}</h2>
           {action}
         </div>
       )}
@@ -168,7 +170,7 @@ export function EmptyState({ title, children, action, art = false }: { title: st
   return (
     <div className="px-6 py-10 text-center">
       {art && <LiftArt className="mx-auto mb-5 h-24 w-auto text-ink" />}
-      <p className={art ? "font-display text-2xl font-bold tracking-tight" : "font-display text-lg font-bold tracking-tight"}>{title}</p>
+      <p className={art ? "font-display text-4xl leading-none font-extrabold" : "font-display text-2xl leading-none font-extrabold"}>{title}</p>
       {children && <p className="mx-auto mt-1.5 max-w-sm text-sm text-muted">{children}</p>}
       {action && <div className="mt-5 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>

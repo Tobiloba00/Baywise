@@ -134,7 +134,7 @@ export function Jobs({ orderId, jobs, rules, desk, closed, link, invoiceCount }:
           <section key={job.id} className="panel overflow-hidden">
             <div className="flex flex-wrap items-start justify-between gap-2 px-4 pt-3 pb-2">
               <div className="min-w-0">
-                <h2 className="font-semibold">{job.title}</h2>
+                <h2 className="text-[1.75rem] leading-none">{job.title}</h2>
                 {job.note && <p className="text-sm text-muted">{job.note}</p>}
               </div>
               <div className="text-right">

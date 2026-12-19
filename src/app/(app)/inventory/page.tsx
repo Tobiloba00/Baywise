@@ -45,11 +45,11 @@ export default async function InventoryPage() {
           ]}
         />
       </PageHeader>
-      <dl className="mb-6 grid grid-cols-3 overflow-hidden rounded-xl bg-chrome text-white">
+      <dl className="figures mb-6 grid-cols-3">
         {[["Parts", parts.length, false], ["Low stock", parts.filter((p) => p.onHand > 0 && p.onHand <= p.reorderAt).length, true], ["Out of stock", parts.filter((p) => p.onHand === 0).length, true]].map(([label, value, warn], i) => (
-          <div key={String(label)} className={`px-5 py-4 lg:px-6 ${i ? "border-l border-white/10" : ""}`}>
-            <dd className={`font-display text-4xl leading-none font-bold tracking-[-0.04em] tabular-nums lg:text-5xl ${warn && Number(value) > 0 ? "text-[#ffb347]" : ""}`}>{value}</dd>
-            <dt className="mt-2 text-sm text-white/65">{label}</dt>
+          <div key={String(label)} className={`figure ${i ? "border-l" : ""}`}>
+            <dd className={warn && Number(value) > 0 ? "text-accent" : ""}>{value}</dd>
+            <dt>{label}</dt>
           </div>
         ))}
       </dl>

@@ -53,15 +53,15 @@ export default async function Dashboard() {
       )}
 
       {open.length > 0 && (
-        <dl className="mb-6 grid grid-cols-2 overflow-hidden rounded-xl bg-chrome text-white lg:grid-cols-4">
+        <dl className="figures mb-6 grid-cols-2 lg:grid-cols-4">
           {figures.map((f, i) => (
             <Link
               key={f.label}
               href={f.href}
-              className={`group relative block px-5 py-5 transition-colors hover:bg-chrome-2 lg:px-6 ${i % 2 === 1 ? "border-l border-white/10" : ""} ${i > 1 ? "border-t border-white/10 lg:border-t-0" : ""} ${i > 0 ? "lg:border-l lg:border-white/10" : ""}`}
+              className={`figure ${i % 2 === 1 ? "border-l" : ""} ${i > 1 ? "border-t lg:border-t-0" : ""} ${i > 0 ? "lg:border-l" : ""}`}
             >
-              <dd className={`font-display text-5xl leading-none font-bold tracking-[-0.04em] tabular-nums ${f.warn ? "text-[#ff8a7a]" : ""}`}>{f.value}</dd>
-              <dt className="mt-2 text-sm text-white/65">{f.label}</dt>
+              <dd className={f.warn ? "text-bad" : ""}>{f.value}</dd>
+              <dt>{f.label}</dt>
             </Link>
           ))}
         </dl>
@@ -98,7 +98,7 @@ export default async function Dashboard() {
                   <li key={o.id}>
                     <Link href={`/orders/${o.id}`} className="flex items-start justify-between gap-4 px-5 py-3.5 hover:bg-sunken">
                       <span className="min-w-0">
-                        <span className="block font-display text-lg leading-snug font-bold tracking-tight">{carName(o.vehicle)}</span>
+                        <span className="block font-display text-2xl leading-none font-extrabold">{carName(o.vehicle)}</span>
                         <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
                           <span className="ro">#{o.number}</span>
                           <Plate>{o.vehicle.plate}</Plate>
@@ -124,7 +124,7 @@ export default async function Dashboard() {
                 {promised.map((o) => (
                   <li key={o.id}>
                     <Link href={`/orders/${o.id}`} className="flex gap-4 px-5 py-3.5 text-sm hover:bg-sunken">
-                      <span className={`w-24 shrink-0 font-display text-lg whitespace-nowrap leading-tight font-bold tabular-nums ${late(o) ? "text-bad" : ""}`}>
+                      <span className={`w-24 shrink-0 font-display text-2xl whitespace-nowrap leading-none font-extrabold tabular-nums ${late(o) ? "text-bad" : ""}`}>
                         {o.promised.startsWith(today) ? clock(o.promised.slice(11)) : due(o.promised, today).replace(/,? \d+:\d+ [AP]M$/, "")}
                         {late(o) && <span className="block font-sans text-xs font-bold">Late</span>}
                       </span>

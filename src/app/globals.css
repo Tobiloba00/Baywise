@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
-/* Shop-floor identity: concrete ground, graphite chrome, one hi-vis orange. See DESIGN.md. */
+/* Spec-sheet identity: white tickets on a pale floor, near-black ink, condensed numerals, colour only where it means something. See DESIGN.md. */
 @theme {
-  --color-paper: #e3e4df; /* the shop floor behind everything */
-  --color-surface: #fcfcfa; /* a ticket */
-  --color-sunken: #efefeb;
-  --color-line: #d6d8d1; /* rules on a ticket */
-  --color-line-strong: #a9aca3; /* edge of a field */
-  --color-chrome: #15171a; /* header, plates, strong ink */
-  --color-chrome-2: #24272c;
-  --color-ink: #15171a;
-  --color-ink-2: #373b41;
-  --color-muted: #5b6068;
-  --color-brand: #ff5a1f; /* hi-vis: the primary action and where you are */
+  --color-paper: #f4f4f1; /* the floor behind everything */
+  --color-surface: #ffffff; /* a ticket */
+  --color-sunken: #f0f0ec;
+  --color-line: #e4e4de; /* rules on a ticket */
+  --color-line-strong: #bfc0b8; /* edge of a field */
+  --color-chrome: #111214; /* ink, plates, primary buttons */
+  --color-chrome-2: #26292d;
+  --color-ink: #111214;
+  --color-ink-2: #33363b;
+  --color-muted: #5f636b;
+  --color-brand: #ff5a1f; /* hi-vis orange: the mark, the place you are, nothing more */
   --color-brand-strong: #e84a10;
   --color-brand-soft: #ffe3d6;
   --color-brand-text: #b53407; /* orange that is safe to read as text */
@@ -29,8 +29,8 @@
   --color-bad-soft: #f8d9d6;
   --radius-sm: 4px;
   --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
   --shadow-float: 0 24px 64px -12px rgb(21 23 26 / 0.4), 0 0 0 1px rgb(21 23 26 / 0.12);
 }
 
@@ -47,8 +47,8 @@
   body {
     background: var(--color-paper);
     color: var(--color-ink);
-    font-size: 0.9375rem;
-    line-height: 1.45;
+    font-size: 1rem;
+    line-height: 1.5;
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
   }
@@ -64,7 +64,9 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    font-weight: 800;
+    letter-spacing: 0;
+    line-height: 1;
     text-wrap: balance;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -81,20 +83,23 @@
   .btn {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-[0.9375rem] font-semibold whitespace-nowrap transition-[background-color,transform,box-shadow] duration-150 active:translate-y-px active:scale-[0.98] disabled:opacity-50 lg:min-h-10;
   }
-  /* Dark ink on orange: white fails contrast on this orange, and it reads like hi-vis gear. */
+  /* The main action is ink on white, like the stamp on a work order. */
   .btn-primary {
-    @apply bg-brand text-chrome shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] hover:bg-brand-strong;
+    @apply bg-chrome text-white hover:bg-chrome-2;
+  }
+  /* The one orange button: used once per page, for the thing that brings a customer in. */
+  .btn-brand {
+    @apply bg-brand text-chrome hover:bg-brand-strong;
   }
   .btn-secondary {
-    @apply bg-surface text-ink shadow-[inset_0_0_0_1.5px_var(--color-chrome)] hover:bg-chrome hover:text-white;
+    @apply bg-surface text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:bg-sunken hover:shadow-[inset_0_0_0_1px_var(--color-chrome)];
   }
   .btn-quiet {
     @apply text-ink-2 hover:bg-black/5 hover:text-ink;
   }
   .input {
-    @apply block min-h-11 w-full rounded-lg border-[1.5px] border-line-strong bg-white px-3 text-base text-ink transition-shadow placeholder:text-muted focus:border-chrome focus:ring-4 focus:ring-brand/30 focus:outline-none lg:min-h-10 lg:text-sm;
+    @apply block min-h-11 w-full rounded-lg border border-line-strong bg-white px-3 text-base text-ink transition-shadow placeholder:text-muted focus:border-chrome focus:ring-4 focus:ring-chrome/10 focus:outline-none lg:min-h-10 lg:text-sm;
   }
-  /* A ticket: paper on the concrete, with a hard top rule rather than a soft shadow. */
   .panel {
     @apply rounded-xl border border-line bg-surface;
   }
@@ -102,16 +107,16 @@
     @apply w-full border-collapse text-sm;
   }
   .data-table th {
-    @apply border-b border-line-strong bg-sunken px-4 py-2.5 text-left text-xs font-semibold text-muted;
+    @apply border-b border-line px-4 py-3 text-left text-xs font-medium text-muted;
   }
   .data-table td {
-    @apply border-b border-line px-4 py-3.5 align-middle;
+    @apply border-b border-line px-4 py-4 align-middle;
   }
   .data-table tbody tr:last-child td {
     @apply border-b-0;
   }
   .data-table tbody tr {
-    @apply transition-colors hover:bg-brand-soft/40;
+    @apply transition-colors hover:bg-sunken;
   }
   .num {
     @apply text-right tabular-nums;
@@ -120,14 +125,27 @@
     @apply text-right;
   }
   .link {
-    @apply font-medium text-brand-text underline decoration-brand/40 underline-offset-4 hover:decoration-brand;
+    @apply font-medium text-ink underline decoration-brand decoration-2 underline-offset-4 hover:bg-brand-soft;
   }
   /* Plate-style identifier: mono, boxed, like the thing bolted to the car. */
   .plate {
-    @apply inline-flex items-center rounded-[5px] border-[1.5px] border-chrome bg-white px-1.5 py-px font-mono text-[0.75rem] leading-5 font-semibold tracking-[0.08em] whitespace-nowrap text-chrome uppercase;
+    @apply inline-flex items-center rounded-[5px] border border-chrome bg-white px-1.5 py-px font-mono text-[0.75rem] leading-5 font-semibold tracking-[0.08em] whitespace-nowrap text-chrome uppercase;
   }
   .ro {
     @apply font-mono text-[0.8125rem] font-medium tracking-tight text-muted;
+  }
+  /* A row of big numbers divided by hairlines: the shop's gauges. */
+  .figures {
+    @apply grid overflow-hidden rounded-xl border border-line bg-surface;
+  }
+  .figure {
+    @apply relative block border-line px-5 py-5 transition-colors hover:bg-sunken lg:px-6;
+  }
+  .figure dd, .figure .fig {
+    @apply font-display text-[3.5rem] leading-[0.9] font-bold tabular-nums lg:text-[4.5rem];
+  }
+  .figure dt, .figure .cap {
+    @apply mt-2 text-sm font-medium text-muted;
   }
 }
 

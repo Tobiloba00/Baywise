@@ -9,12 +9,12 @@ export function GettingStarted({ steps, extra }: { steps: Step[]; extra?: React.
   const next = steps.findIndex((s) => !s.done);
   return (
     <section aria-label="Getting started" className="panel grid overflow-hidden lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <div className="flex flex-col justify-between gap-6 bg-chrome p-6 text-white lg:p-8">
+      <div className="flex flex-col justify-between gap-6 border-b border-line bg-sunken p-6 lg:border-r lg:border-b-0 lg:p-8">
         <div>
-          <h2 className="font-display text-3xl leading-[1.05] font-bold tracking-[-0.03em] lg:text-4xl">Your first car is three steps away</h2>
-          <p className="mt-3 max-w-sm text-white/70">Add who is bringing the car in, then the car, then the work. The board and today&rsquo;s list fill in as you go.</p>
+          <h2 className="font-display text-5xl leading-[0.95] font-extrabold lg:text-6xl">Your first car is three steps away</h2>
+          <p className="mt-3 max-w-sm text-muted">Add who is bringing the car in, then the car, then the work. The board and today&rsquo;s list fill in as you go.</p>
         </div>
-        <LiftArt className="h-28 w-auto self-start text-white/90" />
+        <LiftArt className="h-28 w-auto self-start text-ink" />
       </div>
       <div className="p-2 lg:p-4">
         <ol>
@@ -28,7 +28,7 @@ export function GettingStarted({ steps, extra }: { steps: Step[]; extra?: React.
                   {step.done ? <Check size={18} strokeWidth={3} /> : i + 1}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className={`block font-display text-lg font-bold tracking-tight ${step.done ? "text-muted line-through decoration-1" : ""}`}>{step.title}</span>
+                  <span className={`block font-display text-2xl leading-none font-extrabold ${step.done ? "text-muted line-through decoration-1" : ""}`}>{step.title}</span>
                   <span className="block text-sm text-muted">{step.hint}</span>
                 </span>
                 {i === next && <span className="btn btn-primary hidden sm:inline-flex">Start</span>}

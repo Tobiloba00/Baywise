@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Geist_Mono, Instrument_Sans } from "next/font/google";
+import { Big_Shoulders, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-// Headings have character, the interface stays calm, and plates, order numbers and money line up in mono.
-const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--nf-display", axes: ["opsz", "wdth"] });
-const sans = Instrument_Sans({ subsets: ["latin"], variable: "--nf-ui" });
+// Condensed signage type for titles and the big numbers, a clean sans for the interface, mono for plates and order numbers.
+const display = Big_Shoulders({ subsets: ["latin"], variable: "--nf-display", weight: "variable" });
+const sans = Geist({ subsets: ["latin"], variable: "--nf-ui" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--nf-plate" });
 
 export const metadata: Metadata = {

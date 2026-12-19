@@ -38,9 +38,9 @@ export default async function AppointmentsPage() {
           const today = date === TODAY;
           return (
             <section key={date} aria-label={dayName(date)} className="panel flex flex-col overflow-hidden">
-              <h2 className={`flex items-baseline justify-between gap-2 px-4 py-3 ${today ? "bg-chrome text-white" : "border-b border-line-strong bg-sunken"}`}>
-                <span className="text-base font-bold">{dayName(date).split(",")[0]}</span>
-                <span className={`text-sm font-normal ${today ? "text-brand" : "text-muted"}`}>{today ? "Today" : dayName(date).split(", ")[1]}</span>
+              <h2 className={`flex items-baseline justify-between gap-2 px-4 py-3 border-b border-line ${today ? "bg-brand-soft" : ""}`}>
+                <span className="font-display text-2xl font-extrabold">{dayName(date).split(",")[0]}</span>
+                <span className={`text-sm font-normal ${today ? "font-semibold text-brand-text" : "text-muted"}`}>{today ? "Today" : dayName(date).split(", ")[1]}</span>
               </h2>
               {day.length === 0 ? (
                 <p className="px-4 py-6 text-sm text-muted">Nothing booked.</p>

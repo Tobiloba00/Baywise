@@ -28,7 +28,7 @@ export function Shell({ shopName, user, role, children }: { shopName: string; us
   return (
     <div className="min-h-dvh">
       {/* Laptop: one graphite bar carries the brand, the sections and who is signed in. */}
-      <header className="no-print sticky top-0 z-30 hidden bg-chrome text-white lg:block">
+      <header className="no-print sticky top-0 z-30 hidden border-b border-line bg-surface text-ink lg:block">
         <div className="mx-auto flex h-16 max-w-[88rem] items-center gap-8 px-10">
           <Link href="/dashboard" className="shrink-0"><Logo /></Link>
           <nav aria-label="Main" className="flex h-full min-w-0 flex-1 items-stretch gap-1">
@@ -37,37 +37,37 @@ export function Shell({ shopName, user, role, children }: { shopName: string; us
                 key={href}
                 href={href}
                 aria-current={active(href) ? "page" : undefined}
-                className="relative flex items-center px-3 text-[0.9375rem] font-medium text-white/65 transition-colors hover:text-white aria-[current=page]:text-white aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-3 aria-[current=page]:after:bottom-0 aria-[current=page]:after:h-[3px] aria-[current=page]:after:rounded-t-sm aria-[current=page]:after:bg-brand"
+                className="relative flex items-center px-3 text-[0.9375rem] font-medium text-muted transition-colors hover:text-ink aria-[current=page]:text-ink aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-3 aria-[current=page]:after:-bottom-px aria-[current=page]:after:h-[3px] aria-[current=page]:after:rounded-t-sm aria-[current=page]:after:bg-brand"
               >
                 {label}
               </Link>
             ))}
           </nav>
           <div className="flex shrink-0 items-center gap-4 text-sm">
-            <span className="hidden max-w-48 truncate text-white/65 xl:block">{shopName}</span>
-            <span className="grid size-8 place-items-center rounded-full bg-white/10 font-display text-sm font-bold" title={user}>{user.trim().charAt(0).toUpperCase()}</span>
-            <button type="button" onClick={() => signOut()} className="min-h-8 text-white/65 hover:text-white">Sign out</button>
+            <span className="hidden max-w-48 truncate text-muted xl:block">{shopName}</span>
+            <span className="grid size-8 place-items-center rounded-full bg-chrome font-display text-base font-bold text-white" title={user}>{user.trim().charAt(0).toUpperCase()}</span>
+            <button type="button" onClick={() => signOut()} className="min-h-8 text-muted hover:text-ink">Sign out</button>
           </div>
         </div>
       </header>
 
-      <div className="no-print flex h-14 items-center justify-between bg-chrome px-4 text-white lg:hidden">
+      <div className="no-print flex h-14 items-center justify-between border-b border-line bg-surface px-4 lg:hidden">
         <Link href="/dashboard"><Logo /></Link>
-        <span className="truncate pl-3 text-sm text-white/65">{shopName}</span>
+        <span className="truncate pl-3 text-sm text-muted">{shopName}</span>
       </div>
 
       <main className="mx-auto w-full max-w-[88rem] px-4 pt-6 pb-28 lg:px-10 lg:pt-10 lg:pb-16">{children}</main>
 
-      <nav aria-label="Main" className="no-print fixed inset-x-0 bottom-0 z-20 bg-chrome pb-[env(safe-area-inset-bottom)] text-white lg:hidden">
+      <nav aria-label="Main" className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] text-ink lg:hidden">
         {more && (
-          <div className="grid grid-cols-2 gap-1 border-b border-white/10 p-2">
+          <div className="grid grid-cols-2 gap-1 border-b border-line p-2">
             {nav.slice(4).map(({ href, label, icon: Icon }) => (
-              <Link key={href} href={href} onClick={() => setMore(false)} className="flex min-h-12 items-center gap-3 rounded-lg px-3 text-sm font-medium hover:bg-white/10">
+              <Link key={href} href={href} onClick={() => setMore(false)} className="flex min-h-12 items-center gap-3 rounded-lg px-3 text-sm font-medium hover:bg-sunken">
                 <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
                 {label}
               </Link>
             ))}
-            <button type="button" onClick={() => signOut()} className="col-span-2 min-h-12 rounded-lg border-t border-white/10 px-3 text-left text-sm font-medium hover:bg-white/10">
+            <button type="button" onClick={() => signOut()} className="col-span-2 min-h-12 rounded-lg border-t border-line px-3 text-left text-sm font-medium hover:bg-sunken">
               Sign out {user}
             </button>
           </div>
@@ -79,13 +79,13 @@ export function Shell({ shopName, user, role, children }: { shopName: string; us
               href={href}
               onClick={() => setMore(false)}
               aria-current={active(href) ? "page" : undefined}
-              className="relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.6875rem] font-medium text-white/60 aria-[current=page]:text-white aria-[current=page]:before:absolute aria-[current=page]:before:inset-x-5 aria-[current=page]:before:top-0 aria-[current=page]:before:h-[3px] aria-[current=page]:before:rounded-b-sm aria-[current=page]:before:bg-brand"
+              className="relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.6875rem] font-medium text-muted aria-[current=page]:text-ink aria-[current=page]:before:absolute aria-[current=page]:before:inset-x-5 aria-[current=page]:before:top-0 aria-[current=page]:before:h-[3px] aria-[current=page]:before:rounded-b-sm aria-[current=page]:before:bg-brand"
             >
               <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
               {label}
             </Link>
           ))}
-          <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="flex min-h-16 flex-col items-center justify-center gap-1 text-[0.6875rem] font-medium text-white/60">
+          <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="flex min-h-16 flex-col items-center justify-center gap-1 text-[0.6875rem] font-medium text-muted">
             {more ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
             More
           </button>

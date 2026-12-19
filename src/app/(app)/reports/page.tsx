@@ -38,11 +38,11 @@ export default async function ReportsPage() {
     <>
       <SampleNote />
       <PageHeader title="Reports" meta="Invoices sent December 1 to 14" />
-      <dl className="mb-6 grid grid-cols-2 overflow-hidden rounded-xl bg-chrome text-white lg:grid-cols-4">
+      <dl className="figures mb-6 grid-cols-2 lg:grid-cols-4">
         {figures.map(([label, value], i) => (
-          <div key={label} className={`px-5 py-5 lg:px-6 ${i % 2 ? "border-l border-white/10" : ""} ${i > 1 ? "border-t border-white/10 lg:border-t-0" : ""} ${i ? "lg:border-l lg:border-white/10" : ""}`}>
-            <dd className="font-display text-4xl leading-none font-bold tracking-[-0.04em] tabular-nums lg:text-5xl">{value}</dd>
-            <dt className="mt-2 text-sm text-white/65">{label}</dt>
+          <div key={label} className={`figure ${i % 2 ? "border-l" : ""} ${i > 1 ? "border-t lg:border-t-0" : ""} ${i ? "lg:border-l" : ""}`}>
+            <dd>{value}</dd>
+            <dt>{label}</dt>
           </div>
         ))}
       </dl>
