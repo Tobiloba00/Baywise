@@ -10,9 +10,9 @@ Signage and gauges, not office software. The numbers are big, the titles are set
 
 - **Condensed signage type.** Titles, figures and job names are set in Big Shoulders at large sizes. A page title is 3rem on a phone and 4.25rem on a laptop.
 - **Gauges.** Counts on Today, Reports and Inventory are a row of huge numerals divided by hairlines (`.figures` / `.figure`), not coloured cards.
-- **Monochrome with meaning.** Ink on white. The only colour is status (below) and one orange: the logo mark, the place you are in the nav, the underline on links, the strip under an occupied bay, and the one `btn-brand` button per page.
+- **Monochrome with meaning.** Ink on white. The only colour is status (below) and one orange: the logo mark, the place you are in the nav, the underline on links, and the one `btn-brand` button per page.
 - **The plate.** A vehicle is always identified with its licence plate set in mono inside a boxed chip (`.plate`). The repair-order number is mono too (`.ro`).
-- **The floor plan.** Bays are white tiles with a huge bay number and an orange strip when occupied; an empty bay is a dashed outline.
+- **The floor plan.** Bays are white tiles with a huge bay number and an ink outline when occupied; an empty bay is a dashed outline.
 - **Empty states are designed.** A line drawing of a car on a lift (`LiftArt`) plus a next step. A brand-new shop gets the three-step checklist and, for the owner, an explicit "Fill with a sample shop".
 
 ## Type

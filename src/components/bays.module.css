@@ -26,8 +26,8 @@
 a.bayCar:hover b { text-decoration: underline; text-decoration-color: var(--color-brand); text-decoration-thickness: 3px; text-underline-offset: 3px; }
 .topCar { position: absolute; top: 0.875rem; right: 0.875rem; width: 1.125rem; height: 2rem; fill: var(--color-ink); }
 .glass { fill: var(--color-surface); }
-/* An occupied bay carries the orange mark, so the empty ones read as gaps. */
-.bay:not(.free)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 0 0 14px 14px; background: var(--color-brand); }
+/* An occupied bay has a full ink outline, so the empty ones read as gaps. */
+.bay:not(.free) { border-color: var(--color-chrome); }
 .free {
   border: 1.5px dashed var(--color-line-strong);
   background: transparent;
