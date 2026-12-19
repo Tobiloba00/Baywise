@@ -29,11 +29,11 @@ export default async function Dashboard() {
         {desk && <NewOrder today={today} />}
       </PageHeader>
 
-      <div className="panel mb-6 grid grid-cols-2 lg:grid-cols-4">
-        {figures.map((f, i) => (
-          <Link key={f.label} href={f.href} className={`px-4 py-3 hover:bg-sunken ${i % 2 ? "border-l border-line" : ""} ${i > 1 ? "border-t border-line lg:border-t-0" : ""} ${i === 2 ? "lg:border-l" : ""}`}>
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {figures.map((f) => (
+          <Link key={f.label} href={f.href} className="panel px-5 py-4 transition-shadow hover:shadow-[0_0_0_1px_rgb(0_0_0/0.05),0_8px_24px_-12px_rgb(0_0_0/0.25)]">
             <span className="block text-sm text-muted">{f.label}</span>
-            <span className="text-3xl font-black tabular-nums">{f.value}</span>
+            <span className="mt-1 block text-4xl font-semibold tracking-tight tabular-nums">{f.value}</span>
           </Link>
         ))}
       </div>

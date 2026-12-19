@@ -35,7 +35,7 @@ async function Invite({ params }: { params: Promise<{ token: string }> }) {
         <AuthForm mode="accept" invite={token} name={user.user_metadata.name} />
       ) : (
         <>
-          <p className="rounded-md bg-warn-soft px-3 py-2 text-sm text-warn">
+          <p className="rounded-[10px] bg-warn-soft px-3 py-2 text-sm text-warn">
             {member ? "This account already belongs to a shop." : `You are signed in as ${user.email}. Sign out, then open this link again.`}
           </p>
           <form action={signOut} className="mt-4"><button className="btn btn-secondary w-full">Sign out</button></form>

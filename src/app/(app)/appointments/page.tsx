@@ -36,7 +36,7 @@ export default async function AppointmentsPage() {
           const day = appointments.filter((a) => a.date === date);
           return (
             <section key={date} className="lg:grid lg:grid-cols-[13rem_1fr]">
-              <h2 className={`px-4 py-3 text-sm font-semibold lg:border-r lg:border-line ${date === TODAY ? "bg-mark-soft" : "bg-sunken"}`}>
+              <h2 className={`px-4 py-3 text-sm font-semibold lg:border-r lg:border-line ${date === TODAY ? "bg-brand-soft" : "bg-sunken"}`}>
                 {dayName(date)}
                 {date === TODAY && <span className="block font-normal text-ink">Today</span>}
               </h2>

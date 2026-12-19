@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Design system", robots: { index: fal
 
 const colors = [
   ["Paper", "bg-paper"], ["Surface", "bg-surface"], ["Sunken", "bg-sunken"], ["Line", "bg-line"],
-  ["Ink", "bg-ink"], ["Muted", "bg-muted"], ["Waiting and late", "bg-accent"], ["Our move", "bg-ours"], ["Ready", "bg-ok"], ["Bay line", "bg-mark"],
+  ["Ink", "bg-ink"], ["Muted", "bg-muted"], ["Waiting and late", "bg-accent"], ["Our move", "bg-ours"], ["Ready", "bg-ok"], ["Accent", "bg-brand"],
   ["Ready", "bg-ok"], ["Waiting", "bg-warn"], ["Problem", "bg-bad"],
 ];
 

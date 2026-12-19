@@ -33,8 +33,8 @@ export function AuthForm({ mode, next, invite, email, name, shop }: {
           </Field>
         </>
       )}
-      {state.error && <p role="alert" className="rounded-md bg-bad-soft px-3 py-2 text-sm text-bad">{state.error}</p>}
-      {state.message && <p role="status" className="rounded-md bg-ok-soft px-3 py-2 text-sm text-ok">{state.message}</p>}
+      {state.error && <p role="alert" className="rounded-[10px] bg-bad-soft px-3 py-2 text-sm text-bad">{state.error}</p>}
+      {state.message && <p role="status" className="rounded-[10px] bg-ok-soft px-3 py-2 text-sm text-ok">{state.message}</p>}
       <button type="submit" disabled={pending} className="btn btn-primary min-h-11 w-full disabled:opacity-60">{pending ? "One moment" : labels[mode]}</button>
     </form>
   );

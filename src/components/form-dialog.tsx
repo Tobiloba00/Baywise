@@ -46,7 +46,7 @@ export function FormDialog({ trigger, title, submit = "Save", fields, onSave, ac
         ref={ref}
         aria-labelledby={titleId}
         onClose={() => setMessage(null)}
-        className="m-auto max-h-[90dvh] w-[min(30rem,calc(100vw-2rem))] rounded-xl border border-line-strong bg-surface p-0 text-left text-ink shadow-xl backdrop:bg-ink/40"
+        className="m-auto max-h-[90dvh] w-[min(30rem,calc(100vw-2rem))] rounded-[20px] bg-surface p-0 text-left text-ink shadow-float backdrop:bg-black/30"
       >
         <form
           // Fresh values after a save.
@@ -80,8 +80,8 @@ export function FormDialog({ trigger, title, submit = "Save", fields, onSave, ac
             }
           }}
         >
-          <h2 id={titleId} className="border-b border-line px-5 py-4 text-lg font-semibold">{title}</h2>
-          <div className="space-y-4 px-5 py-4">
+          <h2 id={titleId} className="px-6 pt-6 pb-2 text-xl font-semibold">{title}</h2>
+          <div className="space-y-4 px-6 py-4">
             {fields.map((f) => (
               <label key={f.name} className="block">
                 <span className="mb-1 block text-sm font-medium">
@@ -100,12 +100,12 @@ export function FormDialog({ trigger, title, submit = "Save", fields, onSave, ac
               </label>
             ))}
             {message && (
-              <p role="status" className={`rounded-md px-3 py-2 text-sm ${message.error ? "bg-bad-soft text-bad" : "bg-sunken text-ink-2"}`}>
+              <p role="status" className={`rounded-[10px] px-3 py-2 text-sm ${message.error ? "bg-bad-soft text-bad" : "bg-sunken text-ink-2"}`}>
                 {message.text}
               </p>
             )}
           </div>
-          <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
+          <div className="flex justify-end gap-2 px-6 pt-2 pb-6">
             <button type="button" className="btn btn-quiet" onClick={close}>Close</button>
             <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? "Saving…" : submit}</button>
           </div>

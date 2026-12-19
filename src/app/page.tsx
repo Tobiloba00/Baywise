@@ -13,12 +13,6 @@ function Shot({ name, alt, eager }: { name: string; alt: string; eager?: boolean
 
 const steps = [
   {
-    title: "Write the estimate",
-    body: "Group labor, parts and fees into jobs. You see cost beside price on every line, and the total updates as you go.",
-    shot: "order",
-    alt: "A repair order with jobs, line items, cost, price and approval status",
-  },
-  {
     title: "See every car at once",
     body: "The job board shows what is being estimated, what is waiting on the customer or on parts, and what is ready for pickup.",
     shot: "board",
@@ -68,7 +62,7 @@ export default function Home() {
         </section>
 
         <section className="mx-auto max-w-6xl px-4 pt-24 lg:px-8">
-          <div className="grid items-center gap-10 border-y border-ink py-12 lg:grid-cols-[1fr_20rem] lg:gap-20">
+          <div className="grid items-center gap-10 border-y border-line-strong py-12 lg:grid-cols-[1fr_20rem] lg:gap-20">
             <div>
               <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Your customer answers from their phone.</h2>
               <p className="mt-4 max-w-xl text-lg text-ink-2">Send a private link. They read what you found, then approve or pass on each job. They see your prices for that one visit, never your cost or anyone else&rsquo;s records.</p>
@@ -82,7 +76,7 @@ export default function Home() {
         {steps.map((step, i) => (
           <section key={step.shot} className="mx-auto max-w-6xl px-4 pt-20 lg:px-8">
             <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-10">
-              <div className={`border-t-4 border-ink pt-4 lg:col-span-3 ${i % 2 ? "lg:order-2" : ""}`}>
+              <div className={`border-t border-line-strong pt-4 lg:col-span-3 ${i % 2 ? "lg:order-2" : ""}`}>
                 <h2 className="text-2xl font-semibold">{step.title}</h2>
                 <p className="mt-2 text-ink-2">{step.body}</p>
               </div>
@@ -112,8 +106,8 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="mt-24 bg-ink text-paper">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-6 px-4 py-14 lg:px-8">
+        <section className="mx-auto mt-24 max-w-6xl px-4 lg:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-6 rounded-[28px] bg-surface px-8 py-14 shadow-[0_0_0_1px_rgb(0_0_0/0.05)] lg:px-14">
             <h2 className="max-w-md text-3xl font-semibold tracking-tight">Set up your shop and write the first repair order.</h2>
             <Link href="/sign-up" className="btn btn-primary min-h-12 px-6">Create your shop</Link>
           </div>

@@ -23,7 +23,7 @@ export function Approve({ view }: { view: CustomerView }) {
 
   return (
     <div className="mx-auto max-w-xl px-4 pt-6 pb-40">
-      <header className="flex items-start justify-between gap-3 border-b border-ink pb-4">
+      <header className="flex items-start justify-between gap-3 border-b border-line pb-4">
         <div>
           <p className="text-lg font-semibold">{view.shop.name}</p>
           <p className="text-sm text-muted">{view.shop.address}</p>
