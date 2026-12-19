@@ -32,8 +32,8 @@ ok("typed email is kept after an error", (await page.getByLabel("Email").inputVa
 await page.goto(`${base}/invite/not-a-real-token`, { waitUntil: "networkidle" });
 ok("bad invite is explained", await page.getByText("no longer valid").isVisible());
 
-await page.goto(`${base}/a/sample-9Qk2vXr7LmTd4HcNpA8sWfE1uYbJ6gZo`, { waitUntil: "networkidle" });
-ok("customer page needs no account", await page.getByText("here is what we found").isVisible());
+await page.goto(`${base}/a/${"0".repeat(64)}`, { waitUntil: "networkidle" });
+ok("a wrong customer link says so, with no sign-in and no shop details", (await page.getByText("This link no longer works").isVisible()) && !page.url().includes("sign-in"));
 
 await browser.close();
 process.exit(failed ? 1 : 0);
