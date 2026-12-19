@@ -156,6 +156,183 @@ add("a transfer keeps the history", "writer", "select public.transfer_vehicle(':
 add("both owners stay on record", "writer", "select id from public.vehicle_ownership where vehicle_id = ':carA'", { rows: 2 });
 add("only one of them is current", "writer", "select id from public.vehicle_ownership where vehicle_id = ':carA' and ended_on is null and customer_id = ':second'", { rows: 1 });
 add("the old order keeps its customer", "writer", "select id from public.repair_orders where id = ':orderA' and customer_id = ':custA'", { rows: 1 });
+// Phase 4: money. Nothing is written directly; every change goes through a function.
+const today = "(now() at time zone 'America/New_York')::date";
+add("shop A taxes parts at 7.5% and not labor", "admin", "update public.shops set tax_rate_bps = 750, tax_parts = true, tax_labor = false where id = ':A'", { rows: 1 });
+
+// Jobs and lines, with cost and price copied onto each line.
+add("a writer adds a job", "writer", "select public.add_job(':orderA', 'Front brakes', 'Pads are thin')", { rows: 1, save: "jobMain" });
+add("a writer adds labor", "writer", "select public.add_line(':jobMain', 'labor', 'Brake labor', 150, 6000, 14000)", { rows: 1, save: "lnLabor" });
+add("a writer adds a part", "writer", "select public.add_line(':jobMain', 'part', 'Pad set', 33, 450, 999)", { rows: 1, save: "lnPart" });
+add("cost is copied onto the line", "admin", "select 1 from public.line_items where id = ':lnLabor' and unit_cost_cents = 6000 and unit_price_cents = 14000 and qty_hundredths = 150", { rows: 1 });
+add("a negative price is refused", "writer", "select public.add_line(':jobMain', 'fee', 'Bad', 100, 0, -5)", { error: "check constraint" });
+add("a zero quantity is refused", "writer", "select public.add_line(':jobMain', 'fee', 'Bad', 0, 0, 5)", { error: "check constraint" });
+add("a job needs a line before it can be approved", "writer", "select public.add_job(':orderA', 'Empty job', '')", { rows: 1, save: "jobPending" });
+add("an empty job cannot be approved", "writer", "select public.decide_job(':jobPending', 'approved')", { error: "at least one line" });
+add("a job can wait with a line", "writer", "select public.add_line(':jobPending', 'part', 'Wiper blades', 200, 700, 1500)", { rows: 1, save: "lnPending" });
+add("a writer approves the job by phone", "writer", "select public.decide_job(':jobMain', 'approved')", { rows: 1 });
+add("the approval records who answered", "admin", "select 1 from public.jobs where id = ':jobMain' and approval = 'approved' and decided_by = 'staff' and decided_at is not null", { rows: 1 });
+add("an approved job's lines are locked", "writer", "select public.add_line(':jobMain', 'fee', 'Sneaky', 100, 0, 9900)", { error: "answered" });
+add("a writer can reopen an approved job", "writer", "select public.decide_job(':jobMain', 'pending')", { rows: 1 });
+add("a reopened job can take a line", "writer", "select public.add_line(':jobMain', 'fee', 'Shop supplies', 100, 800, 1500)", { rows: 1, save: "lnFee" });
+add("a writer removes a line from an open job", "writer", "select public.remove_line(':lnFee')", { rows: 1 });
+add("and adds it again", "writer", "select public.add_line(':jobMain', 'fee', 'Shop supplies', 100, 800, 1500)", { rows: 1 });
+add("the job is approved again", "writer", "select public.decide_job(':jobMain', 'approved')", { rows: 1 });
+add("a second job is declined", "writer", "select public.add_job(':orderA', 'Alignment', '')", { rows: 1, save: "jobDeclined" });
+add("it has a line", "writer", "select public.add_line(':jobDeclined', 'labor', 'Alignment', 100, 3000, 50000)", { rows: 1 });
+add("the customer declines it by phone", "writer", "select public.decide_job(':jobDeclined', 'declined')", { rows: 1 });
+
+// Technicians
+add("a technician cannot add a job", "techA", "select public.add_job(':orderA', 'x', '')", { error: "Only an owner" });
+add("a technician cannot add a line", "techA", "select public.add_line(':jobMain', 'fee', 'x', 100, 0, 1)", { error: "Only an owner" });
+add("a technician cannot answer for the customer", "techA", "select public.decide_job(':jobPending', 'approved')", { error: "Only an owner" });
+add("a technician cannot send an invoice", "techA", "select public.send_invoice(':orderA')", { error: "Only an owner" });
+add("a technician cannot make a link", "techA", "select public.create_approval_link(':orderA')", { error: "Only an owner" });
+add("a technician sees only the approved job", "techA", "select id from public.jobs", { rows: 1 });
+add("a technician sees no lines, so no prices or cost", "techA", "select id from public.line_items", { rows: 0 });
+add("a technician sees no invoices", "techA", "select id from public.invoices", { rows: 0 });
+add("a technician sees no payments", "techA", "select id from public.payments", { rows: 0 });
+add("a technician sees no links", "techA", "select id from public.approval_links", { rows: 0 });
+
+// Invoices
+add("an invoice cannot go out for another shop's order", "ownerA", "select public.send_invoice(':orderB')", { error: "not found" });
+add("a writer sends the invoice", "writer", "select public.send_invoice(':orderA')", { rows: 1, save: "invMain" });
+add("invoice totals are right to the cent", "admin", "select 1 from public.invoices where id = ':invMain' and number = 2001 and kind = 'invoice' and subtotal_cents = 22830 and tax_cents = 25 and total_cents = 22855", { rows: 1 });
+add("only approved lines are copied", "admin", "select 1 from public.invoice_lines where invoice_id = ':invMain'", { rows: 3 });
+add("the invoice keeps the tax rules it was sent with", "admin", "select 1 from public.invoices where id = ':invMain' and tax_rate_bps = 750 and tax_parts and not tax_labor", { rows: 1 });
+add("declined and waiting jobs are not invoiced", "admin", "select 1 from public.jobs where id in (':jobDeclined', ':jobPending') and invoice_id is null", { rows: 2 });
+add("nothing new means nothing to send", "writer", "select public.send_invoice(':orderA')", { error: "no approved work" });
+add("a sent invoice cannot be edited", "admin", "update public.invoices set total_cents = 1, subtotal_cents = 1, tax_cents = 0 where id = ':invMain'", { error: "cannot be changed" });
+add("a sent invoice cannot be deleted", "admin", "delete from public.invoices where id = ':invMain'", { error: "cannot be changed" });
+add("its lines cannot be edited", "admin", "update public.invoice_lines set unit_price_cents = 1 where invoice_id = ':invMain'", { error: "cannot be changed" });
+add("its lines cannot be deleted", "admin", "delete from public.invoice_lines where invoice_id = ':invMain'", { error: "cannot be changed" });
+add("invoices cannot be truncated", "admin", "truncate public.invoices cascade", { error: "cannot be changed" });
+add("a writer cannot edit it through the API", "writer", "update public.invoices set total_cents = 1 where id = ':invMain'", { error: denied });
+add("a sent job cannot be reopened", "writer", "select public.decide_job(':jobMain', 'pending')", { error: "sent invoice" });
+add("a sent job takes no new lines", "writer", "select public.add_line(':jobMain', 'fee', 'Late', 100, 0, 100)", { error: "answered" });
+add("a sent job's lines cannot be removed", "writer", "select public.remove_line(':lnLabor')", { error: "answered" });
+add("later catalog changes cannot reach the invoice", "admin", "select 1 from public.invoice_lines where invoice_id = ':invMain' and unit_price_cents = 14000 and amount_cents = 21000", { rows: 1 });
+
+// A supplement for work found later
+add("more work is found", "writer", "select public.add_job(':orderA', 'Rear brake hose', 'Cracked')", { rows: 1, save: "jobSupp" });
+add("with a part", "writer", "select public.add_line(':jobSupp', 'part', 'Brake hose', 100, 2000, 5000)", { rows: 1 });
+add("unapproved work is not billed", "writer", "select public.send_invoice(':orderA')", { error: "no approved work" });
+add("the customer approves it", "writer", "select public.decide_job(':jobSupp', 'approved')", { rows: 1 });
+add("it goes out as a supplement", "writer", "select public.send_invoice(':orderA')", { rows: 1, save: "invSupp" });
+add("the supplement is numbered and taxed on its own", "admin", "select 1 from public.invoices where id = ':invSupp' and number = 2002 and kind = 'supplement' and subtotal_cents = 5000 and tax_cents = 375 and total_cents = 5375", { rows: 1 });
+add("the first invoice is untouched", "admin", "select 1 from public.invoices where id = ':invMain' and total_cents = 22855 and kind = 'invoice'", { rows: 1 });
+
+// Payments, recorded by hand
+add("a payment over the balance is refused", "writer", `select public.record_payment(':invMain', 99999999, 'Cash', ${today}, '')`, { error: "more than" });
+add("a payment dated in the future is refused", "writer", `select public.record_payment(':invMain', 100, 'Cash', ${today} + 3, '')`, { error: "future" });
+add("a zero payment is refused", "writer", `select public.record_payment(':invMain', 0, 'Cash', ${today}, '')`, { error: "check constraint" });
+add("an unknown method is refused", "writer", `select public.record_payment(':invMain', 100, 'Bitcoin', ${today}, '')`, { error: "invalid input" });
+add("a technician cannot record a payment", "techA", `select public.record_payment(':invMain', 100, 'Cash', ${today}, '')`, { error: "Only an owner" });
+add("a writer records a part payment", "writer", `select public.record_payment(':invMain', 10000, 'Check', ${today}, 'Check 1042')`, { rows: 1, save: "payOne" });
+add("the rest can be paid", "writer", `select public.record_payment(':invMain', 12855, 'Cash', ${today}, '')`, { rows: 1, save: "payTwo" });
+add("a paid invoice takes no more", "writer", `select public.record_payment(':invMain', 1, 'Cash', ${today}, '')`, { error: "more than" });
+add("a payment cannot be edited", "admin", "update public.payments set amount_cents = 1 where id = ':payTwo'", { error: "cannot be edited" });
+add("a payment cannot be deleted", "admin", "delete from public.payments where id = ':payTwo'", { error: "cannot be deleted" });
+add("a writer cannot void a payment", "writer", "select public.void_payment(':payOne')", { error: "Only an owner" });
+add("an owner voids a mistaken payment", "ownerA", "select public.void_payment(':payOne')", { rows: 1 });
+add("a payment is voided only once", "ownerA", "select public.void_payment(':payOne')", { error: "not found" });
+add("a voided payment cannot be changed back", "admin", "update public.payments set voided_at = null where id = ':payOne'", { error: "cannot be edited" });
+add("the voided amount is owed again", "writer", `select public.record_payment(':invMain', 10000, 'Cash', ${today}, '')`, { rows: 1 });
+
+// The customer approval link, on a fresh estimate
+add("a writer opens an estimate", "writer", `select public.create_order(':carA', 'Check engine light', 1400, ${later})`, { rows: 1, save: "estOrder" });
+add("a link needs work to approve", "writer", "select public.create_approval_link(':estOrder')", { error: "no job waiting" });
+add("job one", "writer", "select public.add_job(':estOrder', 'Spark plugs', 'Misfire on cylinder 3')", { rows: 1, save: "jobOne" });
+add("line one", "writer", "select public.add_line(':jobOne', 'labor', 'Replace plugs', 100, 5000, 12000)", { rows: 1, save: "lnOne" });
+add("job two", "writer", "select public.add_job(':estOrder', 'Air filter', '')", { rows: 1, save: "jobTwo" });
+add("line two", "writer", "select public.add_line(':jobTwo', 'part', 'Air filter', 100, 700, 1800)", { rows: 1 });
+add("a stranger cannot make a link", "outsider", "select public.create_approval_link(':estOrder')", { error: "Only an owner|not found" });
+add("another shop cannot make a link", "ownerB", "select public.create_approval_link(':estOrder')", { error: "not found" });
+add("a writer makes the link", "writer", "select public.create_approval_link(':estOrder')", { rows: 1, save: "linkOne" });
+add("the token is 32 random bytes", "admin", "select 1 where ':linkOne' ~ '^[0-9a-f]{64}$'", { rows: 1 });
+add("only a hash is stored", "admin", "select 1 from public.approval_links where order_id = ':estOrder' and token_hash = sha256(convert_to(':linkOne', 'UTF8')) and expires_at > now() + interval '6 days'", { rows: 1 });
+add("sending the link moves the order along", "admin", "select 1 from public.repair_orders where id = ':estOrder' and stage = 'approval'", { rows: 1 });
+add("a signed-out customer can open it", "anon", "select public.customer_estimate(':linkOne')", { rows: 1 });
+add("it shows both jobs", "anon", "select 1 where jsonb_array_length(public.customer_estimate(':linkOne')->'jobs') = 2", { rows: 1 });
+add("it carries exactly these fields", "anon", "select 1 where (select array_agg(k order by k) from jsonb_object_keys(public.customer_estimate(':linkOne')) k) = array['concern','expiresAt','firstName','jobs','number','promised','shop','tax','vehicle']", { rows: 1 });
+add("jobs carry exactly these fields", "anon", "select 1 where (select array_agg(k order by k) from jsonb_object_keys(public.customer_estimate(':linkOne')->'jobs'->0) k) = array['approval','id','lines','note','title']", { rows: 1 });
+add("lines carry exactly these fields, with no cost", "anon", "select 1 where (select array_agg(k order by k) from jsonb_object_keys(public.customer_estimate(':linkOne')->'jobs'->0->'lines'->0) k) = array['description','id','kind','qtyHundredths','unitPriceCents']", { rows: 1 });
+add("the shop shows only its name, phone and address", "anon", "select 1 where (select array_agg(k order by k) from jsonb_object_keys(public.customer_estimate(':linkOne')->'shop') k) = array['address','name','phone']", { rows: 1 });
+add("no cost, notes or contact details leak", "anon", "select 1 where public.customer_estimate(':linkOne')::text !~* 'cost|internal|hold|email|vin|plate|Check rotors|Waiting for a start'", { rows: 1 });
+add("a wrong token shows nothing", "anon", "select 1 where public.customer_estimate('not-a-token') is null", { rows: 1 });
+add("an empty token shows nothing", "anon", "select 1 where public.customer_estimate('') is null", { rows: 1 });
+add("a link cannot reach the table", "anon", "select id from public.approval_links", { error: denied });
+add("a writer cannot read token hashes", "writer", "select token_hash from public.approval_links", { error: denied });
+add("a writer can see that a link exists", "writer", "select id from public.approval_links where order_id = ':estOrder'", { rows: 1 });
+add("an answer must be approve or decline", "anon", "select public.customer_answer(':linkOne', jsonb_build_object(':jobOne', 'maybe'))", { error: "approve or not now" });
+add("an empty answer is refused", "anon", "select public.customer_answer(':linkOne', '{}'::jsonb)", { error: "Choose an answer" });
+add("a customer cannot answer with a wrong token", "anon", "select public.customer_answer('nope', jsonb_build_object(':jobOne', 'approved'))", { error: "no longer valid" });
+add("a customer cannot answer for a job on an invoice", "anon", "select public.customer_answer(':linkOne', jsonb_build_object(':jobMain', 'declined'))", { error: "already answered" });
+add("another shop's owner builds its own link", "ownerB", "select public.add_job(':orderB', 'Brake fluid', '')", { rows: 1, save: "jobCee" });
+add("with a line", "ownerB", "select public.add_line(':jobCee', 'part', 'Fluid', 100, 500, 1200)", { rows: 1 });
+add("and a link", "ownerB", "select public.create_approval_link(':orderB')", { rows: 1, save: "linkBee" });
+add("link A cannot answer shop B's job", "anon", "select public.customer_answer(':linkOne', jsonb_build_object(':jobCee', 'approved'))", { error: "already answered" });
+add("link B cannot answer shop A's job", "anon", "select public.customer_answer(':linkBee', jsonb_build_object(':jobOne', 'approved'))", { error: "already answered" });
+add("link B shows nothing from shop A", "anon", "select 1 where public.customer_estimate(':linkBee')::text !~ 'Test Shop A|Customer A|Spark plugs'", { rows: 1 });
+add("an expired link stops working", "admin", "update public.approval_links set expires_at = now() - interval '1 minute' where order_id = ':estOrder'", { rows: 1 });
+add("an expired link shows nothing", "anon", "select 1 where public.customer_estimate(':linkOne') is null", { rows: 1 });
+add("an expired link cannot answer", "anon", "select public.customer_answer(':linkOne', jsonb_build_object(':jobOne', 'approved'))", { error: "no longer valid" });
+add("a writer sends a fresh link", "writer", "select public.create_approval_link(':estOrder')", { rows: 1, save: "linkTwo" });
+add("the new link works", "anon", "select 1 where public.customer_estimate(':linkTwo') is not null", { rows: 1 });
+add("a writer revokes it", "writer", "select public.revoke_approval_link(':estOrder')", { rows: 1 });
+add("a revoked link shows nothing", "anon", "select 1 where public.customer_estimate(':linkTwo') is null", { rows: 1 });
+add("a revoked link cannot answer", "anon", "select public.customer_answer(':linkTwo', jsonb_build_object(':jobOne', 'approved'))", { error: "no longer valid" });
+add("another shop cannot revoke it", "ownerB", "select public.revoke_approval_link(':estOrder')", { rows: 1 });
+add("a writer sends a third link", "writer", "select public.create_approval_link(':estOrder')", { rows: 1, save: "linkThree" });
+add("only one link is live at a time", "admin", "select 1 from public.approval_links where order_id = ':estOrder' and revoked_at is null", { rows: 1 });
+add("the customer answers both jobs", "anon", "select public.customer_answer(':linkThree', jsonb_build_object(':jobOne', 'approved', ':jobTwo', 'declined'))", { rows: 1 });
+add("the answers are recorded as the customer's", "admin", "select 1 from public.jobs where id = ':jobOne' and approval = 'approved' and decided_by = 'customer' and decided_at is not null", { rows: 1 });
+add("the declined job is recorded too", "admin", "select 1 from public.jobs where id = ':jobTwo' and approval = 'declined'", { rows: 1 });
+add("a fully answered estimate is ready to work on", "admin", "select 1 from public.repair_orders where id = ':estOrder' and stage = 'approved'", { rows: 1 });
+add("an answer cannot be changed through the link", "anon", "select public.customer_answer(':linkThree', jsonb_build_object(':jobOne', 'declined'))", { error: "already answered" });
+add("the customer sees the recorded answers", "anon", "select 1 where public.customer_estimate(':linkThree')->'jobs'->0->>'approval' = 'approved'", { rows: 1 });
+add("a signed-out visitor cannot add a job", "anon", "select public.add_job(':estOrder', 'x', '')", { error: denied });
+add("a signed-out visitor cannot send an invoice", "anon", "select public.send_invoice(':orderA')", { error: denied });
+add("a signed-out visitor cannot record a payment", "anon", `select public.record_payment(':invMain', 1, 'Cash', ${today}, '')`, { error: denied });
+
+// Shop B's side, then every cross-shop attempt
+add("B approves its job", "ownerB", "select public.decide_job(':jobCee', 'approved')", { rows: 1 });
+add("B sends an invoice", "ownerB", "select public.send_invoice(':orderB')", { rows: 1, save: "invBee" });
+add("B's invoice numbers start at 2001 too", "admin", "select 1 from public.invoices where id = ':invBee' and number = 2001 and shop_id = ':B'", { rows: 1 });
+add("A cannot add a job to B's order", "ownerA", "select public.add_job(':orderB', 'x', '')", { error: "not found" });
+add("A cannot add a line to B's job", "ownerA", "select public.add_line(':jobCee', 'fee', 'x', 100, 0, 1)", { error: "not found" });
+add("A cannot remove B's line", "ownerA", "select public.remove_line((select id from public.line_items where shop_id = ':B' limit 1))", { error: "not found" });
+add("A cannot answer for B's job", "ownerA", "select public.decide_job(':jobCee', 'declined')", { error: "not found" });
+add("A cannot pay B's invoice", "ownerA", `select public.record_payment(':invBee', 100, 'Cash', ${today}, '')`, { error: "not found" });
+add("A cannot void B's payment", "ownerA", "select public.void_payment(gen_random_uuid())", { error: "not found" });
+add("A cannot link B's order", "ownerA", "select public.create_approval_link(':orderB')", { error: "not found" });
+add("A cannot revoke B's link", "ownerA", "select public.revoke_approval_link(':orderB')", { rows: 1 });
+add("B's link still works", "anon", "select 1 where public.customer_estimate(':linkBee') is not null", { rows: 1 });
+add("B's payment is possible", "ownerB", `select public.record_payment(':invBee', 100, 'Cash', ${today}, '')`, { rows: 1 });
+
+const money = ["jobs", "line_items", "invoices", "invoice_lines", "payments", "approval_links"];
+for (const table of money) {
+  add(`A sees its own ${table}`, "ownerA", `select 1 where exists (select 1 from public.${table})`, { rows: 1 });
+  add(`A cannot read B's ${table}`, "ownerA", `select id from public.${table} where shop_id = ':B'`, { rows: 0 });
+  add(`B cannot read A's ${table}`, "ownerB", `select id from public.${table} where shop_id = ':A'`, { rows: 0 });
+  add(`a stranger sees no ${table}`, "outsider", `select id from public.${table}`, { rows: 0 });
+  add(`a signed-out visitor cannot read ${table}`, "anon", `select id from public.${table}`, { error: denied });
+  add(`A cannot insert into B's ${table}`, "ownerA", `insert into public.${table} (shop_id) values (':B')`, { error: denied });
+  add(`A cannot insert into its own ${table} directly`, "ownerA", `insert into public.${table} (shop_id) values (':A')`, { error: denied });
+  add(`A cannot update B's ${table}`, "ownerA", `update public.${table} set shop_id = ':A' where shop_id = ':B'`, { error: denied });
+  add(`A cannot update its own ${table} directly`, "ownerA", `update public.${table} set shop_id = ':A' where shop_id = ':A'`, { error: denied });
+  add(`A cannot delete B's ${table}`, "ownerA", `delete from public.${table} where shop_id = ':B'`, { error: denied });
+  add(`a signed-out visitor cannot write ${table}`, "anon", `insert into public.${table} (shop_id) values (':A')`, { error: denied });
+}
+for (const table of ["line_items", "invoices", "invoice_lines", "payments", "approval_links"]) {
+  add(`a technician sees no ${table}`, "techA", `select id from public.${table}`, { rows: 0 });
+}
+add("B's invoice is unchanged", "admin", "select 1 from public.invoices where id = ':invBee' and total_cents = 1200 and shop_id = ':B'", { rows: 1 });
+add("an invoice cannot point at another shop's order", "admin", "insert into public.invoices (shop_id, order_id, number, kind, tax_rate_bps, tax_parts, tax_labor, subtotal_cents, tax_cents, total_cents) values (':A', ':orderB', 9, 'invoice', 0, true, true, 0, 0, 0)", { error: "foreign key" });
+add("a line cannot point at another shop's job", "admin", "insert into public.line_items (shop_id, job_id, kind, description, qty_hundredths, unit_cost_cents, unit_price_cents, position) values (':A', ':jobCee', 'fee', 'x', 100, 0, 0, 9)", { error: "foreign key" });
+add("a payment cannot point at another shop's invoice", "admin", "insert into public.payments (shop_id, invoice_id, amount_cents, method, received_on) values (':A', ':invBee', 1, 'Cash', current_date)", { error: "foreign key" });
+add("a link cannot point at another shop's order", "admin", "insert into public.approval_links (shop_id, order_id, token_hash, expires_at) values (':A', ':orderB', '\\x01', now())", { error: "foreign key" });
+
 add("an owner removes the technician", "ownerA", `delete from public.memberships where user_id = '${users.techA}'`, { rows: 1 });
 add("their orders become unassigned", "admin", "select 1 from public.repair_orders where id = ':orderA' and tech_id is null and shop_id = ':A'", { rows: 1 });
 
@@ -232,7 +409,7 @@ test("every public table has shop_id and row level security", async () => {
     from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind = 'r' order by 1`);
   // A new table must be added to the cases above before this list may change.
-  assert.deepEqual(tables, ["customers", "invites", "memberships", "repair_orders", "shops", "vehicle_ownership", "vehicles"].map((name) => ({ name, rls: true, shop_id: true })));
+  assert.deepEqual(tables, ["approval_links", "customers", "invites", "invoice_lines", "invoices", "jobs", "line_items", "memberships", "payments", "repair_orders", "shops", "vehicle_ownership", "vehicles"].map((name) => ({ name, rls: true, shop_id: true })));
 });
 
 cases.forEach((c, i) => {
