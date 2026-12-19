@@ -1,7 +1,7 @@
 import "server-only";
 import { getSession, requireMember } from "./session";
 import { wallClock } from "./time";
-import type { Customer, Stage } from "./types";
+import type { Customer, Job, PaymentMethod, Stage } from "./types";
 
 export type CarRecord = { id: string; year: number; make: string; model: string; trim: string; vin: string; plate: string; mileage: number };
 
@@ -126,4 +126,91 @@ export async function listStaff() {
   const { data, error } = await supabase.from("memberships").select("user_id, name").order("name");
   if (error) throw failed();
   return data.map((m) => ({ id: m.user_id as string, name: m.name as string }));
+}
+
+export type WorkJob = Job & { decidedBy: "customer" | "staff" | null; invoiceId: string | null };
+export type PaymentRecord = { id: string; amountCents: number; method: PaymentMethod; on: string; reference: string; voided: boolean };
+export type InvoiceRecord = {
+  id: string;
+  number: number;
+  kind: "invoice" | "supplement";
+  sentOn: string;
+  tax: { taxRateBps: number; taxParts: boolean; taxLabor: boolean };
+  subtotal: number;
+  taxCents: number;
+  total: number;
+  jobs: { title: string; lines: { id: string; description: string; qtyHundredths: number; unitPriceCents: number; amount: number }[] }[];
+  payments: PaymentRecord[];
+  paid: number;
+};
+
+/**
+ * Jobs, invoices and the customer link for one order. Technicians get the approved
+ * jobs only, without lines, because the database never lets them read prices.
+ */
+export async function getWork(orderId: string) {
+  const { supabase, shop, role } = await requireMember();
+  const desk = role !== "technician";
+  const empty = { jobs: [] as WorkJob[], invoices: [] as InvoiceRecord[], link: null as { expiresAt: string; active: boolean } | null };
+  if (!isId(orderId)) return empty;
+  const [jobs, invoices, links] = await Promise.all([
+    supabase
+      .from("jobs")
+      .select("id, title, note, approval, decided_by, invoice_id, position, line_items!line_items_job_fkey (id, kind, description, qty_hundredths, unit_cost_cents, unit_price_cents, position)")
+      .eq("order_id", orderId)
+      .order("position"),
+    desk
+      ? supabase
+          .from("invoices")
+          .select("id, number, kind, sent_at, tax_rate_bps, tax_parts, tax_labor, subtotal_cents, tax_cents, total_cents, invoice_lines!invoice_lines_invoice_fkey (id, job_title, description, qty_hundredths, unit_price_cents, amount_cents, position), payments!payments_invoice_fkey (id, amount_cents, method, received_on, reference, voided_at, created_at)")
+          .eq("order_id", orderId)
+          .order("number")
+      : Promise.resolve({ data: [], error: null }),
+    desk
+      ? supabase.from("approval_links").select("expires_at, revoked_at").eq("order_id", orderId).order("created_at", { ascending: false }).limit(1)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (jobs.error || invoices.error || links.error) throw failed();
+
+  const byPosition = (a: any, b: any) => a.position - b.position;
+  const link = (links.data as any[])[0];
+  return {
+    jobs: (jobs.data as any[]).map<WorkJob>((j) => ({
+      id: j.id,
+      title: j.title,
+      note: j.note,
+      approval: j.approval,
+      decidedBy: j.decided_by,
+      invoiceId: j.invoice_id,
+      lines: [...j.line_items].sort(byPosition).map((l: any) => ({ id: l.id, kind: l.kind, description: l.description, qtyHundredths: l.qty_hundredths, unitCostCents: l.unit_cost_cents, unitPriceCents: l.unit_price_cents })),
+    })),
+    invoices: (invoices.data as any[]).map<InvoiceRecord>((i) => {
+      const payments: PaymentRecord[] = [...i.payments]
+        .sort((a: any, b: any) => a.created_at.localeCompare(b.created_at))
+        .map((p: any) => ({ id: p.id, amountCents: p.amount_cents, method: p.method, on: p.received_on, reference: p.reference, voided: Boolean(p.voided_at) }));
+      const titles: string[] = [];
+      const jobsOnInvoice: InvoiceRecord["jobs"] = [];
+      for (const l of [...i.invoice_lines].sort(byPosition)) {
+        if (!titles.includes(l.job_title)) {
+          titles.push(l.job_title);
+          jobsOnInvoice.push({ title: l.job_title, lines: [] });
+        }
+        jobsOnInvoice[titles.indexOf(l.job_title)].lines.push({ id: l.id, description: l.description, qtyHundredths: l.qty_hundredths, unitPriceCents: l.unit_price_cents, amount: l.amount_cents });
+      }
+      return {
+        id: i.id,
+        number: i.number,
+        kind: i.kind,
+        sentOn: wallClock(i.sent_at, shop.timezone).slice(0, 10),
+        tax: { taxRateBps: i.tax_rate_bps, taxParts: i.tax_parts, taxLabor: i.tax_labor },
+        subtotal: i.subtotal_cents,
+        taxCents: i.tax_cents,
+        total: i.total_cents,
+        jobs: jobsOnInvoice,
+        payments,
+        paid: payments.filter((p) => !p.voided).reduce((sum, p) => sum + p.amountCents, 0),
+      };
+    }),
+    link: link ? { expiresAt: link.expires_at as string, active: !link.revoked_at && new Date(link.expires_at).getTime() > Date.now() } : null,
+  } satisfies typeof empty;
 }

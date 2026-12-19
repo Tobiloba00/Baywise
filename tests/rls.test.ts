@@ -246,6 +246,7 @@ add("job one", "writer", "select public.add_job(':estOrder', 'Spark plugs', 'Mis
 add("line one", "writer", "select public.add_line(':jobOne', 'labor', 'Replace plugs', 100, 5000, 12000)", { rows: 1, save: "lnOne" });
 add("job two", "writer", "select public.add_job(':estOrder', 'Air filter', '')", { rows: 1, save: "jobTwo" });
 add("line two", "writer", "select public.add_line(':jobTwo', 'part', 'Air filter', 100, 700, 1800)", { rows: 1 });
+add("a draft job with no lines", "writer", "select public.add_job(':estOrder', 'Draft only', '')", { rows: 1 });
 add("a stranger cannot make a link", "outsider", "select public.create_approval_link(':estOrder')", { error: "Only an owner|not found" });
 add("another shop cannot make a link", "ownerB", "select public.create_approval_link(':estOrder')", { error: "not found" });
 add("a writer makes the link", "writer", "select public.create_approval_link(':estOrder')", { rows: 1, save: "linkOne" });

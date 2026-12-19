@@ -1,19 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Phone } from "lucide-react";
 import { ApprovalBadge } from "@/components/ui";
 import type { CustomerView } from "@/lib/customer-view";
 import { due, hours } from "@/lib/format";
 import { money, totals } from "@/lib/money";
 import type { Approval, Job } from "@/lib/types";
+import { answerEstimate } from "./actions";
 
-export function Approve({ view }: { view: CustomerView }) {
+export function Approve({ token, view }: { token: string; view: CustomerView }) {
   const [choices, setChoices] = useState<Record<string, Approval>>({});
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState("");
+  const [sending, startSending] = useTransition();
   const asked = view.jobs.filter((j) => j.approval === "pending");
   const statusOf = (id: string, current: Approval) => choices[id] ?? current;
-  const answered = asked.every((j) => choices[j.id]);
+  const answered = asked.length > 0 && asked.every((j) => choices[j.id]);
 
   // Totals use only prices; cost never reaches this page.
   const approvedJobs: Job[] = view.jobs
@@ -26,7 +29,7 @@ export function Approve({ view }: { view: CustomerView }) {
       <header className="flex items-start justify-between gap-3 border-b border-line pb-4">
         <div>
           <p className="text-lg font-semibold">{view.shop.name}</p>
-          <p className="text-sm text-muted">{view.shop.address}</p>
+          {view.shop.address && <p className="text-sm text-muted">{view.shop.address}</p>}
         </div>
         <a href={`tel:${view.shop.phone}`} className="btn btn-secondary"><Phone size={16} aria-hidden="true" />Call</a>
       </header>
@@ -77,9 +80,9 @@ export function Approve({ view }: { view: CustomerView }) {
 
       <div className="fixed inset-x-0 bottom-0 border-t border-line-strong bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="mx-auto max-w-xl">
-          {sent ? (
+          {sent || asked.length === 0 ? (
             <p role="status" className="py-2 text-center text-sm">
-              <strong>Thank you.</strong> This is a sample, so nothing was sent to the shop.
+              <strong>Thank you.</strong> The shop has your answer.
             </p>
           ) : (
             <>
@@ -87,8 +90,9 @@ export function Approve({ view }: { view: CustomerView }) {
                 <span className="text-muted">Approved, with {money(sum.tax)} tax</span>
                 <strong className="text-base tabular-nums">{money(sum.total)}</strong>
               </p>
-              <button type="button" disabled={!answered} onClick={() => setSent(true)} className="btn btn-primary min-h-12 w-full disabled:border-line-strong disabled:bg-sunken disabled:text-muted">
-                {answered ? "Send my answer" : "Choose Approve or Not now for each item"}
+              {error && <p role="alert" className="mb-2 text-sm text-bad">{error}</p>}
+              <button type="button" disabled={!answered || sending} onClick={() => startSending(async () => { const result = await answerEstimate(token, Object.fromEntries(asked.map((j) => [j.id, choices[j.id] as "approved" | "declined"]))); if (result.error) setError(result.error); else setSent(true); })} className="btn btn-primary min-h-12 w-full disabled:border-line-strong disabled:bg-sunken disabled:text-muted">
+                {sending ? "Sending…" : answered ? "Send my answer" : "Choose Approve or Not now for each item"}
               </button>
             </>
           )}

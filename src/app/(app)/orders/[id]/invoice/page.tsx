@@ -1,40 +1,49 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { customerById, invoices, orderById, shop, vehicleById, vehicleName } from "@/lib/data";
-import { longDate } from "@/lib/format";
-import { lineTotal, totals } from "@/lib/money";
+import { Suspense } from "react";
+import { PageHeader, Skeleton } from "@/components/ui";
+import { carName, getOrder, getWork, shopContext } from "@/lib/records";
 import { InvoiceView } from "./invoice-view";
-import { SampleNote } from "@/components/sample-note";
-import { requireMember } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Invoice" };
 
-export const generateStaticParams = () => invoices.map((i) => ({ id: i.orderId }));
-
-export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
-  await requireMember(["owner", "service_writer"]);
+async function Invoice({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ n?: string }> }) {
+  const { desk, today, shop, role } = await shopContext();
+  if (!desk) notFound();
   const { id } = await params;
-  const order = orderById(id);
-  const invoice = invoices.find((i) => i.orderId === id);
-  if (!order || !invoice) notFound();
-  const customer = customerById(order.customerId);
-  const sums = totals(invoice.jobs, shop);
+  const { n } = await searchParams;
+  const order = await getOrder(id);
+  if (!order) notFound();
+  const { invoices } = await getWork(order.id);
+  const invoice = invoices.find((i) => String(i.number) === n) ?? invoices[0];
+  if (!invoice) notFound();
 
   return (
-    <>
-      <SampleNote />
-      <InvoiceView
-        back="/orders"
-        number={invoice.number}
-        sentOn={longDate(invoice.sentOn!)}
-        orderNumber={order.number}
-        shop={shop}
-        customer={customer}
-        vehicle={vehicleName(vehicleById(order.vehicleId))}
-        jobs={invoice.jobs.map((j) => ({ title: j.title, lines: j.lines.map((l) => ({ id: l.id, description: l.description, qtyHundredths: l.qtyHundredths, unitPriceCents: l.unitPriceCents, amount: lineTotal(l) })) }))}
-        sums={{ subtotal: sums.subtotal, tax: sums.tax, total: sums.total }}
-        payments={invoice.payments}
-      />
-    </>
+    <InvoiceView
+      back={`/orders/${order.id}`}
+      invoiceId={invoice.id}
+      number={invoice.number}
+      kind={invoice.kind}
+      sentOn={invoice.sentOn}
+      orderNumber={order.number}
+      shop={shop}
+      customer={order.customer}
+      vehicle={carName(order.vehicle)}
+      jobs={invoice.jobs}
+      sums={{ subtotal: invoice.subtotal, tax: invoice.taxCents, total: invoice.total, taxRateBps: invoice.tax.taxRateBps }}
+      payments={invoice.payments}
+      paid={invoice.paid}
+      today={today}
+      owner={role === "owner"}
+      others={invoices.length > 1 ? invoices.map((i) => ({ number: i.number, kind: i.kind, href: `/orders/${order.id}/invoice?n=${i.number}` })) : []}
+    />
+  );
+}
+
+export default function InvoicePage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ n?: string }> }) {
+  return (
+    <Suspense fallback={<><PageHeader title="Invoice" /><Skeleton rows={5} /></>}>
+      <Invoice {...props} />
+    </Suspense>
   );
 }

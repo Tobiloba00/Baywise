@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { parseCents } from "@/lib/money";
 import { requireMember } from "@/lib/session";
 import type { Stage } from "@/lib/types";
 
@@ -108,5 +109,85 @@ export async function updateOrder(id: string, form: FormData): Promise<Saved> {
 export async function moveOrder(id: string, stage: Stage): Promise<Saved> {
   const { supabase } = await requireMember();
   const { error } = await supabase.rpc("move_order", { order_id: id, new_stage: stage });
+  return error ? friendly(error) : done();
+}
+
+// Money. Every change goes through a database function that checks the role.
+
+const cents = (form: FormData, name: string) => parseCents(text(form, name));
+
+export async function addJob(orderId: string, form: FormData): Promise<Saved> {
+  const { supabase } = await desk();
+  const { error } = await supabase.rpc("add_job", { target_order: orderId, job_title: text(form, "title"), job_note: text(form, "note") });
+  return error ? friendly(error) : done();
+}
+
+export async function addLine(jobId: string, form: FormData): Promise<Saved> {
+  const { supabase } = await desk();
+  const qty = cents(form, "qty");
+  const cost = cents(form, "cost");
+  const price = cents(form, "price");
+  if (!qty || cost === null || price === null) return { error: "Enter quantity, cost and price as numbers, like 1.5 or 42.00." };
+  const { error } = await supabase.rpc("add_line", {
+    target_job: jobId,
+    kind_of: text(form, "kind").toLowerCase(),
+    line_description: text(form, "description"),
+    qty,
+    cost_cents: cost,
+    price_cents: price,
+  });
+  return error ? friendly(error) : done();
+}
+
+export async function removeLine(lineId: string): Promise<Saved> {
+  const { supabase } = await desk();
+  const { error } = await supabase.rpc("remove_line", { line_id: lineId });
+  return error ? friendly(error) : done();
+}
+
+export async function decideJob(jobId: string, answer: "pending" | "approved" | "declined"): Promise<Saved> {
+  const { supabase } = await desk();
+  const { error } = await supabase.rpc("decide_job", { target_job: jobId, answer });
+  return error ? friendly(error) : done();
+}
+
+export async function sendInvoice(orderId: string): Promise<Saved> {
+  const { supabase } = await desk();
+  const { error } = await supabase.rpc("send_invoice", { target_order: orderId });
+  return error ? friendly(error) : done(`/orders/${orderId}/invoice`);
+}
+
+export async function recordPayment(invoiceId: string, form: FormData): Promise<Saved> {
+  const { supabase } = await desk();
+  const amount = cents(form, "amount");
+  if (!amount) return { error: "Enter an amount, like 120.00." };
+  const { error } = await supabase.rpc("record_payment", {
+    invoice: invoiceId,
+    amount,
+    how: text(form, "method"),
+    received: text(form, "date"),
+    note: text(form, "reference"),
+  });
+  return error ? friendly(error) : done();
+}
+
+export async function voidPayment(paymentId: string): Promise<Saved> {
+  const { supabase } = await requireMember(["owner"]);
+  const { error } = await supabase.rpc("void_payment", { payment_id: paymentId });
+  return error ? friendly(error) : done();
+}
+
+/** The link is shown once. Only its hash is stored. */
+export async function makeLink(orderId: string): Promise<Saved & { path?: string }> {
+  const { supabase } = await desk();
+  const { data, error } = await supabase.rpc("create_approval_link", { target_order: orderId });
+  if (error) return friendly(error);
+  revalidatePath("/", "layout");
+  return { path: `/a/${data}` };
+}
+
+export async function revokeLink(orderId: string): Promise<Saved> {
+  const { supabase } = await desk();
+  const { error } = await supabase.rpc("revoke_approval_link", { target_order: orderId });
   return error ? friendly(error) : done();
 }

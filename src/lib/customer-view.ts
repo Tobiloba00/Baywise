@@ -1,32 +1,50 @@
-// The only shape a customer link may receive. Built field by field so that
-// cost, internal notes and other records can never ride along.
+// The only shape a customer link may receive. Built field by field from what the
+// database function returns, so that cost, internal notes and other records can
+// never ride along, even if a column were added to the source later.
 import { lineTotal, totals } from "./money.ts";
-import type { Customer, RepairOrder, Shop, Vehicle } from "./types.ts";
+import type { Approval, LineKind } from "./types.ts";
 
-export function customerView(shop: Shop, order: RepairOrder, customer: Customer, vehicle: Vehicle) {
+type Raw = {
+  shop: { name: string; phone: string; address: string };
+  tax: { taxRateBps: number; taxParts: boolean; taxLabor: boolean };
+  number: number;
+  firstName: string;
+  vehicle: string;
+  concern: string;
+  promised: string;
+  expiresAt: string;
+  jobs: { id: string; title: string; note: string; approval: Approval; lines: { id: string; kind: LineKind; description: string; qtyHundredths: number; unitPriceCents: number }[] }[];
+};
+
+export function customerView(raw: Raw) {
+  const rules = { taxRateBps: raw.tax.taxRateBps, taxParts: raw.tax.taxParts, taxLabor: raw.tax.taxLabor };
   return {
-    shop: { name: shop.name, phone: shop.phone, address: `${shop.address}, ${shop.city}` },
-    number: order.number,
-    firstName: customer.name.split(" ")[0],
-    vehicle: `${vehicle.year} ${vehicle.make} ${vehicle.model}`,
-    concern: order.concern,
-    promised: order.promised,
-    tax: { taxRateBps: shop.taxRateBps, taxParts: shop.taxParts, taxLabor: shop.taxLabor },
-    jobs: order.jobs.map((job) => ({
-      id: job.id,
-      title: job.title,
-      note: job.note,
-      approval: job.approval,
-      total: totals([job], shop).subtotal,
-      lines: job.lines.map((l) => ({
+    shop: { name: raw.shop.name, phone: raw.shop.phone, address: raw.shop.address },
+    number: raw.number,
+    firstName: raw.firstName,
+    vehicle: raw.vehicle,
+    concern: raw.concern,
+    promised: raw.promised,
+    tax: rules,
+    jobs: raw.jobs.map((job) => {
+      const lines = job.lines.map((l) => ({
         id: l.id,
         kind: l.kind,
         description: l.description,
         qtyHundredths: l.qtyHundredths,
         unitPriceCents: l.unitPriceCents,
         amount: lineTotal(l),
-      })),
-    })),
+      }));
+      const priced = job.lines.map((l) => ({ ...l, unitCostCents: 0 }));
+      return {
+        id: job.id,
+        title: job.title,
+        note: job.note,
+        approval: job.approval,
+        total: totals([{ id: job.id, title: job.title, note: job.note, approval: job.approval, lines: priced }], rules).subtotal,
+        lines,
+      };
+    }),
   };
 }
 
