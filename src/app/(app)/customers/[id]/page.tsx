@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FormDialog } from "@/components/form-dialog";
-import { EmptyState, Facts, PageHeader, Panel, StageBadge } from "@/components/ui";
+import { EmptyState, Facts, PageHeader, Panel, Plate, StageBadge } from "@/components/ui";
 import { longDate, miles } from "@/lib/format";
 import { carName, getCustomer, listOrders } from "@/lib/records";
 import { requireMember } from "@/lib/session";
@@ -37,8 +37,8 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
                   <li key={`${v.id}-${i}`}>
                     <Link href={`/vehicles/${v.id}`} className="flex justify-between gap-3 px-4 py-3 hover:bg-sunken">
                       <span>
-                        <span className="block font-medium">{carName(v)}</span>
-                        <span className="block text-sm text-muted">{v.plate && `${v.plate}, `}{miles(v.mileage)}</span>
+                        <span className="block font-display text-lg font-bold tracking-tight">{carName(v)}</span>
+                        <span className="mt-1 flex items-center gap-2 text-sm text-muted"><Plate>{v.plate}</Plate>{miles(v.mileage)}</span>
                       </span>
                       <span className="text-sm text-muted">{v.past ? "Previous owner" : "Current owner"}</span>
                     </Link>
@@ -56,7 +56,7 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
                   <li key={o.id}>
                     <Link href={`/orders/${o.id}`} className="flex items-start justify-between gap-3 px-4 py-3 hover:bg-sunken">
                       <span>
-                        <span className="block font-medium">#{o.number}, {carName(o.vehicle)}</span>
+                        <span className="block font-semibold"><span className="ro mr-2">#{o.number}</span>{carName(o.vehicle)}</span>
                         <span className="block text-sm text-muted">{longDate(o.openedOn)}. {o.concern}</span>
                       </span>
                       <StageBadge stage={o.stage} />

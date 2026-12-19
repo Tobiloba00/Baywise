@@ -4,7 +4,7 @@ import { ChevronDown, Ellipsis } from "lucide-react";
 import Link from "next/link";
 import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 import { Bays } from "@/components/bays";
-import { EmptyState } from "@/components/ui";
+import { EmptyState, Plate } from "@/components/ui";
 import { clock, dayName, due } from "@/lib/format";
 import type { Stage } from "@/lib/types";
 import { moveOrder } from "../actions";
@@ -18,6 +18,7 @@ export type Job = {
   number: number;
   stage: OpenStage;
   vehicle: string;
+  plate: string;
   customer: string | null; // hidden from technicians
   phone: string | null;
   concern: string;
@@ -136,8 +137,8 @@ export function Board({ jobs: saved, now, desk }: { jobs: Job[]; now: string; de
 
       {jobs.length === 0 && (
         <div className="panel">
-          <EmptyState title={desk ? "No cars on the board" : "Nothing is assigned to you"} action={desk && <Link href="/orders" className="btn btn-primary">Go to repair orders</Link>}>
-            {desk ? "Open a repair order and the car shows here." : "Jobs show here when the front desk gives you one."}
+          <EmptyState art title={desk ? "The lift is empty" : "Nothing is assigned to you"} action={desk && <Link href="/dashboard" className="btn btn-primary">Open a repair order</Link>}>
+            {desk ? "Cars show up here the moment you open a repair order, grouped by who we are waiting on." : "Jobs show here when the front desk gives you one."}
           </EmptyState>
         </div>
       )}
@@ -179,7 +180,11 @@ export function Board({ jobs: saved, now, desk }: { jobs: Job[]; now: string; de
                     </p>
                     <div className={s.who}>
                       <Link href={`/orders/${job.id}`}>{job.vehicle}</Link>
-                      <span>{job.customer ?? job.concern}, #{job.number}</span>
+                      <span className={s.tags}>
+                        <span className="ro">#{job.number}</span>
+                        <Plate>{job.plate}</Plate>
+                        <span>{job.customer ?? job.concern}</span>
+                      </span>
                     </div>
                     <p className={s.note}>{job.note || holding[job.stage]}</p>
                     <p className={s.money}>

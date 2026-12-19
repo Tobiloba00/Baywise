@@ -38,7 +38,7 @@ Multi-tenant web app for US auto repair shops.
 
 ## Design
 
-- The look is "soft and light", recorded in `DESIGN.md`: Apple-style grouped layouts, system font, one blue accent, status colours with fixed meanings. Apple skills for review: `.claude/skills/apple-hig`, `apple-design-fluid`, `web-design-guidelines`.
+- The look is the shop-floor identity recorded in `DESIGN.md`: graphite top bar, concrete ground, hi-vis orange accent, Bricolage Grotesque headings, plate chips and hang tags, designed empty states. Status colours have fixed meanings. Skills for review: `.claude/skills/impeccable`, `apple-hig`, `apple-design-fluid`, `web-design-guidelines`.
 - Calm, premium, built for a busy shop. Original; not a Shopmonkey copy.
 - No purple gradients, glass effects, emoji, or generic three-card hero.
 - The landing page shows the real product. No invented testimonials, logos or statistics.

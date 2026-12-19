@@ -25,7 +25,7 @@ export default function Onboarding() {
   return (
     <main className="mx-auto max-w-sm px-4 py-10">
       <Logo />
-      <h1 className="mt-10 text-2xl font-semibold">Set up your shop</h1>
+      <h1 className="mt-10 font-display text-4xl font-bold tracking-[-0.03em]">Set up your shop</h1>
       <Suspense fallback={<Skeleton rows={3} />}>
         <Setup />
       </Suspense>

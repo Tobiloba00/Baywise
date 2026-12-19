@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FormDialog } from "@/components/form-dialog";
-import { Facts, PageHeader, Panel, StageBadge } from "@/components/ui";
+import { Facts, Panel, Plate, StageBadge, TagHeader } from "@/components/ui";
 import { due, longDate, miles, stageName } from "@/lib/format";
 import { carName, getOrder, listStaff, shopContext } from "@/lib/records";
 import type { Stage } from "@/lib/types";
@@ -23,12 +23,13 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
   return (
     <>
-      <PageHeader
+      <TagHeader
         back={{ href: "/orders", label: "Repair orders" }}
-        title={`#${order.number}, ${carName(vehicle)}`}
-        meta={<span className="flex flex-wrap items-center gap-2"><StageBadge stage={order.stage} /> Promised {due(order.promised, today).replace(/^T/, "t")}</span>}
-      >
-        {canMove && <StageSelect id={order.id} stage={order.stage} choices={choices} />}
+        kicker={`Repair order #${order.number}`}
+        title={carName(vehicle)}
+        actions={
+          <>
+            {canMove && <StageSelect id={order.id} stage={order.stage} choices={choices} />}
         {desk && (
           <FormDialog
             trigger="Edit job"
@@ -45,7 +46,13 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             ]}
           />
         )}
-      </PageHeader>
+          </>
+        }
+      >
+        <StageBadge stage={order.stage} />
+        {vehicle.plate && <Plate>{vehicle.plate}</Plate>}
+        <span>Promised {due(order.promised, today).replace(/^T/, "t")}</span>
+      </TagHeader>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-6">

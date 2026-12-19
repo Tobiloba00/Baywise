@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { SearchList } from "@/components/search-list";
-import { EmptyState, PageHeader, StageBadge } from "@/components/ui";
+import { EmptyState, PageHeader, Plate, StageBadge } from "@/components/ui";
 import { due, stageName } from "@/lib/format";
 import { carName, listOrders, shopContext } from "@/lib/records";
 import { NewOrder } from "../new-order";
@@ -19,7 +19,7 @@ export default async function OrdersPage() {
       href: `/orders/${o.id}`,
       group: o.stage === "closed" ? "Closed" : "Open",
       search: `${o.number} ${who} ${vehicle} ${o.vehicle.plate} ${stageName[o.stage]}`,
-      cells: [`#${o.number}`, who, vehicle, <StageBadge key="s" stage={o.stage} />, due(o.promised, today), o.tech?.name ?? "Unassigned"],
+      cells: [<span key="n" className="font-mono text-[0.8125rem] font-semibold">#{o.number}</span>, who, <span key="v" className="flex flex-wrap items-center gap-x-2.5 gap-y-1">{vehicle}<Plate>{o.vehicle.plate}</Plate></span>, <StageBadge key="s" stage={o.stage} />, due(o.promised, today), o.tech?.name ?? "Unassigned"],
     };
   });
 
@@ -28,7 +28,7 @@ export default async function OrdersPage() {
       <PageHeader title="Repair orders">{desk && <NewOrder today={today} />}</PageHeader>
       {rows.length === 0 ? (
         <div className="panel">
-          <EmptyState title={desk ? "No repair orders yet" : "Nothing is assigned to you"}>
+          <EmptyState art title={desk ? "No repair orders yet" : "Nothing is assigned to you"}>
             {desk ? "Open one when a car comes in. It will show here and on the job board." : "Jobs show here when the front desk gives you one."}
           </EmptyState>
         </div>

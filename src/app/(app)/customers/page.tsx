@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { FormDialog } from "@/components/form-dialog";
 import { SearchList } from "@/components/search-list";
-import { Badge, EmptyState, PageHeader } from "@/components/ui";
+import { Badge, EmptyState, PageHeader, Plate } from "@/components/ui";
 import { carName, listCustomers, listOrders } from "@/lib/records";
 import { requireMember } from "@/lib/session";
 import { addCustomer } from "../actions";
@@ -20,7 +20,7 @@ export default async function CustomersPage() {
       id: c.id,
       href: `/customers/${c.id}`,
       search: `${c.name} ${c.phone} ${c.email} ${names} ${c.cars.map((v) => v.plate).join(" ")}`,
-      cells: [c.name, c.phone || "No phone", names || "No vehicles", c.contact, count ? <Badge key="o" tone="neutral">{count} open</Badge> : <span key="o" className="text-muted">None</span>],
+      cells: [c.name, c.phone || "No phone", c.cars.length ? <span key="v" className="flex flex-wrap items-center gap-x-2.5 gap-y-1">{names}{c.cars.length === 1 && <Plate>{c.cars[0].plate}</Plate>}</span> : "No vehicles", c.contact, count ? <Badge key="o" tone="neutral">{count} open</Badge> : <span key="o" className="text-muted">None</span>],
     };
   });
 
@@ -31,7 +31,7 @@ export default async function CustomersPage() {
       </PageHeader>
       {rows.length === 0 ? (
         <div className="panel">
-          <EmptyState title="No customers yet">Add a customer, then their vehicle. After that you can open a repair order.</EmptyState>
+          <EmptyState art title="No customers yet">Add a customer, then their vehicle. After that you can open a repair order.</EmptyState>
         </div>
       ) : (
         <SearchList rows={rows} columns={["Name", "Phone", "Vehicles", "Prefers", "Repair orders"]} phone={{ title: 0, subtitle: 2, badge: 4 }} placeholder="Search name, phone, vehicle or plate" noun="customers" />

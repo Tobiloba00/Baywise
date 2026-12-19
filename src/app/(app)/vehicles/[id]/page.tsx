@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FormDialog } from "@/components/form-dialog";
-import { EmptyState, Facts, PageHeader, Panel, StageBadge } from "@/components/ui";
+import { EmptyState, Facts, Panel, Plate, StageBadge, TagHeader } from "@/components/ui";
 import { longDate, miles } from "@/lib/format";
 import { carName, getVehicle, listCustomers, listOrders, shopContext } from "@/lib/records";
 import { transferVehicle, updateVehicle } from "../../actions";
@@ -20,11 +20,12 @@ export default async function VehiclePage({ params }: { params: Promise<{ id: st
 
   return (
     <>
-      <PageHeader
+      <TagHeader
         back={owner ? { href: `/customers/${owner.id}`, label: owner.name } : { href: "/board", label: "Job board" }}
+        kicker={vehicle.vin || "Vehicle"}
         title={`${carName(vehicle)} ${vehicle.trim}`.trim()}
-        meta={`${vehicle.plate && `${vehicle.plate}, `}${miles(vehicle.mileage)}`}
-      >
+        actions={
+          <>
         {desk && <FormDialog trigger="Edit" title="Edit vehicle" action={updateVehicle.bind(null, vehicle.id)} fields={vehicleFields(vehicle)} />}
         {desk && others.length > 0 && (
           <FormDialog
@@ -38,11 +39,16 @@ export default async function VehiclePage({ params }: { params: Promise<{ id: st
             ]}
           />
         )}
-      </PageHeader>
+          </>
+        }
+      >
+        <Plate>{vehicle.plate}</Plate>
+        <span>{miles(vehicle.mileage)}</span>
+      </TagHeader>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Panel title="Service history">
           {history.length === 0 ? (
-            <EmptyState title="No service history yet" />
+            <EmptyState art title="No service history yet">Every repair order for this car will be listed here, whoever owned it at the time.</EmptyState>
           ) : (
             <ul className="divide-y divide-line">
               {history.map((o) => (

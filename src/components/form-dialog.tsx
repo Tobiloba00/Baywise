@@ -80,7 +80,7 @@ export function FormDialog({ trigger, title, submit = "Save", fields, onSave, ac
             }
           }}
         >
-          <h2 id={titleId} className="px-6 pt-6 pb-2 text-xl font-semibold">{title}</h2>
+          <h2 id={titleId} className="px-6 pt-6 pb-2 font-display text-2xl font-bold tracking-tight">{title}</h2>
           <div className="space-y-4 px-6 py-4">
             {fields.map((f) => (
               <label key={f.name} className="block">
@@ -100,7 +100,7 @@ export function FormDialog({ trigger, title, submit = "Save", fields, onSave, ac
               </label>
             ))}
             {message && (
-              <p role="status" className={`rounded-[10px] px-3 py-2 text-sm ${message.error ? "bg-bad-soft text-bad" : "bg-sunken text-ink-2"}`}>
+              <p role="status" className={`rounded-lg px-3 py-2 text-sm ${message.error ? "bg-bad-soft text-bad" : "bg-sunken text-ink-2"}`}>
                 {message.text}
               </p>
             )}
