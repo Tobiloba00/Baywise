@@ -52,7 +52,7 @@ export function StaffRow({ userId, name, email, role, isMe }: { userId: string; 
     <li className="px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="min-w-0">
-          <span className="block font-medium">{name}{isMe && <span className="font-normal text-muted"> (you)</span>}</span>
+          <span className="block font-semibold">{name}{isMe && <span className="font-normal text-muted"> (you)</span>}</span>
           <span className="block truncate text-sm text-muted">{email}</span>
         </span>
         <div className="flex flex-wrap items-center gap-2">

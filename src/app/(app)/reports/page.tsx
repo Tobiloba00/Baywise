@@ -38,11 +38,11 @@ export default async function ReportsPage() {
     <>
       <SampleNote />
       <PageHeader title="Reports" meta="Invoices sent December 1 to 14" />
-      <dl className="panel mb-6 grid grid-cols-2 gap-y-2 py-1 lg:grid-cols-4 lg:divide-x lg:divide-line">
-        {figures.map(([label, value]) => (
-          <div key={label} className="px-4 py-2">
-            <dt className="text-sm text-muted">{label}</dt>
-            <dd className="text-2xl font-semibold tabular-nums">{value}</dd>
+      <dl className="mb-6 grid grid-cols-2 overflow-hidden rounded-xl bg-chrome text-white lg:grid-cols-4">
+        {figures.map(([label, value], i) => (
+          <div key={label} className={`px-5 py-5 lg:px-6 ${i % 2 ? "border-l border-white/10" : ""} ${i > 1 ? "border-t border-white/10 lg:border-t-0" : ""} ${i ? "lg:border-l lg:border-white/10" : ""}`}>
+            <dd className="font-display text-4xl leading-none font-bold tracking-[-0.04em] tabular-nums lg:text-5xl">{value}</dd>
+            <dt className="mt-2 text-sm text-white/65">{label}</dt>
           </div>
         ))}
       </dl>
@@ -53,7 +53,7 @@ export default async function ReportsPage() {
             {mix.map(([label, value]) => (
               <li key={label}>
                 <span className="flex justify-between text-sm"><span>{label}</span><span className="tabular-nums">{money(value)}</span></span>
-                <span className="mt-1 block h-2 rounded-sm bg-sunken"><span className="block h-2 rounded-sm bg-ink-2" style={{ width: `${sales ? (value / sales) * 100 : 0}%` }} /></span>
+                <span className="mt-1.5 block h-3 rounded-sm bg-sunken ring-1 ring-line ring-inset"><span className="block h-3 rounded-sm bg-brand" style={{ width: `${sales ? (value / sales) * 100 : 0}%` }} /></span>
               </li>
             ))}
           </ul>
@@ -70,12 +70,12 @@ export default async function ReportsPage() {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.invoice.id}>
-                  <td>#{r.invoice.number}</td>
+                  <td className="font-mono text-[0.8125rem] font-semibold">#{r.invoice.number}</td>
                   <td>{customerById(r.order.customerId).name}</td>
                   <td>{shortDate(r.invoice.sentOn!)}</td>
                   <td className="num">{money(r.sums.total)}</td>
                   <td className="num">{money(r.paid)}</td>
-                  <td className={`num font-medium ${r.balance ? "text-warn" : ""}`}>{money(r.balance)}</td>
+                  <td className={`num font-medium ${r.balance ? "text-bad" : ""}`}>{money(r.balance)}</td>
                 </tr>
               ))}
             </tbody>

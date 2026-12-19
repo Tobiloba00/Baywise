@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { FormDialog } from "@/components/form-dialog";
-import { Badge, PageHeader } from "@/components/ui";
+import { Badge, PageHeader, Plate } from "@/components/ui";
 import { appointments, currentOwner, customerById, staff, staffById, TODAY, vehicleById, vehicleName, vehicles } from "@/lib/data";
 import { clock, dayName } from "@/lib/format";
 import { SampleNote } from "@/components/sample-note";
@@ -31,30 +31,39 @@ export default async function AppointmentsPage() {
         />
       </PageHeader>
 
-      <div className="panel divide-y divide-line overflow-hidden">
+      {/* The week as a wall planner: one column per day on a laptop, one band per day on a phone. */}
+      <div className="grid gap-4 lg:grid-cols-5">
         {week.map((date) => {
-          const day = appointments.filter((a) => a.date === date);
+          const day = appointments.filter((a) => a.date === date).sort((a, b) => a.time.localeCompare(b.time));
+          const today = date === TODAY;
           return (
-            <section key={date} className="lg:grid lg:grid-cols-[13rem_1fr]">
-              <h2 className={`px-4 py-3 text-sm font-semibold lg:border-r lg:border-line ${date === TODAY ? "bg-brand-soft" : "bg-sunken"}`}>
-                {dayName(date)}
-                {date === TODAY && <span className="block font-normal text-ink">Today</span>}
+            <section key={date} aria-label={dayName(date)} className="panel flex flex-col overflow-hidden">
+              <h2 className={`flex items-baseline justify-between gap-2 px-4 py-3 ${today ? "bg-chrome text-white" : "border-b border-line-strong bg-sunken"}`}>
+                <span className="text-base font-bold">{dayName(date).split(",")[0]}</span>
+                <span className={`text-sm font-normal ${today ? "text-brand" : "text-muted"}`}>{today ? "Today" : dayName(date).split(", ")[1]}</span>
               </h2>
               {day.length === 0 ? (
-                <p className="px-4 py-3 text-sm text-muted">Nothing booked.</p>
+                <p className="px-4 py-6 text-sm text-muted">Nothing booked.</p>
               ) : (
                 <ul className="divide-y divide-line">
-                  {day.map((a) => (
-                    <li key={a.id} className="flex gap-3 px-4 py-3 text-sm">
-                      <span className="w-20 shrink-0 font-semibold tabular-nums">{clock(a.time)}</span>
-                      <span className="min-w-0 flex-1 lg:grid lg:grid-cols-[1fr_1fr_8rem_7rem] lg:gap-4">
-                        <span className="block font-medium">{customerById(a.customerId).name}<span className="block font-normal text-muted">{vehicleName(vehicleById(a.vehicleId))}</span></span>
-                        <span className="block">{a.reason}<span className="block text-muted">{a.minutes} min</span></span>
-                        <span className="block text-muted">{staffById(a.techId)?.name ?? "Unassigned"}</span>
-                        <span className="mt-1 block lg:mt-0 lg:text-right">{a.confirmed ? <Badge tone="ok">Confirmed</Badge> : <Badge tone="warn">Unconfirmed</Badge>}</span>
-                      </span>
-                    </li>
-                  ))}
+                  {day.map((a) => {
+                    const car = vehicleById(a.vehicleId);
+                    return (
+                      <li key={a.id} className="px-4 py-3.5 text-sm">
+                        <p className="flex items-baseline justify-between gap-2">
+                          <span className="font-display text-xl leading-none font-bold tracking-tight tabular-nums">{clock(a.time)}</span>
+                          <span className="text-xs text-muted">{a.minutes} min</span>
+                        </p>
+                        <p className="mt-2 font-semibold">{customerById(a.customerId).name}</p>
+                        <p className="mt-1 flex flex-wrap items-center gap-2 text-muted">{vehicleName(car)}<Plate>{car.plate}</Plate></p>
+                        <p className="mt-2">{a.reason}</p>
+                        <p className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-muted">{staffById(a.techId)?.name ?? "Unassigned"}</span>
+                          {a.confirmed ? <Badge tone="ok">Confirmed</Badge> : <Badge tone="warn">Unconfirmed</Badge>}
+                        </p>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </section>

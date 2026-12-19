@@ -5,6 +5,18 @@ import { requireMember } from "@/lib/session";
 import type { Role } from "@/lib/types";
 import { InviteForm, PendingInvite, ShopForm, StaffRow } from "./forms";
 
+function Section({ title, blurb, children }: { title: string; blurb: string; children: React.ReactNode }) {
+  return (
+    <section className="grid gap-4 py-8 first:pt-0 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10">
+      <div>
+        <h2 className="font-display text-2xl font-bold tracking-tight">{title}</h2>
+        <p className="mt-1.5 text-sm text-muted">{blurb}</p>
+      </div>
+      {children}
+    </section>
+  );
+}
+
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
@@ -18,24 +30,31 @@ export default async function SettingsPage() {
   return (
     <>
       <PageHeader title="Settings" meta="Only owners can see and change these." />
-      <div className="max-w-3xl space-y-6">
-        <Panel title="Shop">
-          <ShopForm shop={shop} />
-        </Panel>
-        <Panel title="Staff">
-          <ul className="divide-y divide-line">
-            {staff.data.map((s) => (
-              <StaffRow key={s.user_id} userId={s.user_id} name={s.name} email={s.email} role={s.role as Role} isMe={s.user_id === user.id} />
-            ))}
-          </ul>
-          <InviteForm />
-        </Panel>
-        {invites.data.length > 0 && (
-          <Panel title="Pending invites">
-            <ul className="divide-y divide-line">
-              {invites.data.map((i) => <PendingInvite key={i.id} id={i.id} email={i.email} role={i.role as Role} expires={shortDate(i.expires_at)} />)}
-            </ul>
+      {/* Each setting group: what it is for on the left, the controls on the right. */}
+      <div className="max-w-5xl divide-y divide-line-strong">
+        <Section title="Shop" blurb="Printed on estimates and invoices. The labor rate and tax rate set the totals on every new line item.">
+          <Panel>
+            <ShopForm shop={shop} />
           </Panel>
+        </Section>
+        <Section title="Staff" blurb="Owners manage staff and settings. Service writers see prices and invoices. Technicians see only their own jobs, with no costs.">
+          <Panel>
+            <ul className="divide-y divide-line">
+              {staff.data.map((s) => (
+                <StaffRow key={s.user_id} userId={s.user_id} name={s.name} email={s.email} role={s.role as Role} isMe={s.user_id === user.id} />
+              ))}
+            </ul>
+            <InviteForm />
+          </Panel>
+        </Section>
+        {invites.data.length > 0 && (
+          <Section title="Pending invites" blurb="Links that have been created but not used yet.">
+            <Panel>
+              <ul className="divide-y divide-line">
+                {invites.data.map((i) => <PendingInvite key={i.id} id={i.id} email={i.email} role={i.role as Role} expires={shortDate(i.expires_at)} />)}
+              </ul>
+            </Panel>
+          </Section>
         )}
       </div>
     </>
