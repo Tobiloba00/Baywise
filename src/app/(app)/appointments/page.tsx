@@ -17,10 +17,11 @@ async function Week({ searchParams }: { searchParams: Promise<{ w?: string }> })
   const { desk, today } = await shopContext();
   if (!desk) return <p className="panel p-6">Appointments are handled by the front desk.</p>;
   const offset = Math.max(-26, Math.min(26, Number((await searchParams).w) || 0));
-  const monday = addDays(today, 1 - (weekday(today) || 7) + offset * 7);
+  // Weeks start on Monday. On a Sunday the current week starts today, so the days ahead are what shows.
+  const monday = addDays(weekday(today) === 0 ? today : addDays(today, 1 - weekday(today)), offset * 7);
   const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const [visits, customers, staff] = await Promise.all([listVisits(monday, addDays(monday, 7)), listCustomers(), listStaff()]);
-  const days = week.filter((d, i) => i < 6 || d === today || visits.some((v) => v.startsAt.startsWith(d))); // Sunday only when something is on
+  const days = week.filter((d) => weekday(d) !== 0 || d === today || visits.some((v) => v.startsAt.startsWith(d))); // Sunday only when something is on
   const cars = customers.flatMap((c) => c.cars.map((v) => ({ value: v.id, label: `${c.name}, ${carName(v)}${v.plate ? ` (${v.plate})` : ""}` })));
 
   return (

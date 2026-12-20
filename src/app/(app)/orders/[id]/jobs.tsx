@@ -9,7 +9,7 @@ import { hours, longDate } from "@/lib/format";
 import { lineCost, lineTotal, money, totals } from "@/lib/money";
 import type { WorkJob } from "@/lib/records";
 import type { Shop } from "@/lib/types";
-import { addJob, addLine, decideJob, makeLink, removeLine, revokeLink, sendInvoice } from "../../actions";
+import { addJob, addLine, addPartLine, decideJob, makeLink, removeLine, revokeLink, sendInvoice } from "../../actions";
 
 const lineFields: FieldSpec[] = [
   { name: "kind", label: "Type", options: ["Labor", "Part", "Fee"] },
@@ -61,7 +61,8 @@ function LinkTool({ orderId, link }: { orderId: string; link: { expiresAt: strin
   );
 }
 
-export function Jobs({ orderId, jobs, rules, desk, closed, link, invoiceCount }: {
+export function Jobs({ orderId, jobs, rules, desk, closed, link, invoiceCount, parts = [] }: {
+  parts?: { value: string; label: string }[];
   orderId: string;
   jobs: WorkJob[];
   rules: Shop;
@@ -173,6 +174,7 @@ export function Jobs({ orderId, jobs, rules, desk, closed, link, invoiceCount }:
                   </>
                 )}
                 {job.approval !== "pending" && !job.invoiceId && <Act run={() => decideJob(job.id, "pending")}>Reopen</Act>}
+                {editable && parts.length > 0 && <FormDialog trigger="Add from stock" title={`Add a part from stock to ${job.title}`} submit="Add" action={addPartLine.bind(null, job.id)} fields={[{ name: "part", label: "Part", options: parts }, { name: "qty", label: "How many", type: "number", value: "1" }]} variant="quiet" />}
                 {editable && <FormDialog trigger="Add line" title={`Add line to ${job.title}`} action={addLine.bind(null, job.id)} fields={lineFields} variant="quiet" />}
                 {job.invoiceId && <span className="text-sm text-muted">Sent on an invoice, so it can no longer change.</span>}
               </div>

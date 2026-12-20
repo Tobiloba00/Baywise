@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Field } from "@/components/ui";
 import { useSubmit } from "@/components/use-submit";
 import { acceptInvite, createShop, signIn, signUp, type AuthState } from "./actions";
@@ -31,6 +32,7 @@ export function AuthForm({ mode, next, invite, email, name, shop }: {
           <Field label="Password" hint={isNew ? "At least 8 characters." : undefined}>
             <input className="input" type="password" name="password" autoComplete={isNew ? "new-password" : "current-password"} minLength={isNew ? 8 : undefined} required />
           </Field>
+          {mode === "sign-in" && <p className="-mt-2 text-sm"><Link href="/forgot-password" className="link">Forgot your password?</Link></p>}
         </>
       )}
       {state.error && <p role="alert" className="rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">{state.error}</p>}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { BarChart3, ChevronsUpDown, CalendarDays, ClipboardList, Columns3, House, LogOut, Menu, Package, Settings, Users, X } from "lucide-react";
+import { BarChart3, ChevronsUpDown, CalendarDays, ClipboardList, Columns3, House, LogOut, Menu, Package, Settings, User, Users, X } from "lucide-react";
 import { signOut } from "@/app/(auth)/actions";
 import type { Role } from "@/lib/types";
 import { Logo } from "./ui";
@@ -63,6 +63,9 @@ export function Shell({ shopName, user, role, children }: { shopName: string; us
           {menu && (
             <div role="menu" className="absolute inset-x-3 bottom-full z-50 mb-2 overflow-hidden rounded-xl border border-line-strong bg-surface p-1 shadow-float">
               <p className="truncate px-3 py-2 text-xs text-muted">{user} &middot; {roleName[role]}</p>
+              <Link role="menuitem" href="/profile" onClick={() => setMenu(false)} className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm font-medium hover:bg-sunken">
+                <User size={16} aria-hidden="true" />Your profile
+              </Link>
               {role === "owner" && (
                 <Link role="menuitem" href="/settings" onClick={() => setMenu(false)} className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm font-medium hover:bg-sunken">
                   <Settings size={16} aria-hidden="true" />Shop and staff settings
@@ -100,6 +103,7 @@ export function Shell({ shopName, user, role, children }: { shopName: string; us
                 {label}
               </Link>
             ))}
+            <Link href="/profile" onClick={() => setMore(false)} className="col-span-2 flex min-h-12 items-center rounded-lg border-t border-line px-3 text-sm font-medium hover:bg-sunken">Your profile</Link>
             <button type="button" onClick={() => signOut()} className="col-span-2 min-h-12 rounded-lg border-t border-line px-3 text-left text-sm font-medium hover:bg-sunken">
               Sign out {user}
             </button>

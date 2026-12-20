@@ -67,6 +67,9 @@ Line items with approvals, invoices, supplements, manual payments, customer appr
 ### Phase 5: Operations
 Appointments, inventory, dashboard and reports, settings.
 
+### Phase 6: Launch readiness, polish and extras
+Password reset and a profile page (name, password); server password minimum 8; parts added to a job from stock (copies cost and price, takes the units off the shelf); populated reports checked on a production build. Not done, by design: SMTP and email confirmation (needs provider credentials), the Vercel deploy (needs the owner's go-ahead and secrets), customer texts or email and a technician time clock (no provider or spec yet).
+
 ## Defaults (change any of these)
 
 - Technicians see their jobs, vehicles and work to be done, but no cost, prices or reports.
@@ -87,5 +90,4 @@ Appointments, inventory, dashboard and reports, settings.
 ## Before launch
 
 - Email confirmation is off for the demo, so anyone can sign up with an address they don't own. Set up SMTP, then turn it back on.
-- Password reset is not built.
-- Minimum password length is 6 on the server; the app's form asks for 8.
+- Password reset and the 8 character server minimum are done. Add the production URL to Supabase Auth's redirect allow list (now only localhost).

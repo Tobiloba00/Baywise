@@ -248,3 +248,11 @@ export async function updatePart(id: string, form: FormData): Promise<Saved> {
   const { error } = await supabase.rpc("update_part", { target_part: id, part_name: text(form, "name"), part_location: text(form, "location"), reorder, cost, price });
   return error ? friendly(error) : done();
 }
+
+export async function addPartLine(jobId: string, form: FormData): Promise<Saved> {
+  const { supabase } = await desk();
+  const qty = whole(form, "qty");
+  if (!qty) return { error: "Enter how many, as a whole number." };
+  const { error } = await supabase.rpc("add_part_line", { target_job: jobId, target_part: text(form, "part"), qty_hundredths: qty * 100 });
+  return error ? friendly(error) : done();
+}

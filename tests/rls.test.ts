@@ -378,6 +378,23 @@ for (const table of ["appointments", "parts"]) {
   add(`a signed-out visitor cannot write ${table}`, "anon", `insert into public.${table} (shop_id) values (':A')`, { error: denied });
 }
 
+// Phase 6: renaming oneself and adding a part line from stock.
+add("a person renames themselves", "writer", "select public.rename_me('Wanda Writer')", { rows: 1 });
+add("and only their own membership changes", "admin", `select 1 from public.memberships where name = 'Wanda Writer' and user_id = '${users.writer}'`, { rows: 1 });
+add("a blank name is refused", "writer", "select public.rename_me('   ')", { error: "Enter your name" });
+add("a stranger has no membership to rename", "outsider", "select public.rename_me('Nobody')", { error: "not on a shop" });
+add("a signed-out visitor cannot rename", "anon", "select public.rename_me('x')", { error: denied });
+add("A adds a job for stock", "ownerA", "select public.add_job(':orderA', 'Oil service', '')", { rows: 1, save: "jobStock" });
+add("a part line comes off the shelf", "ownerA", "select public.add_part_line(':jobStock', ':partA', 100)", { rows: 1 });
+add("the line copied cost and price", "admin", "select 1 from public.line_items where job_id = ':jobStock' and unit_cost_cents = 400 and unit_price_cents = 900 and qty_hundredths = 100", { rows: 1 });
+add("and stock dropped by one", "admin", "select 1 from public.parts where id = ':partA' and on_hand = 2", { rows: 1 });
+add("more than the shelf holds is refused", "ownerA", "select public.add_part_line(':jobStock', ':partA', 500)", { error: "only 2" });
+add("a fraction of a part is refused", "ownerA", "select public.add_part_line(':jobStock', ':partA', 150)", { error: "whole units" });
+add("A cannot take B's part", "ownerA", "select public.add_part_line(':jobStock', ':partB', 100)", { error: "not found" });
+add("A cannot put a part on B's job", "ownerA", "select public.add_part_line(':jobCee', ':partA', 100)", { error: "not found" });
+add("a technician cannot add a part line", "techA", "select public.add_part_line(':jobStock', ':partA', 100)", { error: "Only an owner or service writer" });
+add("failed lines leave stock alone", "admin", "select 1 from public.parts where id = ':partA' and on_hand = 2 and shop_id = ':A'", { rows: 1 });
+
 add("an owner removes the technician", "ownerA", `delete from public.memberships where user_id = '${users.techA}'`, { rows: 1 });
 add("their orders become unassigned", "admin", "select 1 from public.repair_orders where id = ':orderA' and tech_id is null and shop_id = ':A'", { rows: 1 });
 

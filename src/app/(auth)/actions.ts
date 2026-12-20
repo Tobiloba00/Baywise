@@ -65,6 +65,25 @@ export async function acceptInvite(_: AuthState, form: FormData): Promise<AuthSt
   redirect("/dashboard");
 }
 
+export async function requestReset(_: AuthState, form: FormData): Promise<AuthState> {
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(field(form, "email"), {
+    redirectTo: `${(await headers()).get("origin")}/auth/callback?next=/reset-password`,
+  });
+  if (error?.code === "over_email_send_rate_limit") return { error: "Too many emails just now. Wait a little and try again." };
+  // The same answer whether or not the address has an account, so this cannot be used to look people up.
+  return { message: "If that email has an account, a reset link is on its way. Check your inbox." };
+}
+
+export async function setNewPassword(_: AuthState, form: FormData): Promise<AuthState> {
+  const password = String(form.get("password") ?? "");
+  if (password.length < 8) return { error: "Use a password of at least 8 characters." };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) return { error: error.code === "same_password" ? "Choose a password you have not used before." : error.code === "weak_password" ? error.message : "That link has expired. Ask for a new one." };
+  redirect("/dashboard");
+}
+
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();

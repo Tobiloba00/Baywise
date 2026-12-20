@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const signedInOnly = ["/dashboard", "/board", "/orders", "/customers", "/vehicles", "/appointments", "/inventory", "/reports", "/settings", "/onboarding"];
+const signedInOnly = ["/dashboard", "/board", "/orders", "/customers", "/vehicles", "/appointments", "/inventory", "/reports", "/settings", "/profile", "/onboarding"];
 
 export async function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl;
