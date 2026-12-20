@@ -7,3 +7,11 @@ export function wallClock(at: Date | string, timeZone: string) {
   );
   return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
 }
+
+/** The UTC instant at which a calendar day starts on the shop's wall clock. */
+export function wallClockToUtc(day: string, timeZone: string) {
+  const guess = new Date(`${day}T00:00:00Z`);
+  const shown = wallClock(guess, timeZone);
+  const offset = new Date(`${shown}:00Z`).getTime() - guess.getTime();
+  return new Date(guess.getTime() - offset);
+}

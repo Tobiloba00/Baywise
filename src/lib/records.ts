@@ -1,6 +1,6 @@
 import "server-only";
 import { getSession, requireMember } from "./session";
-import { wallClock } from "./time";
+import { wallClock, wallClockToUtc } from "./time";
 import type { Customer, Job, PaymentMethod, Stage } from "./types";
 
 export type CarRecord = { id: string; year: number; make: string; model: string; trim: string; vin: string; plate: string; mileage: number };
@@ -213,4 +213,44 @@ export async function getWork(orderId: string) {
     }),
     link: link ? { expiresAt: link.expires_at as string, active: !link.revoked_at && new Date(link.expires_at).getTime() > Date.now() } : null,
   } satisfies typeof empty;
+}
+
+export type Visit = { id: string; startsAt: string; minutes: number; reason: string; confirmed: boolean; customer: string; car: CarRecord; tech: string | null };
+
+/** Live appointments starting on or after `from` and before `to` (shop calendar days). The database refuses technicians. */
+export async function listVisits(from: string, to: string): Promise<Visit[]> {
+  const { supabase, shop } = await requireMember(["owner", "service_writer"]);
+  const edge = (day: string) => new Date(wallClockToUtc(day, shop.timezone)).toISOString();
+  const { data, error } = await supabase
+    .from("appointments")
+    .select(`id, starts_at, minutes, reason, confirmed, customers!appointments_customer_fkey (name), vehicles!appointments_vehicle_fkey (${CAR}), tech:memberships!appointments_tech_fkey (name)`)
+    .is("cancelled_at", null)
+    .gte("starts_at", edge(from))
+    .lt("starts_at", edge(to))
+    .order("starts_at");
+  if (error) throw failed();
+  return data.map((r: any) => ({ id: r.id, startsAt: wallClock(r.starts_at, shop.timezone), minutes: r.minutes, reason: r.reason, confirmed: r.confirmed, customer: r.customers.name, car: r.vehicles, tech: r.tech?.name ?? null }));
+}
+
+export type PartRecord = { id: string; name: string; sku: string; location: string; onHand: number; reorderAt: number; costCents: number; priceCents: number };
+
+export async function listParts(): Promise<PartRecord[]> {
+  const { supabase } = await requireMember(["owner", "service_writer"]);
+  const { data, error } = await supabase.from("parts").select("id, name, sku, location, on_hand, reorder_at, cost_cents, price_cents").order("name");
+  if (error) throw failed();
+  return data.map((p: any) => ({ id: p.id, name: p.name, sku: p.sku, location: p.location, onHand: p.on_hand, reorderAt: p.reorder_at, costCents: p.cost_cents, priceCents: p.price_cents }));
+}
+
+export type Report = {
+  sales: number; tax: number; cost: number; labor: number; parts: number; fees: number;
+  technicians: { name: string; hundredths: number }[];
+  invoices: { number: number; kind: "invoice" | "supplement"; customer: string; sent: string; total: number; paid: number }[];
+};
+
+export async function getReport(from: string, to: string): Promise<Report> {
+  const { supabase, shop } = await requireMember(["owner"]);
+  const { data, error } = await supabase.rpc("shop_report", { from_day: from, to_day: to });
+  if (error) throw failed();
+  const r = data as any;
+  return { ...r, invoices: r.invoices.map((i: any) => ({ number: i.number, kind: i.kind, customer: i.customer, sent: wallClock(i.sent_at, shop.timezone).slice(0, 10), total: i.total, paid: i.paid })) };
 }

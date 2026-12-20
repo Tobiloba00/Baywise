@@ -9,7 +9,7 @@ function Section({ title, blurb, children }: { title: string; blurb: string; chi
   return (
     <section className="grid gap-4 py-8 first:pt-0 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10">
       <div>
-        <h2 className="font-display text-2xl font-bold tracking-tight">{title}</h2>
+        <h2 className="text-[1.75rem] leading-none">{title}</h2>
         <p className="mt-1.5 text-sm text-muted">{blurb}</p>
       </div>
       {children}

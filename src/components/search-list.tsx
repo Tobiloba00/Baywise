@@ -12,7 +12,7 @@ export function SearchList({ rows, columns, numeric = [], groups, phone, placeho
   columns: string[];
   numeric?: number[];
   groups?: string[];
-  phone: { title: number; subtitle: number; aside?: number; badge?: number };
+  phone: { title: number; subtitle: number; aside?: number; badge?: number; footer?: number };
   placeholder: string;
   noun: string;
 }) {
@@ -74,7 +74,12 @@ export function SearchList({ rows, columns, numeric = [], groups, phone, placeho
                   </span>
                 </span>
               );
-              return <li key={r.id}>{r.href ? <Link href={r.href} className="block active:bg-sunken">{body}</Link> : body}</li>;
+              return (
+                <li key={r.id}>
+                  {r.href ? <Link href={r.href} className="block active:bg-sunken">{body}</Link> : body}
+                  {phone.footer !== undefined && <div className="px-4 pb-3">{r.cells[phone.footer]}</div>}
+                </li>
+              );
             })}
           </ul>
         </>

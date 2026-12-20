@@ -6,8 +6,11 @@ import type { Role, Shop } from "./types";
 
 export const getSession = cache(async () => {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { supabase, user: null, member: null };
+  // The token is checked on this server (no round trip to Supabase), which keeps every page fast.
+  const { data: auth } = await supabase.auth.getClaims();
+  const claims = auth?.claims;
+  if (!claims) return { supabase, user: null, member: null };
+  const user = { id: claims.sub, email: String(claims.email ?? ""), user_metadata: (claims.user_metadata ?? {}) as { name?: string; shop?: string } };
 
   const { data, error } = await supabase
     .from("memberships")

@@ -5,7 +5,7 @@ import { GettingStarted } from "@/components/getting-started";
 import { SampleShopButton } from "@/components/sample-shop-button";
 import { Badge, EmptyState, PageHeader, Panel, Plate, StageBadge } from "@/components/ui";
 import { boardStages, clock, dayName, due, stageName } from "@/lib/format";
-import { carName, listCustomers, listOrders, shopContext, type Order } from "@/lib/records";
+import { carName, listCustomers, listOrders, listParts, listVisits, shopContext, type Order } from "@/lib/records";
 import { NewOrder } from "../new-order";
 
 export const metadata: Metadata = { title: "Today" };
@@ -14,7 +14,14 @@ export default async function Dashboard() {
   const { desk, role, now, today, name } = await shopContext();
   const hour = Number(now.slice(11, 13));
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  const open = (await listOrders({ open: true })).sort((a, b) => a.promised.localeCompare(b.promised));
+  const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  const [orders, visits, parts] = await Promise.all([
+    listOrders({ open: true }),
+    desk ? listVisits(today, tomorrow) : [],
+    desk ? listParts() : [],
+  ]);
+  const lowParts = parts.filter((p) => p.onHand <= p.reorderAt);
+  const open = orders.sort((a, b) => a.promised.localeCompare(b.promised));
   const late = (o: Order) => o.stage !== "ready" && o.promised < now;
   const promised = open.filter((o) => o.promised.startsWith(today) || late(o));
   const attention = open.filter((o) => ["approval", "parts", "ready", "estimate"].includes(o.stage));
@@ -158,6 +165,38 @@ export default async function Dashboard() {
               </ul>
             )}
           </Panel>
+          {desk && (
+            <Panel title="Appointments today" action={<Link href="/appointments" className="link text-sm">Schedule</Link>}>
+              {visits.length === 0 ? (
+                <EmptyState title="Nothing booked today" />
+              ) : (
+                <ul className="divide-y divide-line">
+                  {visits.map((v) => (
+                    <li key={v.id} className="flex gap-4 px-5 py-3.5 text-sm">
+                      <span className="w-24 shrink-0 font-display text-2xl leading-none font-extrabold whitespace-nowrap tabular-nums">{clock(v.startsAt.slice(11))}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold">{v.customer}</span>
+                        <span className="block text-muted">{carName(v.car)}. {v.reason}</span>
+                        {!v.confirmed && <span className="mt-1 block"><Badge tone="warn">Unconfirmed</Badge></span>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
+          )}
+          {desk && lowParts.length > 0 && (
+            <Panel title="Running low" action={<Link href="/inventory" className="link text-sm">Inventory</Link>}>
+              <ul className="divide-y divide-line">
+                {lowParts.slice(0, 5).map((p) => (
+                  <li key={p.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
+                    <span className="min-w-0 truncate font-medium">{p.name}</span>
+                    {p.onHand === 0 ? <Badge tone="bad">Out of stock</Badge> : <Badge tone="warn">{p.onHand} left</Badge>}
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
           </div>
         </div>
       )}

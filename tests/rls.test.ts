@@ -334,6 +334,50 @@ add("a line cannot point at another shop's job", "admin", "insert into public.li
 add("a payment cannot point at another shop's invoice", "admin", "insert into public.payments (shop_id, invoice_id, amount_cents, method, received_on) values (':A', ':invBee', 1, 'Cash', current_date)", { error: "foreign key" });
 add("a link cannot point at another shop's order", "admin", "insert into public.approval_links (shop_id, order_id, token_hash, expires_at) values (':A', ':orderB', '\\x01', now())", { error: "foreign key" });
 
+// Phase 5: appointments, parts and the owner's report.
+add("A books an appointment", "ownerA", `select public.book_appointment(':carA', 'Brake noise', '2030-01-02 09:00', 60, null)`, { rows: 1, save: "visitA" });
+add("B books an appointment", "ownerB", `select public.book_appointment(':carB', 'Oil change', '2030-01-02 09:00', 30, null)`, { rows: 1, save: "visitB" });
+add("the appointment time is kept in UTC for the shop's zone", "admin", "select 1 from public.appointments where id = ':visitA' and starts_at = '2030-01-02 14:00+00'", { rows: 1 });
+add("A cannot book B's vehicle", "ownerA", `select public.book_appointment(':carB', 'x', '2030-01-02 09:00', 60, null)`, { error: "not found" });
+add("a technician cannot be someone from another shop", "ownerA", `select public.book_appointment(':carA', 'x', '2030-01-02 09:00', 60, '${users.ownerB}')`, { error: "not on your staff" });
+add("a technician cannot book", "techA", `select public.book_appointment(':carA', 'x', '2030-01-02 09:00', 60, null)`, { error: "Only an owner or service writer" });
+add("a writer can book", "writer", `select public.book_appointment(':carA', 'Tires', '2030-01-02 11:00', 60, null)`, { rows: 1 });
+add("A cannot confirm B's appointment", "ownerA", "select public.confirm_appointment(':visitB')", { error: "not found" });
+add("A cannot cancel B's appointment", "ownerA", "select public.cancel_appointment(':visitB')", { error: "not found" });
+add("A confirms its own", "ownerA", "select public.confirm_appointment(':visitA')", { rows: 1 });
+add("an appointment cannot point at another shop's vehicle", "admin", "insert into public.appointments (shop_id, customer_id, vehicle_id, reason, starts_at) values (':A', ':custA', ':carB', 'x', now())", { error: "foreign key" });
+add("A adds a part", "ownerA", "select public.add_part('Oil filter', 'OF-1', 'A1', 5, 2, 400, 900)", { rows: 1, save: "partA" });
+add("B adds a part with the same number", "ownerB", "select public.add_part('Oil filter', 'OF-1', 'A1', 5, 2, 400, 900)", { rows: 1, save: "partB" });
+add("A cannot repeat a part number", "ownerA", "select public.add_part('Other', 'OF-1', '', 1, 0, 1, 1)", { error: "already on file" });
+add("A cannot adjust B's stock", "ownerA", "select public.adjust_stock(':partB', 1)", { error: "not found" });
+add("A cannot edit B's part", "ownerA", "select public.update_part(':partB', 'x', '', 0, 0, 0)", { error: "not found" });
+add("stock cannot go below zero", "ownerA", "select public.adjust_stock(':partA', -6)", { error: "only 5" });
+add("stock moves", "ownerA", "select public.adjust_stock(':partA', -2)", { rows: 1 });
+add("and B's is untouched", "admin", "select 1 from public.parts where id = ':partB' and on_hand = 5 and shop_id = ':B'", { rows: 1 });
+add("a technician cannot add a part", "techA", "select public.add_part('x', '', '', 1, 0, 1, 1)", { error: "Only an owner or service writer" });
+add("a technician cannot adjust stock", "techA", "select public.adjust_stock(':partA', 1)", { error: "Only an owner or service writer" });
+add("an owner reads the report", "ownerA", `select public.shop_report(${today} - 30, ${today} + 1)`, { rows: 1 });
+add("a writer cannot read the report", "writer", `select public.shop_report(${today} - 30, ${today} + 1)`, { error: "Only an owner" });
+add("a technician cannot read the report", "techA", `select public.shop_report(${today} - 30, ${today} + 1)`, { error: "Only an owner" });
+add("a signed-out visitor cannot read the report", "anon", `select public.shop_report(${today} - 30, ${today} + 1)`, { error: denied });
+add("the report covers only the caller's shop", "ownerB", `select 1 where (public.shop_report(${today} - 30, ${today} + 1)->>'sales')::int = 1200`, { rows: 1 });
+add("A's report is its own sales", "ownerA", `select 1 where (public.shop_report(${today} - 30, ${today} + 1)->>'sales')::int <> 1200`, { rows: 1 });
+for (const table of ["appointments", "parts"]) {
+  add(`A sees its own ${table}`, "ownerA", `select 1 where exists (select 1 from public.${table})`, { rows: 1 });
+  add(`A cannot read B's ${table}`, "ownerA", `select id from public.${table} where shop_id = ':B'`, { rows: 0 });
+  add(`B cannot read A's ${table}`, "ownerB", `select id from public.${table} where shop_id = ':A'`, { rows: 0 });
+  add(`a stranger sees no ${table}`, "outsider", `select id from public.${table}`, { rows: 0 });
+  add(`a technician sees no ${table}`, "techA", `select id from public.${table}`, { rows: 0 });
+  add(`a writer sees ${table}`, "writer", `select 1 where exists (select 1 from public.${table})`, { rows: 1 });
+  add(`a signed-out visitor cannot read ${table}`, "anon", `select id from public.${table}`, { error: denied });
+  add(`A cannot insert into B's ${table}`, "ownerA", `insert into public.${table} (shop_id) values (':B')`, { error: denied });
+  add(`A cannot insert into its own ${table} directly`, "ownerA", `insert into public.${table} (shop_id) values (':A')`, { error: denied });
+  add(`A cannot update B's ${table}`, "ownerA", `update public.${table} set shop_id = ':A' where shop_id = ':B'`, { error: denied });
+  add(`A cannot delete B's ${table}`, "ownerA", `delete from public.${table} where shop_id = ':B'`, { error: denied });
+  add(`A cannot delete its own ${table}`, "ownerA", `delete from public.${table} where shop_id = ':A'`, { error: denied });
+  add(`a signed-out visitor cannot write ${table}`, "anon", `insert into public.${table} (shop_id) values (':A')`, { error: denied });
+}
+
 add("an owner removes the technician", "ownerA", `delete from public.memberships where user_id = '${users.techA}'`, { rows: 1 });
 add("their orders become unassigned", "admin", "select 1 from public.repair_orders where id = ':orderA' and tech_id is null and shop_id = ':A'", { rows: 1 });
 
@@ -410,7 +454,7 @@ test("every public table has shop_id and row level security", async () => {
     from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind = 'r' order by 1`);
   // A new table must be added to the cases above before this list may change.
-  assert.deepEqual(tables, ["approval_links", "customers", "invites", "invoice_lines", "invoices", "jobs", "line_items", "memberships", "payments", "repair_orders", "shops", "vehicle_ownership", "vehicles"].map((name) => ({ name, rls: true, shop_id: true })));
+  assert.deepEqual(tables, ["appointments", "approval_links", "customers", "invites", "invoice_lines", "invoices", "jobs", "line_items", "memberships", "parts", "payments", "repair_orders", "shops", "vehicle_ownership", "vehicles"].map((name) => ({ name, rls: true, shop_id: true })));
 });
 
 cases.forEach((c, i) => {

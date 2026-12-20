@@ -191,3 +191,60 @@ export async function revokeLink(orderId: string): Promise<Saved> {
   const { error } = await supabase.rpc("revoke_approval_link", { target_order: orderId });
   return error ? friendly(error) : done();
 }
+
+// Operations: appointments and parts.
+
+export async function bookAppointment(form: FormData): Promise<Saved> {
+  const { supabase } = await desk();
+  const minutes = whole(form, "minutes");
+  if (minutes === null) return { error: "Enter how long it takes, in minutes." };
+  const { error } = await supabase.rpc("book_appointment", {
+    car_id: text(form, "vehicle"),
+    visit_reason: text(form, "reason"),
+    starts: `${text(form, "date")} ${text(form, "time")}`,
+    visit_minutes: minutes,
+    technician: text(form, "tech") || null,
+  });
+  return error ? friendly(error) : done();
+}
+
+export async function confirmAppointment(id: string): Promise<Saved> {
+  const { supabase } = await desk();
+  const { error } = await supabase.rpc("confirm_appointment", { target_visit: id });
+  return error ? friendly(error) : done();
+}
+
+export async function cancelAppointment(id: string): Promise<Saved> {
+  const { supabase } = await desk();
+  const { error } = await supabase.rpc("cancel_appointment", { target_visit: id });
+  return error ? friendly(error) : done();
+}
+
+export async function addPart(form: FormData): Promise<Saved> {
+  const { supabase } = await desk();
+  const qty = whole(form, "qty");
+  const reorder = whole(form, "reorder");
+  const cost = cents(form, "cost");
+  const price = cents(form, "price");
+  if (qty === null || reorder === null) return { error: "Enter on hand and reorder level as whole numbers." };
+  if (cost === null || price === null) return { error: "Enter cost and price like 12.50." };
+  const { error } = await supabase.rpc("add_part", { part_name: text(form, "name"), part_sku: text(form, "sku"), part_location: text(form, "location"), qty, reorder, cost, price });
+  return error ? friendly(error) : done();
+}
+
+export async function adjustStock(id: string, change: number): Promise<Saved> {
+  const { supabase } = await desk();
+  const { error } = await supabase.rpc("adjust_stock", { target_part: id, change });
+  return error ? friendly(error) : done();
+}
+
+export async function updatePart(id: string, form: FormData): Promise<Saved> {
+  const { supabase } = await desk();
+  const reorder = whole(form, "reorder");
+  const cost = cents(form, "cost");
+  const price = cents(form, "price");
+  if (reorder === null) return { error: "Enter the reorder level as a whole number." };
+  if (cost === null || price === null) return { error: "Enter cost and price like 12.50." };
+  const { error } = await supabase.rpc("update_part", { target_part: id, part_name: text(form, "name"), part_location: text(form, "location"), reorder, cost, price });
+  return error ? friendly(error) : done();
+}

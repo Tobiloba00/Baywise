@@ -35,7 +35,7 @@ export default function Home() {
         <Logo />
         <nav aria-label="Account" className="flex items-center gap-2">
           <Link href="/sign-in" className="btn btn-quiet">Sign in</Link>
-          <Link href="/sign-up" className="btn btn-primary hidden sm:inline-flex">Create your shop</Link>
+          <Link href="/sign-up" className="btn btn-primary">Create your shop</Link>
         </nav>
       </header>
 
@@ -44,10 +44,6 @@ export default function Home() {
           <h1 className="max-w-6xl text-[4.25rem] leading-[0.84] sm:text-[7rem] lg:text-[9.5rem]">Know where every car stands.</h1>
           <div className="mt-8 flex flex-wrap items-center gap-x-10 gap-y-6 lg:mt-12">
             <p className="max-w-md text-xl text-ink-2">Repair orders, customer approvals, invoices and the day&rsquo;s schedule for independent auto repair shops.</p>
-            <div className="flex flex-wrap gap-3">
-              <Link href="/sign-up" className="btn btn-primary min-h-12 px-6 text-base">Create your shop</Link>
-              <Link href="/sign-in" className="btn btn-secondary min-h-12 px-6 text-base">Sign in</Link>
-            </div>
           </div>
           <div className="mx-auto mt-14 max-w-sm sm:max-w-none lg:mt-20">
             <Shot name="today" eager alt="The Today screen: open repair orders, the four bays, items needing attention and the schedule" />
@@ -57,9 +53,9 @@ export default function Home() {
         <section className="mx-auto max-w-7xl px-4 pt-28 lg:px-10 lg:pt-40">
           <h2 className="max-w-3xl text-[3.25rem] leading-[0.9] lg:text-[6rem]">Every car is in one place at a time.</h2>
           <p className="mt-5 max-w-xl text-lg text-ink-2">Colour means one thing everywhere: orange is waiting, dark is your move, green is ready to hand back, red is stuck or late.</p>
-          <ol className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-7">
+          <ol className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
             {stages.map(([name, tone, line]) => (
-              <li key={name} className="flex flex-col gap-3 bg-surface p-5">
+              <li key={name} className="flex flex-col items-start gap-3 bg-surface p-5">
                 <Badge tone={tone}>{name}</Badge>
                 <span className="text-sm text-muted">{line}</span>
               </li>
