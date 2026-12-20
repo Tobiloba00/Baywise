@@ -1,37 +1,39 @@
 @import "tailwindcss";
 
-/* Spec-sheet identity: white tickets on a pale floor, near-black ink, condensed numerals, colour only where it means something. See DESIGN.md. */
+/* Painted floor: putty ground, cream cards, ink, yellow for main actions, and red, green and orange that each mean one thing. See DESIGN.md. */
 @theme {
-  --color-paper: #f4f4f1; /* the floor behind everything */
-  --color-surface: #ffffff; /* a ticket */
-  --color-sunken: #f0f0ec;
-  --color-line: #e4e4de; /* rules on a ticket */
-  --color-line-strong: #bfc0b8; /* edge of a field */
-  --color-chrome: #111214; /* ink, plates, primary buttons */
-  --color-chrome-2: #26292d;
-  --color-ink: #111214;
-  --color-ink-2: #33363b;
-  --color-muted: #5f636b;
-  --color-brand: #ff5a1f; /* hi-vis orange: the mark, the place you are, nothing more */
-  --color-brand-strong: #e84a10;
-  --color-brand-soft: #ffe3d6;
-  --color-brand-text: #b53407; /* orange that is safe to read as text */
-  --color-ours: #2149b8; /* our move */
-  --color-ours-soft: #dde6fb;
-  --color-accent: #8f5200; /* waiting on someone else */
-  --color-accent-soft: #fbe6bd;
-  --color-accent-strong: #8f5200;
-  --color-ok: #17683c; /* ready to hand back */
-  --color-ok-soft: #d5ecdd;
-  --color-warn: #8f5200;
-  --color-warn-soft: #fbe6bd;
-  --color-bad: #b3261e; /* late, declined, failed */
-  --color-bad-soft: #f8d9d6;
+  --color-paper: #e8e4da; /* the floor behind everything */
+  --color-surface: #f4f1ea; /* a card */
+  --color-sunken: #ece7db;
+  --color-line: #d3cdbe; /* dividers inside a card */
+  --color-line-strong: #bdb6a6; /* card and field borders */
+  --color-chrome: #1c1b19; /* ink */
+  --color-chrome-2: #34322d;
+  --color-ink: #1c1b19;
+  --color-ink-2: #3b3933;
+  --color-muted: #5b574d;
+  --color-brand: #f2b705; /* yellow: main actions only, always with dark text */
+  --color-brand-strong: #dba504;
+  --color-brand-soft: #f6e7b0;
+  --color-brand-text: #1c1b19;
+  --color-ours: #3b3933; /* our move: neutral, the word does the work */
+  --color-ours-soft: #dad5c7;
+  --color-accent: #d9731f; /* waiting (on parts, on the customer) */
+  --color-accent-soft: #f0d5b8;
+  --color-accent-strong: #8a4308; /* orange safe to read as text */
+  --color-ok: #2f7d4f; /* ready */
+  --color-ok-soft: #d3e0cf;
+  --color-ok-strong: #21593a;
+  --color-warn: #d9731f;
+  --color-warn-soft: #f0d5b8;
+  --color-bad: #c8372d; /* stuck or late */
+  --color-bad-soft: #edd0c9;
+  --color-bad-strong: #962219;
   --radius-sm: 4px;
   --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-xl: 14px;
-  --shadow-float: 0 24px 64px -12px rgb(21 23 26 / 0.4), 0 0 0 1px rgb(21 23 26 / 0.12);
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --shadow-float: 0 24px 64px -12px rgb(28 27 25 / 0.4), 0 0 0 1px rgb(28 27 25 / 0.12);
 }
 
 @theme inline {
@@ -53,7 +55,7 @@
     -webkit-font-smoothing: antialiased;
   }
   ::selection {
-    background: #ffc9b0;
+    background: #f2b705;
   }
   :focus-visible {
     outline: 3px solid var(--color-ink);
@@ -83,13 +85,13 @@
   .btn {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-[0.9375rem] font-semibold whitespace-nowrap transition-[background-color,transform,box-shadow] duration-150 active:translate-y-px active:scale-[0.98] disabled:opacity-50 lg:min-h-10;
   }
-  /* The main action is ink on white, like the stamp on a work order. */
+  /* The main action is yellow with dark text, like a hazard tag. */
   .btn-primary {
-    @apply bg-chrome text-white hover:bg-chrome-2;
+    @apply bg-brand text-chrome shadow-[inset_0_-2px_0_rgb(28_27_25/0.2)] hover:bg-brand-strong;
   }
-  /* The one orange button: used once per page, for the thing that brings a customer in. */
+  /* Same yellow as the main action. */
   .btn-brand {
-    @apply bg-brand text-chrome hover:bg-brand-strong;
+    @apply bg-brand text-chrome shadow-[inset_0_-2px_0_rgb(28_27_25/0.2)] hover:bg-brand-strong;
   }
   .btn-secondary {
     @apply bg-surface text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:bg-sunken hover:shadow-[inset_0_0_0_1px_var(--color-chrome)];
@@ -98,10 +100,10 @@
     @apply text-ink-2 hover:bg-black/5 hover:text-ink;
   }
   .input {
-    @apply block min-h-11 w-full rounded-lg border border-line-strong bg-white px-3 text-base text-ink transition-shadow placeholder:text-muted focus:border-chrome focus:ring-4 focus:ring-chrome/10 focus:outline-none lg:min-h-10 lg:text-sm;
+    @apply block min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-base text-ink transition-shadow placeholder:text-muted focus:border-chrome focus:ring-4 focus:ring-brand/40 focus:outline-none lg:min-h-10 lg:text-sm;
   }
   .panel {
-    @apply rounded-xl border border-line bg-surface;
+    @apply rounded-xl border border-line-strong bg-surface;
   }
   .data-table {
     @apply w-full border-collapse text-sm;
@@ -125,24 +127,24 @@
     @apply text-right;
   }
   .link {
-    @apply font-medium text-ink underline decoration-brand decoration-2 underline-offset-4 hover:bg-brand-soft;
+    @apply font-medium text-ink underline decoration-chrome/40 decoration-1 underline-offset-4 hover:decoration-chrome;
   }
   /* Plate-style identifier: mono, boxed, like the thing bolted to the car. */
   .plate {
-    @apply inline-flex items-center rounded-[5px] border border-chrome bg-white px-1.5 py-px font-mono text-[0.75rem] leading-5 font-semibold tracking-[0.08em] whitespace-nowrap text-chrome uppercase;
+    @apply inline-flex items-center rounded-[5px] border border-chrome bg-surface px-1.5 py-px font-mono text-[0.75rem] leading-5 font-semibold tracking-[0.08em] whitespace-nowrap text-chrome uppercase;
   }
   .ro {
     @apply font-mono text-[0.8125rem] font-medium tracking-tight text-muted;
   }
   /* A row of big numbers divided by hairlines: the shop's gauges. */
   .figures {
-    @apply grid overflow-hidden rounded-xl border border-line bg-surface;
+    @apply grid overflow-hidden rounded-xl border border-line-strong bg-surface;
   }
   .figure {
     @apply relative block border-line px-5 py-5 transition-colors hover:bg-sunken lg:px-6;
   }
   .figure dd, .figure .fig {
-    @apply font-display text-[3.5rem] leading-[0.9] font-bold tabular-nums lg:text-[4.5rem];
+    @apply font-display text-[3rem] leading-[0.9] font-bold tabular-nums lg:text-[3.25rem];
   }
   .figure dt, .figure .cap {
     @apply mt-2 text-sm font-medium text-muted;

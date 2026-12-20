@@ -2,7 +2,7 @@ import Link from "next/link";
 import { stageName } from "@/lib/format";
 import type { Approval, Stage } from "@/lib/types";
 
-export function Logo({ className = "", markClass = "text-brand" }: { className?: string; markClass?: string }) {
+export function Logo({ className = "", markClass = "text-chrome" }: { className?: string; markClass?: string }) {
   return (
     <span className={`inline-flex items-center gap-2 font-display text-[1.75rem] leading-none font-extrabold ${className}`}>
       {/* A car on a two-post lift: the mark is the thing the shop does all day. */}
@@ -61,7 +61,7 @@ export function TagHeader({ back, kicker, title, children, actions }: {
       <header className="panel mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 p-6 lg:p-8">
         <div className="min-w-0">
           <p className="flex items-center gap-2 font-mono text-sm font-medium text-ink-2">
-            <span aria-hidden="true" className="size-2.5 bg-brand" />
+            <span aria-hidden="true" className="size-2.5 bg-chrome" />
             {kicker}
           </p>
           <h1 className="mt-3 text-[3rem] leading-[0.92] lg:text-[4.5rem]">{title}</h1>
@@ -109,10 +109,10 @@ type Tone = "neutral" | "ours" | "accent" | "ok" | "warn" | "bad";
 const tones: Record<Tone, string> = {
   neutral: "bg-sunken text-ink-2 ring-line-strong",
   ours: "bg-ours-soft text-ours ring-ours/30",
-  accent: "bg-accent-soft text-accent ring-accent/30",
-  ok: "bg-ok-soft text-ok ring-ok/30",
-  warn: "bg-warn-soft text-warn ring-warn/30",
-  bad: "bg-bad-soft text-bad ring-bad/30",
+  accent: "bg-accent-soft text-accent-strong ring-accent/50",
+  ok: "bg-ok-soft text-ok-strong ring-ok/40",
+  warn: "bg-warn-soft text-accent-strong ring-accent/50",
+  bad: "bg-bad-soft text-bad-strong ring-bad/40",
 };
 
 // Shape as well as colour, so a status survives a grey screen and colour blindness.
@@ -127,8 +127,8 @@ export function Badge({ tone = "neutral", children }: { tone?: Tone; children: R
   );
 }
 
-// The same meanings everywhere: amber is waiting on someone else, blue is our move,
-// green is ready to hand back, red is late.
+// The same meanings everywhere: orange is waiting, dark is our move,
+// green is ready to hand back, red is stuck or late. Every status carries its word.
 const stageTone: Record<Stage, Tone> = {
   estimate: "ours",
   approval: "accent",

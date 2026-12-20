@@ -3,15 +3,17 @@ import Link from "next/link";
 import { Bays } from "@/components/bays";
 import { GettingStarted } from "@/components/getting-started";
 import { SampleShopButton } from "@/components/sample-shop-button";
-import { EmptyState, PageHeader, Panel, Plate, StageBadge } from "@/components/ui";
-import { clock, dayName, due } from "@/lib/format";
+import { Badge, EmptyState, PageHeader, Panel, Plate, StageBadge } from "@/components/ui";
+import { boardStages, clock, dayName, due, stageName } from "@/lib/format";
 import { carName, listCustomers, listOrders, shopContext, type Order } from "@/lib/records";
 import { NewOrder } from "../new-order";
 
 export const metadata: Metadata = { title: "Today" };
 
 export default async function Dashboard() {
-  const { desk, role, now, today } = await shopContext();
+  const { desk, role, now, today, name } = await shopContext();
+  const hour = Number(now.slice(11, 13));
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const open = (await listOrders({ open: true })).sort((a, b) => a.promised.localeCompare(b.promised));
   const late = (o: Order) => o.stage !== "ready" && o.promised < now;
   const promised = open.filter((o) => o.promised.startsWith(today) || late(o));
@@ -19,12 +21,16 @@ export default async function Dashboard() {
   const who = (o: Order) => o.customer?.name ?? o.concern;
 
   const lateCount = open.filter(late).length;
-  const figures = [
-    { label: "Open orders", value: open.length, href: "/orders", warn: false },
-    { label: "Awaiting approval", value: open.filter((o) => o.stage === "approval").length, href: "/board", warn: false },
-    { label: "Ready for pickup", value: open.filter((o) => o.stage === "ready").length, href: "/board", warn: false },
-    { label: "Late", value: lateCount, href: "/board", warn: lateCount > 0 },
-  ];
+  const inBays = open.filter((o) => o.bay).length;
+  const cards = [
+    { label: "Open orders", value: open.length, href: "/orders", tone: "neutral", word: "Open", note: `${inBays} in a bay` },
+    { label: "Awaiting approval", value: open.filter((o) => o.stage === "approval").length, href: "/board", tone: "accent", word: "Waiting", note: "The customer has the link" },
+    { label: "Ready for pickup", value: open.filter((o) => o.stage === "ready").length, href: "/board", tone: "ok", word: "Ready", note: "Call the customer" },
+    { label: "Late", value: lateCount, href: "/board", tone: lateCount > 0 ? "bad" : "neutral", word: lateCount > 0 ? "Late" : "On time", note: lateCount > 0 ? "Past the promised time" : "Nothing is past its time" },
+  ] as const;
+  const byStage = boardStages.map((stage) => ({ stage, count: open.filter((o) => o.stage === stage).length }));
+  const most = Math.max(1, ...byStage.map((r) => r.count));
+  const barTone: Record<string, string> = { estimate: "bg-ours", approval: "bg-accent", approved: "bg-ours", in_progress: "bg-ours", parts: "bg-accent", ready: "bg-ok" };
 
   // A brand-new shop has nothing to show yet, so show what to do instead.
   const firstRun = desk && open.length === 0 ? await listCustomers() : null;
@@ -32,7 +38,7 @@ export default async function Dashboard() {
 
   return (
     <>
-      <PageHeader title={dayName(today)} meta={`${open.length} ${open.length === 1 ? "car" : "cars"} open`}>
+      <PageHeader title={`${greeting}, ${name.split(" ")[0]}`} meta={`${dayName(today)}. ${open.length} ${open.length === 1 ? "car" : "cars"} open.`}>
         {desk && !starting && <NewOrder today={today} />}
       </PageHeader>
 
@@ -53,18 +59,20 @@ export default async function Dashboard() {
       )}
 
       {open.length > 0 && (
-        <dl className="figures mb-6 grid-cols-2 lg:grid-cols-4">
-          {figures.map((f, i) => (
-            <Link
-              key={f.label}
-              href={f.href}
-              className={`figure ${i % 2 === 1 ? "border-l" : ""} ${i > 1 ? "border-t lg:border-t-0" : ""} ${i > 0 ? "lg:border-l" : ""}`}
-            >
-              <dd className={f.warn ? "text-bad" : ""}>{f.value}</dd>
-              <dt>{f.label}</dt>
-            </Link>
+        <ul className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {cards.map((card) => (
+            <li key={card.label}>
+              <Link href={card.href} className="panel block h-full p-5 transition-colors hover:bg-sunken">
+                <span className="flex min-h-10 items-start justify-between gap-2">
+                  <span className="text-sm font-medium text-muted">{card.label}</span>
+                  <Badge tone={card.tone}>{card.word}</Badge>
+                </span>
+                <span className="mt-4 block font-display text-[4.5rem] leading-[0.85] font-extrabold tabular-nums">{card.value}</span>
+                <span className="mt-3 block text-sm text-muted">{card.note}</span>
+              </Link>
+            </li>
           ))}
-        </dl>
+        </ul>
       )}
 
       {/* A technician only sees their own cars, so a floor plan would call full bays free. */}
@@ -116,6 +124,18 @@ export default async function Dashboard() {
             )}
           </Panel>
 
+          <div className="space-y-6">
+          <Panel title="Cars by stage">
+            <ul className="space-y-3 px-5 py-4">
+              {byStage.map(({ stage, count }) => (
+                <li key={stage} className="grid grid-cols-[8.5rem_1fr_1.5rem] items-center gap-3 text-sm">
+                  <span className="font-medium">{stageName[stage]}</span>
+                  <span className="h-3 rounded-sm bg-sunken ring-1 ring-line ring-inset"><span className={`block h-3 rounded-sm ${barTone[stage]}`} style={{ width: `${(count / most) * 100}%` }} /></span>
+                  <span className="text-right font-semibold tabular-nums">{count}</span>
+                </li>
+              ))}
+            </ul>
+          </Panel>
           <Panel title="Promised today" action={<Link href="/board" className="link text-sm">Job board</Link>}>
             {promised.length === 0 ? (
               <EmptyState title="No cars are promised today" />
@@ -138,6 +158,7 @@ export default async function Dashboard() {
               </ul>
             )}
           </Panel>
+          </div>
         </div>
       )}
     </>

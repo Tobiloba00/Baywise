@@ -42,7 +42,7 @@
 .tone_waiting { background: var(--amber-soft); color: var(--amber); }
 .tone_ours { background: var(--blue-soft); color: var(--blue); }
 .tone_ready { background: var(--green-soft); color: var(--green); }
-.now { position: absolute; top: 0; bottom: calc(1.25rem + 1px); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--color-brand); }
+.now { position: absolute; top: 0; bottom: calc(1.25rem + 1px); width: 2px; margin-left: -1px; border-radius: 1px; background: var(--color-chrome); }
 .axis { position: relative; border-top: 1.5px solid var(--color-chrome); }
 /* The exact promised time, on the line itself. */
 .dot { position: absolute; z-index: 1; top: -5px; width: 9px; height: 9px; margin-left: -4px; border-radius: 50%; box-shadow: 0 0 0 2px var(--color-surface); }
@@ -67,7 +67,7 @@
 .waiting .head { background: var(--amber-soft); }
 .ours .head { background: var(--blue-soft); }
 .ready .head { background: var(--green-soft); }
-.sign { width: 2.25rem; height: 2.25rem; padding: 0.5rem; border-radius: 50%; background: var(--color-chrome); color: #fff; fill: currentColor; grid-row: span 2; }
+.sign { width: 2.25rem; height: 2.25rem; padding: 0.5rem; border-radius: 50%; background: var(--color-chrome); color: var(--color-surface); fill: currentColor; grid-row: span 2; }
 .head h2 { font-size: 1.75rem; font-weight: 800; line-height: 1; }
 .head p { grid-column: 2; font-size: 0.8125rem; color: var(--color-ink-2); }
 .count { grid-column: 3; grid-row: 1 / span 2; font-family: var(--font-display); font-size: 3rem; font-weight: 800; line-height: 0.9; }
@@ -90,7 +90,7 @@
 .when { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 0.375rem; font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; line-height: 1; white-space: nowrap; }
 .day { font-family: var(--font-sans); font-weight: 400; font-size: 0.8125rem; color: var(--muted); }
 .late { color: var(--red); }
-.flag { align-self: center; padding: 0.0625rem 0.5rem; border-radius: 4px; background: var(--red); color: #fff; font-family: var(--font-sans); font-size: 0.75rem; font-weight: 700; }
+.flag { align-self: center; padding: 0.0625rem 0.5rem; border-radius: 4px; background: var(--red); color: var(--color-surface); font-family: var(--font-sans); font-size: 0.75rem; font-weight: 700; }
 .who { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
 .who a { font-family: var(--font-display); font-size: 1.75rem; font-weight: 800; line-height: 1; }
 .who a:hover { text-decoration: underline; text-decoration-color: var(--color-brand); text-decoration-thickness: 3px; text-underline-offset: 4px; }
@@ -124,13 +124,13 @@
 .main:active, .moreButton:active { transform: scale(0.97); }
 .main { padding: 0 0.875rem; }
 .main:hover, .moreButton:hover, .more a:hover { background: var(--color-line); }
-/* One clear action per job, in graphite so orange stays for the page's main button. */
-.main { background: var(--color-chrome); color: #fff; box-shadow: none; }
-.main:hover { background: var(--color-chrome-2); }
-.ready .main { background: var(--green); }
-.ready .main:hover { background: #115830; }
+/* One clear action per job: the main action is yellow, and finishing a job is green. */
+.main { background: var(--color-brand); color: var(--color-chrome); box-shadow: inset 0 -2px 0 rgb(28 27 25 / 0.2); }
+.main:hover { background: var(--color-brand-strong); }
+.ready .main { background: var(--green); color: var(--color-surface); box-shadow: none; }
+.ready .main:hover { background: var(--color-ok-strong); }
 .moreButton { width: 2.75rem; }
-.moreButton[aria-expanded="true"] { background: var(--color-chrome); color: #fff; }
+.moreButton[aria-expanded="true"] { background: var(--color-chrome); color: var(--color-surface); }
 
 .more { grid-column: 1 / -1; display: grid; gap: 0.5rem; padding-top: 0.25rem; }
 .more[hidden] { display: none; }

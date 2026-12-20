@@ -45,7 +45,7 @@ export default function Home() {
           <div className="mt-8 flex flex-wrap items-center gap-x-10 gap-y-6 lg:mt-12">
             <p className="max-w-md text-xl text-ink-2">Repair orders, customer approvals, invoices and the day&rsquo;s schedule for independent auto repair shops.</p>
             <div className="flex flex-wrap gap-3">
-              <Link href="/sign-up" className="btn btn-brand min-h-12 px-6 text-base">Create your shop</Link>
+              <Link href="/sign-up" className="btn btn-primary min-h-12 px-6 text-base">Create your shop</Link>
               <Link href="/sign-in" className="btn btn-secondary min-h-12 px-6 text-base">Sign in</Link>
             </div>
           </div>
@@ -56,7 +56,7 @@ export default function Home() {
 
         <section className="mx-auto max-w-7xl px-4 pt-28 lg:px-10 lg:pt-40">
           <h2 className="max-w-3xl text-[3.25rem] leading-[0.9] lg:text-[6rem]">Every car is in one place at a time.</h2>
-          <p className="mt-5 max-w-xl text-lg text-ink-2">Colour means one thing everywhere: blue is your move, amber is waiting on someone else, green is ready to hand back, red is late.</p>
+          <p className="mt-5 max-w-xl text-lg text-ink-2">Colour means one thing everywhere: orange is waiting, dark is your move, green is ready to hand back, red is stuck or late.</p>
           <ol className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-7">
             {stages.map(([name, tone, line]) => (
               <li key={name} className="flex flex-col gap-3 bg-surface p-5">
@@ -92,13 +92,13 @@ export default function Home() {
         </section>
 
         <section className="mx-auto mt-28 max-w-7xl px-4 lg:mt-40 lg:px-10">
-          <div className="grid items-center gap-10 rounded-3xl bg-chrome p-8 text-white lg:grid-cols-[1fr_20rem] lg:gap-20 lg:p-16">
+          <div className="grid items-center gap-10 rounded-3xl bg-chrome p-8 text-surface lg:grid-cols-[1fr_20rem] lg:gap-20 lg:p-16">
             <div>
               <h2 className="text-[3.25rem] leading-[0.88] lg:text-[6.5rem]">Your customer answers from their phone.</h2>
-              <p className="mt-6 max-w-xl text-lg text-white/75">Send a private link. They read what you found, then approve or pass on each job. They see your prices for that one visit, never your cost or anyone else&rsquo;s records. The link expires, and you can turn it off.</p>
+              <p className="mt-6 max-w-xl text-lg text-surface/75">Send a private link. They read what you found, then approve or pass on each job. They see your prices for that one visit, never your cost or anyone else&rsquo;s records. The link expires, and you can turn it off.</p>
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/shots/approval.png" alt="The customer's approval page with a price and Approve button for each job" width={780} height={1520} loading="lazy" className="mx-auto h-auto w-full max-w-xs rounded-[1.75rem] border-8 border-white/15" />
+            <img src="/shots/approval.png" alt="The customer's approval page with a price and Approve button for each job" width={780} height={1520} loading="lazy" className="mx-auto h-auto w-full max-w-xs rounded-[1.75rem] border-8 border-surface/15" />
           </div>
         </section>
 
@@ -124,7 +124,7 @@ export default function Home() {
         <section className="mx-auto mt-28 max-w-7xl px-4 lg:mt-40 lg:px-10">
           <div className="flex flex-wrap items-end justify-between gap-8 border-t-2 border-ink pt-10">
             <h2 className="max-w-3xl text-[3.25rem] leading-[0.88] lg:text-[7rem]">Open your first repair order.</h2>
-            <Link href="/sign-up" className="btn btn-brand min-h-14 px-8 text-lg">Create your shop</Link>
+            <Link href="/sign-up" className="btn btn-primary min-h-14 px-8 text-lg">Create your shop</Link>
           </div>
         </section>
       </main>

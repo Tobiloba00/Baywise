@@ -3,62 +3,82 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { BarChart3, CalendarDays, ClipboardList, Columns3, House, Menu, Package, Settings, Users, X } from "lucide-react";
+import { BarChart3, CalendarDays, ClipboardList, Columns3, House, LogOut, Menu, Package, Settings, Users, X } from "lucide-react";
 import { signOut } from "@/app/(auth)/actions";
 import type { Role } from "@/lib/types";
 import { Logo } from "./ui";
 
 const items = [
-  { href: "/dashboard", label: "Today", icon: House },
-  { href: "/board", label: "Board", icon: Columns3 },
-  { href: "/orders", label: "Orders", icon: ClipboardList },
-  { href: "/customers", label: "Customers", icon: Users, deskOnly: true },
-  { href: "/appointments", label: "Appointments", icon: CalendarDays, deskOnly: true },
-  { href: "/inventory", label: "Inventory", icon: Package, deskOnly: true },
-  { href: "/reports", label: "Reports", icon: BarChart3, ownerOnly: true },
-  { href: "/settings", label: "Settings", icon: Settings, ownerOnly: true },
-];
+  { href: "/dashboard", label: "Today", icon: House, group: "main" },
+  { href: "/board", label: "Board", icon: Columns3, group: "main" },
+  { href: "/orders", label: "Orders", icon: ClipboardList, group: "main" },
+  { href: "/customers", label: "Customers", icon: Users, group: "main", deskOnly: true },
+  { href: "/appointments", label: "Appointments", icon: CalendarDays, group: "main", deskOnly: true },
+  { href: "/inventory", label: "Inventory", icon: Package, group: "other", deskOnly: true },
+  { href: "/reports", label: "Reports", icon: BarChart3, group: "other", ownerOnly: true },
+  { href: "/settings", label: "Settings", icon: Settings, group: "other", ownerOnly: true },
+] as const;
+
+const roleName: Record<Role, string> = { owner: "Owner", service_writer: "Service writer", technician: "Technician" };
 
 export function Shell({ shopName, user, role, children }: { shopName: string; user: string; role: Role; children: React.ReactNode }) {
-  const nav = items.filter((item) => (!item.ownerOnly || role === "owner") && (!item.deskOnly || role !== "technician"));
+  const nav = items.filter((item) => (!("ownerOnly" in item) || role === "owner") && (!("deskOnly" in item) || role !== "technician"));
   const path = usePathname();
   const [more, setMore] = useState(false);
   const active = (href: string) => path === href || path.startsWith(`${href}/`) || (href === "/customers" && path.startsWith("/vehicles"));
+  const groups = [["Main menu", nav.filter((n) => n.group === "main")], ["Others", nav.filter((n) => n.group === "other")]] as const;
 
   return (
     <div className="min-h-dvh">
-      {/* Laptop: one graphite bar carries the brand, the sections and who is signed in. */}
-      <header className="no-print sticky top-0 z-30 hidden border-b border-line bg-surface text-ink lg:block">
-        <div className="mx-auto flex h-16 max-w-[88rem] items-center gap-8 px-10">
-          <Link href="/dashboard" className="shrink-0"><Logo /></Link>
-          <nav aria-label="Main" className="flex h-full min-w-0 flex-1 items-stretch gap-1">
-            {nav.map(({ href, label }) => (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active(href) ? "page" : undefined}
-                className="relative flex items-center px-3 text-[0.9375rem] font-medium text-muted transition-colors hover:text-ink aria-[current=page]:text-ink aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-3 aria-[current=page]:after:-bottom-px aria-[current=page]:after:h-[3px] aria-[current=page]:after:rounded-t-sm aria-[current=page]:after:bg-brand"
-              >
-                {label}
-              </Link>
-            ))}
-          </nav>
-          <div className="flex shrink-0 items-center gap-4 text-sm">
-            <span className="hidden max-w-48 truncate text-muted xl:block">{shopName}</span>
-            <span className="grid size-8 place-items-center rounded-full bg-chrome font-display text-base font-bold text-white" title={user}>{user.trim().charAt(0).toUpperCase()}</span>
-            <button type="button" onClick={() => signOut()} className="min-h-8 text-muted hover:text-ink">Sign out</button>
+      {/* Laptop: a sidebar with the sections, the shop and who is signed in. */}
+      <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line-strong bg-surface lg:flex">
+        <div className="px-6 pt-6 pb-5">
+          <Link href="/dashboard"><Logo /></Link>
+          <p className="mt-4 truncate rounded-lg bg-sunken px-3 py-2 text-sm font-medium text-ink-2" title={shopName}>{shopName}</p>
+        </div>
+        <nav aria-label="Main" className="flex-1 overflow-y-auto px-4 pb-4">
+          {groups.map(([title, list]) => list.length > 0 && (
+            <div key={title} className="mb-6">
+              <p className="mb-2 px-3 text-xs font-semibold text-muted">{title}</p>
+              <ul className="space-y-1">
+                {list.map(({ href, label, icon: Icon }) => (
+                  <li key={href}>
+                    <Link
+                      href={href}
+                      aria-current={active(href) ? "page" : undefined}
+                      className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-[0.9375rem] font-medium text-ink-2 transition-colors hover:bg-sunken aria-[current=page]:bg-chrome aria-[current=page]:text-surface"
+                    >
+                      <Icon size={18} strokeWidth={1.9} aria-hidden="true" />
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+        <div className="border-t border-line p-4">
+          <div className="flex items-center gap-3 rounded-lg bg-sunken p-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-chrome font-display text-xl font-extrabold text-surface">{user.trim().charAt(0).toUpperCase()}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold">{user}</span>
+              <span className="block truncate text-xs text-muted">{roleName[role]}</span>
+            </span>
+            <button type="button" onClick={() => signOut()} aria-label="Sign out" title="Sign out" className="grid size-9 place-items-center rounded-lg text-ink-2 hover:bg-line">
+              <LogOut size={18} aria-hidden="true" />
+            </button>
           </div>
         </div>
-      </header>
+      </aside>
 
-      <div className="no-print flex h-14 items-center justify-between border-b border-line bg-surface px-4 lg:hidden">
+      <div className="no-print flex h-14 items-center justify-between border-b border-line-strong bg-surface px-4 lg:hidden">
         <Link href="/dashboard"><Logo /></Link>
         <span className="truncate pl-3 text-sm text-muted">{shopName}</span>
       </div>
 
-      <main className="mx-auto w-full max-w-[88rem] px-4 pt-6 pb-28 lg:px-10 lg:pt-10 lg:pb-16">{children}</main>
+      <main className="mx-auto w-full max-w-[84rem] px-4 pt-6 pb-28 lg:pt-10 lg:pr-10 lg:pb-16 lg:pl-[18.5rem]">{children}</main>
 
-      <nav aria-label="Main" className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] text-ink lg:hidden">
+      <nav aria-label="Main" className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-line-strong bg-surface pb-[env(safe-area-inset-bottom)] text-ink lg:hidden">
         {more && (
           <div className="grid grid-cols-2 gap-1 border-b border-line p-2">
             {nav.slice(4).map(({ href, label, icon: Icon }) => (
@@ -79,7 +99,7 @@ export function Shell({ shopName, user, role, children }: { shopName: string; us
               href={href}
               onClick={() => setMore(false)}
               aria-current={active(href) ? "page" : undefined}
-              className="relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.6875rem] font-medium text-muted aria-[current=page]:text-ink aria-[current=page]:before:absolute aria-[current=page]:before:inset-x-5 aria-[current=page]:before:top-0 aria-[current=page]:before:h-[3px] aria-[current=page]:before:rounded-b-sm aria-[current=page]:before:bg-brand"
+              className="relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.6875rem] font-medium text-muted aria-[current=page]:text-ink aria-[current=page]:before:absolute aria-[current=page]:before:inset-x-5 aria-[current=page]:before:top-0 aria-[current=page]:before:h-[3px] aria-[current=page]:before:rounded-b-sm aria-[current=page]:before:bg-chrome"
             >
               <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
               {label}

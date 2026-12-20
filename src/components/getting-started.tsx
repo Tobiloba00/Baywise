@@ -23,7 +23,7 @@ export function GettingStarted({ steps, extra }: { steps: Step[]; extra?: React.
               <Link href={step.href} className="flex min-h-[4.5rem] items-center gap-4 rounded-lg px-3 py-3 hover:bg-sunken">
                 <span
                   aria-hidden="true"
-                  className={`grid size-9 shrink-0 place-items-center rounded-full font-display text-base font-bold ${step.done ? "bg-ok text-white" : i === next ? "bg-brand text-chrome" : "bg-sunken text-muted ring-1 ring-line-strong ring-inset"}`}
+                  className={`grid size-9 shrink-0 place-items-center rounded-full font-display text-base font-bold ${step.done ? "bg-ok text-surface" : i === next ? "bg-brand text-chrome" : "bg-sunken text-muted ring-1 ring-line-strong ring-inset"}`}
                 >
                   {step.done ? <Check size={18} strokeWidth={3} /> : i + 1}
                 </span>

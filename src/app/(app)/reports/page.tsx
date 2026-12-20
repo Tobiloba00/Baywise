@@ -53,7 +53,7 @@ export default async function ReportsPage() {
             {mix.map(([label, value]) => (
               <li key={label}>
                 <span className="flex justify-between text-sm"><span>{label}</span><span className="tabular-nums">{money(value)}</span></span>
-                <span className="mt-1.5 block h-3 rounded-sm bg-sunken ring-1 ring-line ring-inset"><span className="block h-3 rounded-sm bg-brand" style={{ width: `${sales ? (value / sales) * 100 : 0}%` }} /></span>
+                <span className="mt-1.5 block h-3 rounded-sm bg-sunken ring-1 ring-line ring-inset"><span className="block h-3 rounded-sm bg-chrome" style={{ width: `${sales ? (value / sales) * 100 : 0}%` }} /></span>
               </li>
             ))}
           </ul>

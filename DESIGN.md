@@ -1,45 +1,42 @@
-# Baywise design
+# Baywise design: Painted floor
 
-Built for a service writer with grease on their hands and a technician with a phone in one. It should read like a spec sheet pinned in a workshop: white tickets, near-black ink, big condensed numerals, and colour only where it carries meaning. Not a SaaS template.
+A shop's records laid out like paint on a concrete floor: warm putty ground, cream cards, near-black ink, and four colours that each mean one thing. Layout follows a fleet-dashboard pattern (left sidebar, greeting, KPI cards, a grid of panels) with the shop's own vocabulary.
 
-## Personality
+## Palette (tokens in `globals.css`; use only these)
 
-Signage and gauges, not office software. The numbers are big, the titles are set like workshop signs, and a record looks like a printed work order. Dense where the work is dense, quiet everywhere else.
+- Ground `paper` #E8E4DA. Card `surface` #F4F1EA. Ink `chrome` #1C1B19. Border `line-strong` #BDB6A6 (card and field borders). Inner dividers `line` #D3CDBE.
+- Yellow `brand` #F2B705: main actions only (`btn-primary`), always with dark text.
+- Red `bad` #C8372D: stuck or late. Green `ok` #2F7D4F: ready. Orange `accent` #D9731F: waiting (on parts, on the customer).
+- "Our move" (estimate, approved, in progress) is neutral dark. The word does the work.
+- Darker `*-strong` shades (#8A4308, #21593A, #962219) are for small text on tinted badges so contrast holds. Fills, dots and bars use the exact colours.
+- No blue, purple, gradients or pure white. Every status carries a word label, never colour alone.
 
-## What makes it ours (keep these)
+## Layout
 
-- **Condensed signage type.** Titles, figures and job names are set in Big Shoulders at large sizes. A page title is 3rem on a phone and 4.25rem on a laptop.
-- **Gauges.** Counts on Today, Reports and Inventory are a row of huge numerals divided by hairlines (`.figures` / `.figure`), not coloured cards.
-- **Monochrome with meaning.** Ink on white. The only colour is status (below) and one orange: the logo mark, the place you are in the nav, the underline on links, and the one `btn-brand` button per page.
-- **The plate.** A vehicle is always identified with its licence plate set in mono inside a boxed chip (`.plate`). The repair-order number is mono too (`.ro`).
-- **The floor plan.** Bays are white tiles with a huge bay number and an ink outline when occupied; an empty bay is a dashed outline.
-- **Empty states are designed.** A line drawing of a car on a lift (`LiftArt`) plus a next step. A brand-new shop gets the three-step checklist and, for the owner, an explicit "Fill with a sample shop".
+- Laptop: fixed left sidebar (logo, shop, "Main menu" and "Others" groups, signed-in person with sign out). Active item is an ink pill. Phone: top bar and a bottom tab bar with More.
+- Today opens with "Good morning, Pat", four KPI cards (label, status word, big number, one line of context), the bays, a list of what needs attention, cars by stage and what is promised today.
 
 ## Type
 
-- Display: Big Shoulders (variable), 800, no letter-spacing, line-height about 0.9. Page titles, panel titles, figures, job and car names.
-- Interface: Geist. Body 16px.
-- Plates, order numbers: Geist Mono. Tabular numerals everywhere numbers are compared.
+- Display: Big Shoulders (variable), 800, line-height about 0.9. Page titles, panel titles, car names, big numbers.
+- Interface: Geist, 16px body. Plates and order numbers: Geist Mono. Tabular numerals wherever numbers are compared.
 
-## Colour (tokens in `globals.css`)
+## Shape
 
-- Floor `paper` #f4f4f1. Ticket `surface` #ffffff. Ink `chrome` #111214. Hairline `line` #e4e4de.
-- Primary buttons are ink on white. `btn-brand` (orange, graphite text) is used once per page.
-- Status colours have fixed meanings, always with a shape and a word, never colour alone:
-  blue = our move, amber = waiting on someone else, green = ready to hand back, red = late or declined, grey = closed.
+- Radius 8 on controls, 12 to 14 on cards. Cards have a hairline border, not a shadow.
+- Secondary buttons are a hairline outline. Motion answers an action. Nothing animates on load. `prefers-reduced-motion` is respected.
 
-## Shape and depth
+## Keep
 
-- Radius 8 on controls, 10 to 14 on tickets. Tickets have a hairline border, not a shadow.
-- Secondary buttons are a hairline outline that darkens on hover.
-- Motion answers an action (press, expand). Nothing animates on load. `prefers-reduced-motion` is respected.
-- One dark moment per page at most (the landing page's customer-phone band, the sign-in side panel).
+- The plate chip (`.plate`) identifies every vehicle. The repair-order number is mono (`.ro`).
+- Bays are cream tiles with a huge number; occupied has an ink outline, empty is dashed.
+- Empty states are designed: `LiftArt` and a next step.
+- One dark moment per page at most (landing customer-phone band, sign-in side panel).
 
 ## Don't
 
 - No gradients, glass, glow, side-stripe borders, identical icon-and-heading card grids, or emoji.
-- No orange outside the places above. No colour-only status.
-- No invented customers, logos, statistics or testimonials on the landing page.
+- No yellow outside main actions. No invented customers, logos, statistics or testimonials.
 
 ## Review skills
 

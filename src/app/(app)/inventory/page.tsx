@@ -48,7 +48,7 @@ export default async function InventoryPage() {
       <dl className="figures mb-6 grid-cols-3">
         {[["Parts", parts.length, false], ["Low stock", parts.filter((p) => p.onHand > 0 && p.onHand <= p.reorderAt).length, true], ["Out of stock", parts.filter((p) => p.onHand === 0).length, true]].map(([label, value, warn], i) => (
           <div key={String(label)} className={`figure ${i ? "border-l" : ""}`}>
-            <dd className={warn && Number(value) > 0 ? "text-accent" : ""}>{value}</dd>
+            <dd className={warn && Number(value) > 0 ? "text-accent-strong" : ""}>{value}</dd>
             <dt>{label}</dt>
           </div>
         ))}

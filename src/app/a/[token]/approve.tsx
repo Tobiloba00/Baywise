@@ -63,7 +63,7 @@ export function Approve({ token, view }: { token: string; view: CustomerView }) 
               </div>
               {open ? (
                 <div role="group" aria-label={`Decision for ${job.title}`} className="grid grid-cols-2 gap-2 border-t border-line bg-sunken p-3">
-                  <button type="button" aria-pressed={status === "approved"} onClick={() => setChoices({ ...choices, [job.id]: "approved" })} className="btn btn-secondary min-h-12 aria-pressed:border-ok aria-pressed:bg-ok aria-pressed:text-white">
+                  <button type="button" aria-pressed={status === "approved"} onClick={() => setChoices({ ...choices, [job.id]: "approved" })} className="btn btn-secondary min-h-12 aria-pressed:border-ok aria-pressed:bg-ok aria-pressed:text-surface">
                     {status === "approved" ? "Approved" : "Approve"}
                   </button>
                   <button type="button" aria-pressed={status === "declined"} onClick={() => setChoices({ ...choices, [job.id]: "declined" })} className="btn btn-secondary min-h-12 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper">

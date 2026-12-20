@@ -5,10 +5,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <main className="flex flex-col px-6 py-8 lg:px-14">
-        <Link href="/" className="self-start"><Logo markClass="text-brand" /></Link>
+        <Link href="/" className="self-start"><Logo /></Link>
         <div className="m-auto w-full max-w-sm py-10">{children}</div>
       </main>
-      <aside className="hidden flex-col justify-between gap-10 bg-chrome p-14 text-white lg:flex">
+      <aside className="hidden flex-col justify-between gap-10 bg-chrome p-14 text-surface lg:flex">
         <p className="max-w-lg font-display text-7xl leading-[0.92] font-extrabold">Every car in the shop, where it stands, and what it is waiting on.</p>
         {/* A ticket as it looks on the board. */}
         <div className="max-w-md rotate-[-1.5deg] rounded-xl bg-surface p-5 text-ink shadow-[0_30px_60px_-20px_rgb(0_0_0/0.6)]">
@@ -21,7 +21,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           </div>
           <p className="mt-4 border-t border-line pt-3 text-sm text-ink-2">Waiting for the customer to answer.</p>
         </div>
-        <LiftArt className="h-24 w-auto self-start text-white/80" />
+        <LiftArt className="h-24 w-auto self-start text-surface/80" />
       </aside>
     </div>
   );

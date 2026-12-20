@@ -38,7 +38,7 @@ Multi-tenant web app for US auto repair shops.
 
 ## Design
 
-- The look is the spec-sheet identity recorded in `DESIGN.md`: white tickets, ink-on-white with colour only for status, Big Shoulders condensed titles and numerals, Geist interface type, plate chips, gauge rows, designed empty states. Status colours have fixed meanings. Skills for review: `.claude/skills/impeccable`, `apple-hig`, `apple-design-fluid`, `web-design-guidelines`.
+- The look is "Painted floor", recorded in `DESIGN.md`: putty ground #E8E4DA, cream cards #F4F1EA, ink #1C1B19, borders #BDB6A6, yellow #F2B705 for main actions only, red #C8372D stuck or late, green #2F7D4F ready, orange #D9731F waiting. No blue, purple, gradients or pure white; every status has a word. Left sidebar on laptop, Big Shoulders titles, Geist interface type. Skills for review: `.claude/skills/impeccable`, `apple-hig`, `apple-design-fluid`, `web-design-guidelines`.
 - Calm, premium, built for a busy shop. Original; not a Shopmonkey copy.
 - No purple gradients, glass effects, emoji, or generic three-card hero.
 - The landing page shows the real product. No invented testimonials, logos or statistics.
