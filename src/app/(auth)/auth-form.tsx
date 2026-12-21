@@ -28,7 +28,7 @@ export function AuthForm({ mode, next, invite, email, name, shop }: {
       {(mode === "sign-up" || mode === "create-shop") && <Field label="Shop name"><input className="input" name="shop" autoComplete="organization" defaultValue={shop} required /></Field>}
       {credentials && (
         <>
-          <Field label="Email"><input className="input read-only:bg-sunken" type="email" name="email" autoComplete="email" defaultValue={email} readOnly={mode === "join"} required /></Field>
+          <Field label={mode === "sign-in" ? "Email or staff ID" : "Email"}><input className="input read-only:bg-sunken" type={mode === "sign-in" ? "text" : "email"} name="email" autoCapitalize="none" spellCheck={false} autoComplete="email" defaultValue={email} readOnly={mode === "join"} required /></Field>
           <Field label="Password" hint={isNew ? "At least 8 characters." : undefined}>
             <input className="input" type="password" name="password" autoComplete={isNew ? "new-password" : "current-password"} minLength={isNew ? 8 : undefined} required />
           </Field>

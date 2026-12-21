@@ -3,7 +3,7 @@ import { PageHeader, Panel } from "@/components/ui";
 import { shortDate } from "@/lib/format";
 import { requireMember } from "@/lib/session";
 import type { Role } from "@/lib/types";
-import { InviteForm, PendingInvite, ShopForm, StaffRow } from "./forms";
+import { InviteForm, PendingInvite, ShopForm, StaffLoginForm, StaffRow } from "./forms";
 
 function Section({ title, blurb, children }: { title: string; blurb: string; children: React.ReactNode }) {
   return (
@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Settings" };
 export default async function SettingsPage() {
   const { supabase, user, shop } = await requireMember(["owner"]);
   const [staff, invites] = await Promise.all([
-    supabase.from("memberships").select("user_id, name, email, role").order("created_at"),
+    supabase.from("memberships").select("user_id, name, email, role, login, desk_access").order("created_at"),
     supabase.from("invites").select("id, email, role, expires_at").is("accepted_at", null).order("created_at"),
   ]);
   if (staff.error || invites.error) throw new Error("Could not load settings.");
@@ -37,14 +37,15 @@ export default async function SettingsPage() {
             <ShopForm shop={shop} />
           </Panel>
         </Section>
-        <Section title="Staff" blurb="Owners manage staff and settings. Service writers see prices and invoices. Technicians see only their own jobs, with no costs.">
+        <Section title="Staff" blurb="Owners manage staff and settings. Service writers see prices and invoices. Technicians see only their own jobs, with no costs, unless you give a trusted technician front desk tools.">
           <Panel>
             <ul className="divide-y divide-line">
               {staff.data.map((s) => (
-                <StaffRow key={s.user_id} userId={s.user_id} name={s.name} email={s.email} role={s.role as Role} isMe={s.user_id === user.id} />
+                <StaffRow key={s.user_id} userId={s.user_id} name={s.name} email={s.email} role={s.role as Role} isMe={s.user_id === user.id} login={s.login} deskAccess={s.desk_access} />
               ))}
             </ul>
             <InviteForm />
+            <StaffLoginForm />
           </Panel>
         </Section>
         {invites.data.length > 0 && (

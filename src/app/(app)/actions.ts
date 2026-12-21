@@ -256,3 +256,76 @@ export async function addPartLine(jobId: string, form: FormData): Promise<Saved>
   const { error } = await supabase.rpc("add_part_line", { target_job: jobId, target_part: text(form, "part"), qty_hundredths: qty * 100 });
   return error ? friendly(error) : done();
 }
+
+export async function updateLine(lineId: string, form: FormData): Promise<Saved> {
+  const { supabase } = await desk();
+  const qty = cents(form, "qty");
+  const cost = cents(form, "cost");
+  const price = cents(form, "price");
+  if (!qty || cost === null || price === null) return { error: "Enter quantity, cost and price as numbers, like 1.5 or 42.00." };
+  const { error } = await supabase.rpc("update_line", { line_id: lineId, line_description: text(form, "description"), qty, cost_cents: cost, price_cents: price });
+  return error ? friendly(error) : done();
+}
+
+// Technicians and the desk: what was done on an order.
+
+export async function logNote(orderId: string, form: FormData): Promise<Saved> {
+  const { supabase } = await requireMember();
+  const { error } = await supabase.rpc("log_note", { target_order: orderId, note_text: text(form, "note") });
+  return error ? friendly(error) : done();
+}
+
+export async function logPart(orderId: string, partId: string, used: number): Promise<Saved> {
+  const { supabase } = await requireMember();
+  const { error } = await supabase.rpc("log_part", { target_order: orderId, target_part: partId, used });
+  return error ? friendly(error) : done();
+}
+
+export async function billLogPart(logId: string, jobId: string): Promise<Saved> {
+  const { supabase } = await desk();
+  const { error } = await supabase.rpc("bill_log_part", { target_log: logId, target_job: jobId });
+  return error ? friendly(error) : done();
+}
+
+export async function waiveLogPart(logId: string): Promise<Saved> {
+  const { supabase } = await desk();
+  const { error } = await supabase.rpc("waive_log_part", { target_log: logId });
+  return error ? friendly(error) : done();
+}
+
+/** A customer, and optionally their car and what is wrong, saved together. */
+export async function intakeCustomer(form: FormData): Promise<Saved> {
+  const { supabase } = await desk();
+  const hasCar = text(form, "make") !== "";
+  const year = hasCar ? whole(form, "year") : null;
+  const mileage = text(form, "mileage") ? whole(form, "mileage") : 0;
+  if (hasCar && (year === null || mileage === null)) return { error: "Enter the year and mileage as numbers." };
+  const { data, error } = await supabase.rpc("intake", {
+    cust_name: text(form, "name"),
+    cust_phone: text(form, "phone"),
+    cust_email: text(form, "email"),
+    cust_contact: text(form, "contact") || "Call",
+    car_year: year,
+    car_make: text(form, "make"),
+    car_model: text(form, "model"),
+    car_trim: "",
+    car_vin: "",
+    car_plate: text(form, "plate").toUpperCase(),
+    car_mileage: mileage ?? 0,
+    concern_text: text(form, "concern"),
+    promised: `${text(form, "date")} ${text(form, "time") || "17:00"}`,
+  });
+  if (error) return friendly(error);
+  const made = data as { customer: string; vehicle: string | null; order: string | null };
+  return done(made.order ? `/orders/${made.order}` : `/customers/${made.customer}`);
+}
+
+/** Which panels Today shows and in what order, for the signed-in person only. */
+export async function saveTodayLayout(layout: { order: string[]; hidden: string[] }): Promise<Saved> {
+  const { supabase, prefs } = await requireMember();
+  const known = ["kpis", "bays", "attention", "promised", "appointments", "stages", "lowstock"];
+  const clean = (list: unknown) => (Array.isArray(list) ? list.filter((k): k is string => typeof k === "string" && known.includes(k)) : []);
+  const next = { ...prefs, today: { order: clean(layout.order), hidden: clean(layout.hidden) } };
+  const { error } = await supabase.rpc("save_prefs", { new_prefs: next });
+  return error ? friendly(error) : done();
+}

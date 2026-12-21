@@ -4,10 +4,11 @@ import { notFound } from "next/navigation";
 import { FormDialog } from "@/components/form-dialog";
 import { Facts, Panel, Plate, StageBadge, TagHeader } from "@/components/ui";
 import { due, longDate, miles, stageName } from "@/lib/format";
-import { carName, getOrder, getWork, listParts, listStaff, shopContext } from "@/lib/records";
+import { carName, getOrder, getWork, getWorkLog, listStaff, listStock, shopContext } from "@/lib/records";
 import type { Stage } from "@/lib/types";
 import { updateOrder } from "../../actions";
 import { Jobs } from "./jobs";
+import { WorkLog } from "./work-log";
 import { StageSelect } from "./stage-select";
 
 export const metadata: Metadata = { title: "Repair order" };
@@ -16,8 +17,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const { desk, today, shop } = await shopContext();
   const order = await getOrder((await params).id);
   if (!order) notFound();
-  const [staff, work, stock] = await Promise.all([desk ? listStaff() : [], getWork(order.id), desk ? listParts() : []]);
+  const [staff, work, stock, log] = await Promise.all([desk ? listStaff() : [], getWork(order.id), listStock(), getWorkLog(order.id)]);
   const parts = stock.filter((p) => p.onHand > 0).map((p) => ({ value: p.id, label: `${p.name}${p.sku ? ` (${p.sku})` : ""}, ${p.onHand} on hand` }));
+  const pendingJobs = work.jobs.filter((j) => j.approval === "pending" && !j.invoiceId).map((j) => ({ id: j.id, title: j.title }));
   const { customer, vehicle } = order;
   const canMove = desk || ["approved", "in_progress", "parts", "ready"].includes(order.stage);
   const choices: Stage[] = desk ? (Object.keys(stageName) as Stage[]) : ["in_progress", "parts", "ready"];
@@ -59,6 +61,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-6">
           <Jobs parts={parts} orderId={order.id} jobs={work.jobs} rules={shop} desk={desk} closed={order.stage === "closed"} link={work.link} invoiceCount={work.invoices.length} />
+          <WorkLog orderId={order.id} entries={log} stock={stock} jobs={pendingJobs} desk={desk} closed={order.stage === "closed"} />
           <Panel title="Customer concern">
             <p className="px-4 py-3">{order.concern}</p>
           </Panel>

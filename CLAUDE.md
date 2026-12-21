@@ -70,6 +70,12 @@ Appointments, inventory, dashboard and reports, settings.
 ### Phase 6: Launch readiness, polish and extras
 Password reset and a profile page (name, password); server password minimum 8; parts added to a job from stock (copies cost and price, takes the units off the shelf); populated reports checked on a production build. Not done, by design: SMTP and email confirmation (needs provider credentials), the Vercel deploy (needs the owner's go-ahead and secrets), customer texts or email and a technician time clock (no provider or spec yet).
 
+### Phase 7: Floor tools, live updates, guidance
+Live updates (Supabase Realtime, `Live` in the app layout; call `realtime.setAuth` before `subscribe`, or filters fail as anon); suggestions on fields (`src/lib/suggest.ts`, `combo.tsx`); first-visit tours (`tours.tsx`, `memberships.tours_seen`); intake wizard (customer, then car and problem, `intake()`); inline line price edits (`update_line`); staff logins without email (owner sets name and temporary password; sign in with the staff ID; forced change on `/profile`); per-technician front-desk tag (`memberships.desk_access`, effective role service_writer; owner-only things stay owner-only); Today panels per person (`memberships.prefs`); technician work log with parts from stock (`work_log`, `log_part` takes units off the shelf, the desk bills or waives them).
+- The service role key is `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`, used only by `src/lib/supabase/admin.ts` (server-only) to create staff logins.
+- If `supabase db push` cannot reach the database, apply a migration through the Management API (`scripts/sb.mjs`) and record it in `supabase_migrations.schema_migrations`.
+- Port 3100 on this machine belongs to another project; use 3200 for production-build checks.
+
 ## Defaults (change any of these)
 
 - Technicians see their jobs, vehicles and work to be done, but no cost, prices or reports.

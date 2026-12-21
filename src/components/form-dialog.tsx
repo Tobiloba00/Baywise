@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
+import { Combo } from "./combo";
 
 export type FieldSpec = {
   name: string;
@@ -11,6 +12,23 @@ export type FieldSpec = {
   placeholder?: string;
   value?: string;
   optional?: boolean;
+  /** Offer these while typing (free text still allowed). */
+  suggest?: string[];
+  /** Offer a list chosen by what was typed in another field, for example models for the make. */
+  suggestBy?: { field: string; lists: (typed: string) => string[] };
+  /** A long list of { value, label }: type to find one and pick it. */
+  pick?: boolean;
+  /** Quick phrases under a text area; tapping one adds it. */
+  chips?: string[];
+  transform?: "upper" | "phone";
+};
+
+/** US phone numbers as (555) 123-4567 while typing. */
+export const formatPhone = (raw: string) => {
+  const d = raw.replace(/\D/g, "").replace(/^1(?=\d{10})/, "").slice(0, 10);
+  if (d.length < 4) return d;
+  if (d.length < 7) return `(${d.slice(0, 3)}) ${d.slice(3)}`;
+  return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
 };
 
 /**
@@ -29,6 +47,8 @@ export function FormDialog({ trigger, title, submit = "Save", fields, onSave, ac
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  const [typed, setTyped] = useState<Record<string, string>>({});
+  const [added, setAdded] = useState<Record<string, string>>({});
 
   const [saving, startSaving] = useTransition();
   const router = useRouter();
@@ -45,12 +65,13 @@ export function FormDialog({ trigger, title, submit = "Save", fields, onSave, ac
       <dialog
         ref={ref}
         aria-labelledby={titleId}
-        onClose={() => setMessage(null)}
+        onClose={() => { setMessage(null); setTyped({}); setAdded({}); }}
         className="m-auto max-h-[90dvh] w-[min(30rem,calc(100vw-2rem))] rounded-[20px] bg-surface p-0 text-left text-ink shadow-float backdrop:bg-black/30"
       >
         <form
           // Fresh values after a save.
           key={fields.map((f) => f.value).join("|")}
+          onChange={(e) => { const el = e.target as unknown as HTMLInputElement; if (el.name && el.type !== "tel") setTyped((v) => ({ ...v, [el.name]: el.value })); }}
           onSubmit={(event) => {
             event.preventDefault();
             const form = event.currentTarget;
@@ -82,23 +103,44 @@ export function FormDialog({ trigger, title, submit = "Save", fields, onSave, ac
         >
           <h2 id={titleId} className="px-6 pt-6 pb-2 font-display text-2xl font-bold tracking-tight">{title}</h2>
           <div className="space-y-4 px-6 py-4">
-            {fields.map((f) => (
-              <label key={f.name} className="block">
-                <span className="mb-1 block text-sm font-medium">
-                  {f.label}
-                  {f.optional && <span className="font-normal text-muted"> (optional)</span>}
-                </span>
-                {f.options ? (
-                  <select name={f.name} defaultValue={f.value} className="input">
-                    {f.options.map((o) => (typeof o === "string" ? <option key={o}>{o}</option> : <option key={o.value} value={o.value}>{o.label}</option>))}
-                  </select>
-                ) : f.type === "textarea" ? (
-                  <textarea name={f.name} rows={3} defaultValue={f.value} placeholder={f.placeholder} required={!f.optional} className="input py-2" />
-                ) : (
-                  <input name={f.name} type={f.type ?? "text"} defaultValue={f.value} placeholder={f.placeholder} required={!f.optional} className="input" />
-                )}
-              </label>
-            ))}
+            {fields.map((f) => {
+              const choices = f.options?.map((o) => (typeof o === "string" ? { value: o, label: o } : o));
+              const dynamic = f.suggestBy ? f.suggestBy.lists(typed[f.suggestBy.field] ?? fields.find((x) => x.name === f.suggestBy!.field)?.value ?? "") : f.suggest;
+              return (
+                <div key={f.name}>
+                  <label className="block">
+                    <span className="mb-1 block text-sm font-medium">
+                      {f.label}
+                      {f.optional && <span className="font-normal text-muted"> (optional)</span>}
+                    </span>
+                    {f.options && f.pick ? (
+                      <Combo name={f.name} options={choices!} defaultValue={f.value} strict required={!f.optional} placeholder="Start typing a name or plate" onText={(v) => setTyped((s) => ({ ...s, [f.name]: v }))} />
+                    ) : f.options ? (
+                      <select name={f.name} defaultValue={f.value} className="input">
+                        {f.options.map((o) => (typeof o === "string" ? <option key={o}>{o}</option> : <option key={o.value} value={o.value}>{o.label}</option>))}
+                      </select>
+                    ) : dynamic ? (
+                      <Combo key={f.suggestBy ? "by" : "plain"} name={f.name} options={dynamic} defaultValue={f.value} required={!f.optional} placeholder={f.placeholder} transform={f.transform === "upper" ? "upper" : undefined} onText={(v) => setTyped((s) => ({ ...s, [f.name]: v }))} />
+                    ) : f.type === "textarea" ? (
+                      <textarea name={f.name} rows={3} value={added[f.name] ?? f.value ?? ""} onChange={(e) => setAdded((s) => ({ ...s, [f.name]: e.target.value }))} placeholder={f.placeholder} required={!f.optional} className="input py-2" />
+                    ) : f.transform === "phone" ? (
+                      <input name={f.name} type="tel" inputMode="tel" autoComplete="tel" value={typed[f.name] ?? f.value ?? ""} onChange={(e) => setTyped((s) => ({ ...s, [f.name]: formatPhone(e.target.value) }))} placeholder="(555) 123-4567" required={!f.optional} className="input" />
+                    ) : (
+                      <input name={f.name} type={f.type ?? "text"} defaultValue={f.value} placeholder={f.placeholder} required={!f.optional} className="input" style={f.transform === "upper" ? { textTransform: "uppercase" } : undefined} />
+                    )}
+                  </label>
+                  {f.chips && f.type === "textarea" && (
+                    <p className="mt-2 flex flex-wrap gap-1.5" aria-label="Quick picks">
+                      {f.chips.filter((c) => !(added[f.name] ?? "").includes(c)).slice(0, 6).map((c) => (
+                        <button key={c} type="button" className="rounded-full border border-line-strong px-3 py-1 text-xs font-medium hover:bg-sunken" onClick={() => setAdded((s) => ({ ...s, [f.name]: s[f.name] ? `${s[f.name].replace(/[.\s]+$/, "")}. ${c}` : c }))}>
+                          {c}
+                        </button>
+                      ))}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
             {message && (
               <p role="status" className={`rounded-lg px-3 py-2 text-sm ${message.error ? "bg-bad-soft text-bad" : "bg-sunken text-ink-2"}`}>
                 {message.text}

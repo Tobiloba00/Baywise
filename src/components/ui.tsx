@@ -36,10 +36,10 @@ export function PageHeader({ title, meta, back, children }: {
             {back.label}
           </Link>
         )}
-        <h1 className="text-[3rem] leading-[0.92] lg:text-[4.25rem]">{title}</h1>
+        <h1 data-tour="page-title" className="text-[3rem] leading-[0.92] lg:text-[4.25rem]">{title}</h1>
         {meta && <div className="mt-3 text-base text-muted">{meta}</div>}
       </div>
-      {children && <div className="flex flex-wrap gap-2">{children}</div>}
+      {children && <div data-tour="page-actions" className="flex flex-wrap gap-2">{children}</div>}
     </header>
   );
 }

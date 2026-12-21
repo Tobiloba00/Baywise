@@ -5,7 +5,7 @@ import { Field } from "@/components/ui";
 import { useSubmit } from "@/components/use-submit";
 import { roleName } from "@/lib/data";
 import type { Role, Shop } from "@/lib/types";
-import { changeRole, inviteStaff, removeStaff, revokeInvite, updateShop, type Result } from "./actions";
+import { changeRole, createStaff, inviteStaff, removeStaff, resetStaffPassword, revokeInvite, setDeskAccess, updateShop, type Result } from "./actions";
 
 const zones = [["America/New_York", "Eastern"], ["America/Chicago", "Central"], ["America/Denver", "Mountain"], ["America/Phoenix", "Arizona"], ["America/Los_Angeles", "Pacific"], ["America/Anchorage", "Alaska"], ["Pacific/Honolulu", "Hawaii"]];
 const roleOptions = Object.entries(roleName).map(([value, label]) => <option key={value} value={value}>{label}</option>);
@@ -44,7 +44,25 @@ export function ShopForm({ shop }: { shop: Shop }) {
   );
 }
 
-export function StaffRow({ userId, name, email, role, isMe }: { userId: string; name: string; email: string; role: Role; isMe: boolean }) {
+/** Shown once, right after a login is made or reset. The password is not stored anywhere the owner can read it again. */
+function Credentials({ login, password, intro }: { login: string; password: string; intro: string }) {
+  const [copied, setCopied] = useState(false);
+  const text = `Baywise sign in\nStaff ID: ${login}\nTemporary password: ${password}`;
+  return (
+    <div role="status" className="mt-3 rounded-md border border-line-strong bg-surface p-3 text-sm">
+      <p className="mb-2 font-medium">{intro}</p>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+        <dt className="text-muted">Staff ID</dt><dd className="font-mono break-all">{login}</dd>
+        <dt className="text-muted">Temporary password</dt><dd className="font-mono">{password}</dd>
+      </dl>
+      <button type="button" className="btn btn-secondary mt-3" onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}>{copied ? "Copied" : "Copy both"}</button>
+    </div>
+  );
+}
+
+export function StaffRow({ userId, name, email, role, isMe, login, deskAccess }: { userId: string; name: string; email: string; role: Role; isMe: boolean; login: string | null; deskAccess: boolean }) {
+  const [deskState, onDesk, savingDesk] = useSubmit<Result>(setDeskAccess, {});
+  const [resetState, onReset, resetting] = useSubmit<Result>(resetStaffPassword, {});
   const [roleState, onRole, savingRole] = useSubmit<Result>(changeRole, {});
   const [removeState, onRemove, removing] = useSubmit<Result>(removeStaff, {});
   const [confirming, setConfirming] = useState(false);
@@ -72,9 +90,46 @@ export function StaffRow({ userId, name, email, role, isMe }: { userId: string; 
           ))}
         </div>
       </div>
+      {role === "technician" && (
+        <form onSubmit={onDesk} className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+          <input type="hidden" name="userId" value={userId} />
+          <label className="inline-flex min-h-11 items-center gap-2">
+            <input type="checkbox" name="deskAccess" defaultChecked={deskAccess} className="size-5 accent-ink" />
+            Also gets front desk tools (prices, parts, invoices)
+          </label>
+          <button type="submit" disabled={savingDesk} className="btn btn-secondary">Save</button>
+        </form>
+      )}
+      {login && (
+        <form onSubmit={onReset} className="mt-1 flex flex-wrap items-center gap-3 text-sm">
+          <input type="hidden" name="userId" value={userId} />
+          <span className="text-muted">Staff ID <span className="font-mono text-ink">{login}</span></span>
+          <button type="submit" disabled={resetting} className="btn btn-quiet">Reset password</button>
+        </form>
+      )}
+      {resetState.password && <Credentials login={resetState.login!} password={resetState.password} intro="New temporary password. They must choose their own at next sign in." />}
+      <Notice state={deskState} />
       <Notice state={roleState} />
       <Notice state={removeState} />
     </li>
+  );
+}
+
+export function StaffLoginForm() {
+  const [state, onSubmit, pending] = useSubmit<Result>(createStaff, {});
+  return (
+    <div className="border-t border-line bg-sunken p-4">
+      <p className="mb-3 text-sm font-medium">Or give someone a login now, with no email needed</p>
+      <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_11rem_1fr_auto] lg:items-end">
+        <Field label="Name"><input className="input" name="name" autoComplete="off" required /></Field>
+        <Field label="Login name" hint="Optional"><input className="input" name="username" autoComplete="off" autoCapitalize="none" /></Field>
+        <Field label="Role"><select className="input" name="role" defaultValue="technician">{roleOptions}</select></Field>
+        <Field label="Temporary password" hint="Leave blank to make one"><input className="input" name="password" autoComplete="off" /></Field>
+        <button type="submit" disabled={pending} className="btn btn-primary">{pending ? "Creating" : "Create login"}</button>
+      </form>
+      <div className="mt-2"><Notice state={state} /></div>
+      {state.password && <Credentials login={state.login!} password={state.password} intro="Give them these. They choose their own password the first time they sign in. This is shown only now." />}
+    </div>
   );
 }
 

@@ -254,3 +254,38 @@ export async function getReport(from: string, to: string): Promise<Report> {
   const r = data as any;
   return { ...r, invoices: r.invoices.map((i: any) => ({ number: i.number, kind: i.kind, customer: i.customer, sent: wallClock(i.sent_at, shop.timezone).slice(0, 10), total: i.total, paid: i.paid })) };
 }
+
+export type LogRow = {
+  id: string; kind: "note" | "part"; body: string; partName: string | null; qty: number | null; author: string; at: string;
+  billed?: "billed" | "waived" | "open"; priceCents?: number | null;
+};
+
+/** What was done on an order. The desk also sees whether each part has been billed; technicians never see money. */
+export async function getWorkLog(orderId: string): Promise<LogRow[]> {
+  const { supabase, shop, role } = await requireMember();
+  if (!isId(orderId)) return [];
+  if (role === "technician") {
+    const { data, error } = await supabase.rpc("my_work_log", { target_order: orderId });
+    if (error) throw failed();
+    return (data as any[]).map((r) => ({ id: r.id, kind: r.kind, body: r.body, partName: r.part_name, qty: r.qty, author: r.author_name, at: wallClock(r.created_at, shop.timezone) }));
+  }
+  const { data, error } = await supabase
+    .from("work_log")
+    .select("id, kind, body, part_name, qty, author_name, created_at, billed_at, billed_line_id, unit_price_cents")
+    .eq("order_id", orderId)
+    .order("created_at");
+  if (error) throw failed();
+  return data.map((r: any) => ({
+    id: r.id, kind: r.kind, body: r.body, partName: r.part_name, qty: r.qty, author: r.author_name, at: wallClock(r.created_at, shop.timezone),
+    billed: r.kind === "part" ? (r.billed_line_id ? "billed" : r.billed_at ? "waived" : "open") : undefined,
+    priceCents: r.unit_price_cents,
+  }));
+}
+
+/** The shelves as a technician may see them: names and counts, no prices. */
+export async function listStock() {
+  const { supabase } = await requireMember();
+  const { data, error } = await supabase.rpc("stock_list");
+  if (error) throw failed();
+  return (data as any[]).map((p) => ({ id: p.id as string, name: p.name as string, sku: p.sku as string, onHand: p.on_hand as number }));
+}

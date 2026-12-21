@@ -395,6 +395,72 @@ add("A cannot put a part on B's job", "ownerA", "select public.add_part_line(':j
 add("a technician cannot add a part line", "techA", "select public.add_part_line(':jobStock', ':partA', 100)", { error: "Only an owner or service writer" });
 add("failed lines leave stock alone", "admin", "select 1 from public.parts where id = ':partA' and on_hand = 2 and shop_id = ':A'", { rows: 1 });
 
+// Phase 7: front desk access, work log, draft line edits, intake, preferences.
+add("a plain technician cannot toggle front desk access", "techA", `update public.memberships set desk_access = true where user_id = '${users.techA}'`, { rows: 0 });
+add("a writer cannot toggle it either", "writer", `update public.memberships set desk_access = true where user_id = '${users.techA}'`, { rows: 0 });
+add("B cannot toggle it for A's technician", "ownerB", `update public.memberships set desk_access = true where user_id = '${users.techA}'`, { rows: 0 });
+add("the owner gives the technician front desk access", "ownerA", `update public.memberships set desk_access = true where user_id = '${users.techA}'`, { rows: 1 });
+add("who can then book an appointment", "techA", "select public.book_appointment(':carA', 'Tires', '2030-01-03 09:00', 60, null)", { rows: 1 });
+add("and see every order", "techA", "select 1 where (select count(*) from public.repair_orders) >= 1", { rows: 1 });
+add("but still cannot read the owner report", "techA", `select public.shop_report(${today} - 30, ${today} + 1)`, { error: "Only an owner" });
+add("the owner takes it away again", "ownerA", `update public.memberships set desk_access = false where user_id = '${users.techA}'`, { rows: 1 });
+add("and the technician is a plain technician again", "techA", "select public.book_appointment(':carA', 'Tires', '2030-01-03 09:00', 60, null)", { error: "Only an owner or service writer" });
+add("the owner assigns the order to the technician", "ownerA", `select public.update_order(':orderA', '${users.techA}', null, ${later}, 'x', '', '')`, { rows: 1 });
+add("the technician sees stock without prices", "techA", "select id, name, sku, location, on_hand from public.stock_list()", { rows: 1 });
+add("stock lists stay inside the shop", "ownerB", "select 1 from public.stock_list() where id = ':partA'", { rows: 0 });
+add("the technician logs a note", "techA", "select public.log_note(':orderA', 'Replaced the left front tire')", { rows: 1 });
+add("and a part from stock", "techA", "select public.log_part(':orderA', ':partA', 1)", { rows: 1, save: "logPart" });
+add("stock dropped", "admin", "select 1 from public.parts where id = ':partA' and on_hand = 1", { rows: 1 });
+add("more than the shelf holds is refused", "techA", "select public.log_part(':orderA', ':partA', 5)", { error: "Only 1" });
+add("a blank note is refused", "techA", "select public.log_note(':orderA', '  ')", { error: "Write what you did" });
+add("the technician reads the log, without money", "techA", "select id, kind, body, part_name, qty from public.my_work_log(':orderA')", { rows: 2 });
+add("the technician cannot read the table", "techA", "select id from public.work_log", { rows: 0 });
+add("B cannot log on A's order", "ownerB", "select public.log_note(':orderA', 'x')", { error: "not found" });
+add("A cannot log on B's order", "ownerA", "select public.log_note(':orderB', 'x')", { error: "not found" });
+add("B cannot read A's log", "ownerB", "select 1 from public.my_work_log(':orderA')", { error: "not found" });
+add("A cannot take B's part", "ownerA", "select public.log_part(':orderA', ':partB', 1)", { error: "not found" });
+add("the desk sees the log with cost", "ownerA", "select 1 from public.work_log where kind = 'part' and unit_cost_cents = 400", { rows: 1 });
+add("the technician cannot bill", "techA", "select public.bill_log_part(':logPart', ':jobStock')", { error: "Only an owner or service writer" });
+add("B cannot bill A's part", "ownerB", "select public.bill_log_part(':logPart', ':jobCee')", { error: "not found" });
+add("the desk bills it onto a job", "ownerA", "select public.bill_log_part(':logPart', ':jobStock')", { rows: 1 });
+add("a part is billed only once", "ownerA", "select public.bill_log_part(':logPart', ':jobStock')", { error: "already handled" });
+add("the billed line copied the cost", "admin", "select 1 from public.line_items where job_id = ':jobStock' and unit_cost_cents = 400 and unit_price_cents = 900 and qty_hundredths = 100 and shop_id = ':A' having count(*) >= 2", { rows: 1 });
+add("a draft line can be edited", "ownerA", "select public.update_line((select id from public.line_items where job_id = ':jobStock' order by position limit 1), 'Edited', 200, 100, 500)", { rows: 1 });
+add("the edit is stored", "admin", "select 1 from public.line_items where job_id = ':jobStock' and description = 'Edited' and qty_hundredths = 200 and unit_price_cents = 500", { rows: 1 });
+add("A cannot edit B's line", "ownerA", "select public.update_line((select id from public.line_items where shop_id = ':B' limit 1), 'x', 100, 0, 0)", { error: "not found" });
+add("a technician cannot edit a line", "techA", "select public.update_line((select id from public.line_items where job_id = ':jobStock' limit 1), 'x', 100, 0, 0)", { error: "Only an owner or service writer" });
+add("intake makes a customer, car and order at once", "ownerA", `select public.intake('Ina Intake', '555-0101', '', 'Text', 2018, 'Toyota', 'Camry', '', '', 'INA123', 42000, 'Brakes grind', ${later})`, { rows: 1 });
+add("all three exist", "admin", "select 1 from public.customers c join public.vehicle_ownership o on o.customer_id = c.id and o.ended_on is null join public.vehicles v on v.id = o.vehicle_id join public.repair_orders r on r.vehicle_id = v.id where c.name = 'Ina Intake' and v.plate = 'INA123' and r.concern = 'Brakes grind' and c.shop_id = ':A'", { rows: 1 });
+add("a customer alone is allowed", "ownerA", `select public.intake('Sole Customer', '', '', 'Call', null, '', '', '', '', '', 0, '', ${later})`, { rows: 1 });
+add("and has no car or order", "admin", "select 1 from public.customers c where c.name = 'Sole Customer' and not exists (select 1 from public.vehicle_ownership o where o.customer_id = c.id)", { rows: 1 });
+add("a bad car rolls the customer back", "ownerA", `select public.intake('Rolled Back', '', '', 'Call', 1800, 'Ford', 'F-150', '', '', '', 0, '', ${later})`, { error: "violates check" });
+add("a technician cannot use intake", "techA", `select public.intake('Nope', '', '', 'Call', null, '', '', '', '', '', 0, '', ${later})`, { error: "Only an owner or service writer" });
+add("a signed-out visitor cannot use intake", "anon", `select public.intake('Nope', '', '', 'Call', null, '', '', '', '', '', 0, '', ${later})`, { error: denied });
+add("a person saves their screen layout", "writer", "select public.save_prefs('{\"today\": {\"hidden\": [\"bays\"]}}')", { rows: 1 });
+add("it lands on their own membership only", "admin", `select 1 from public.memberships where prefs ? 'today' and user_id = '${users.writer}'`, { rows: 1 });
+add("nobody else's layout changed", "admin", "select 1 from public.memberships where prefs ? 'today'", { rows: 1 });
+add("a layout must be an object", "writer", "select public.save_prefs('[1,2]')", { error: "could not be saved" });
+add("a tour is marked once", "writer", "select public.mark_tour('board')", { rows: 1 });
+add("marking it again changes nothing", "writer", "select public.mark_tour('board')", { rows: 1 });
+add("it is recorded once", "admin", `select 1 from public.memberships where tours_seen = array['board'] and user_id = '${users.writer}'`, { rows: 1 });
+add("tours can be replayed", "writer", "select public.reset_tours()", { rows: 1 });
+add("a signed-out visitor cannot save a layout", "anon", "select public.save_prefs('{}')", { error: denied });
+add("a signed-in person cannot attach staff", "ownerA", "select public.attach_staff(gen_random_uuid(), ':A', 'x', 'technician', 'x', 'x')", { error: denied });
+add("a password change clears the flag", "writer", "select public.password_changed()", { rows: 1 });
+for (const table of ["work_log"]) {
+  add(`A sees its own ${table}`, "ownerA", `select 1 where exists (select 1 from public.${table})`, { rows: 1 });
+  add(`A cannot read B's ${table}`, "ownerA", `select id from public.${table} where shop_id = ':B'`, { rows: 0 });
+  add(`B cannot read A's ${table}`, "ownerB", `select id from public.${table} where shop_id = ':A'`, { rows: 0 });
+  add(`a stranger sees no ${table}`, "outsider", `select id from public.${table}`, { rows: 0 });
+  add(`a signed-out visitor cannot read ${table}`, "anon", `select id from public.${table}`, { error: denied });
+  add(`A cannot insert into B's ${table}`, "ownerA", `insert into public.${table} (shop_id) values (':B')`, { error: denied });
+  add(`A cannot insert into its own ${table} directly`, "ownerA", `insert into public.${table} (shop_id) values (':A')`, { error: denied });
+  add(`A cannot update B's ${table}`, "ownerA", `update public.${table} set shop_id = ':A' where shop_id = ':B'`, { error: denied });
+  add(`A cannot delete B's ${table}`, "ownerA", `delete from public.${table} where shop_id = ':B'`, { error: denied });
+  add(`A cannot delete its own ${table}`, "ownerA", `delete from public.${table} where shop_id = ':A'`, { error: denied });
+}
+add("a log entry cannot point at another shop's order", "admin", "insert into public.work_log (shop_id, order_id, author_name, kind, body) values (':A', ':orderB', 'x', 'note', 'x')", { error: "foreign key" });
+
 add("an owner removes the technician", "ownerA", `delete from public.memberships where user_id = '${users.techA}'`, { rows: 1 });
 add("their orders become unassigned", "admin", "select 1 from public.repair_orders where id = ':orderA' and tech_id is null and shop_id = ':A'", { rows: 1 });
 
@@ -471,7 +537,7 @@ test("every public table has shop_id and row level security", async () => {
     from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind = 'r' order by 1`);
   // A new table must be added to the cases above before this list may change.
-  assert.deepEqual(tables, ["appointments", "approval_links", "customers", "invites", "invoice_lines", "invoices", "jobs", "line_items", "memberships", "parts", "payments", "repair_orders", "shops", "vehicle_ownership", "vehicles"].map((name) => ({ name, rls: true, shop_id: true })));
+  assert.deepEqual(tables, ["appointments", "approval_links", "customers", "invites", "invoice_lines", "invoices", "jobs", "line_items", "memberships", "parts", "payments", "repair_orders", "shops", "vehicle_ownership", "vehicles", "work_log"].map((name) => ({ name, rls: true, shop_id: true })));
 });
 
 cases.forEach((c, i) => {

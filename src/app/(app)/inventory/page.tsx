@@ -5,6 +5,7 @@ import { SearchList } from "@/components/search-list";
 import { Badge, EmptyState, PageHeader, Skeleton } from "@/components/ui";
 import { listParts, shopContext } from "@/lib/records";
 import { money } from "@/lib/money";
+import { partLocations, partNames } from "@/lib/suggest";
 import { addPart } from "../actions";
 import { StockControls } from "./stock";
 
@@ -41,9 +42,9 @@ async function Parts() {
           variant="primary"
           action={addPart}
           fields={[
-            { name: "name", label: "Name" },
+            { name: "name", label: "Name", suggest: partNames },
             { name: "sku", label: "Part number", optional: true },
-            { name: "location", label: "Location", optional: true },
+            { name: "location", label: "Location", optional: true, suggest: partLocations },
             { name: "qty", label: "On hand", type: "number", value: "0" },
             { name: "reorder", label: "Reorder at", type: "number", value: "0" },
             { name: "cost", label: "Cost", placeholder: "0.00" },

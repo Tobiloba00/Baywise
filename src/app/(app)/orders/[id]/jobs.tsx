@@ -5,15 +5,17 @@ import { useRef, useState, useTransition } from "react";
 import { Act } from "@/components/act";
 import { FormDialog, type FieldSpec } from "@/components/form-dialog";
 import { ApprovalBadge, EmptyState, Panel } from "@/components/ui";
-import { hours, longDate } from "@/lib/format";
-import { lineCost, lineTotal, money, totals } from "@/lib/money";
+import { longDate } from "@/lib/format";
+import { money, totals } from "@/lib/money";
 import type { WorkJob } from "@/lib/records";
 import type { Shop } from "@/lib/types";
-import { addJob, addLine, addPartLine, decideJob, makeLink, removeLine, revokeLink, sendInvoice } from "../../actions";
+import { feeLines, jobTitles, laborLines, partLines } from "@/lib/suggest";
+import { LineCard, LineRow } from "./line-edit";
+import { addJob, addLine, addPartLine, decideJob, makeLink, revokeLink, sendInvoice } from "../../actions";
 
 const lineFields: FieldSpec[] = [
   { name: "kind", label: "Type", options: ["Labor", "Part", "Fee"] },
-  { name: "description", label: "Description" },
+  { name: "description", label: "Description", suggestBy: { field: "kind", lists: (kind) => (kind === "Part" ? partLines : kind === "Fee" ? feeLines : laborLines) } },
   { name: "qty", label: "Hours or quantity", value: "1" },
   { name: "cost", label: "Cost each", placeholder: "0.00" },
   { name: "price", label: "Price each", placeholder: "0.00" },
@@ -82,7 +84,7 @@ export function Jobs({ orderId, jobs, rules, desk, closed, link, invoiceCount, p
       trigger={invoiceCount ? "Add supplement job" : "Add job"}
       title={invoiceCount ? "Add a job found later" : "Add job"}
       action={addJob.bind(null, orderId)}
-      fields={[{ name: "title", label: "Job" }, { name: "note", label: "Explanation for the customer", type: "textarea", optional: true }]}
+      fields={[{ name: "title", label: "Job", suggest: jobTitles }, { name: "note", label: "Explanation for the customer", type: "textarea", optional: true }]}
       variant={jobs.length ? "secondary" : "primary"}
     />
   );
@@ -107,7 +109,7 @@ export function Jobs({ orderId, jobs, rules, desk, closed, link, invoiceCount, p
   }
 
   return (
-    <div className="space-y-4">
+    <div data-tour="jobs" className="space-y-4">
       {jobs.length === 0 && (
         <div className="panel">
           <EmptyState title="No jobs yet" action={closed ? undefined : newJob}>Add the first job to start the estimate. Each job is approved on its own.</EmptyState>
@@ -135,32 +137,14 @@ export function Jobs({ orderId, jobs, rules, desk, closed, link, invoiceCount, p
               <>
                 <table className="data-table hidden sm:table">
                   <thead>
-                    <tr><th>Line</th><th className="num">Qty</th><th className="num">Cost</th><th className="num">Price</th><th className="num">Amount</th>{editable && <th className="w-0"><span className="sr-only">Remove</span></th>}</tr>
+                    <tr><th>Line</th><th className="num">Qty</th><th className="num">Cost</th><th className="num">Price</th><th className="num">Amount</th>{editable && <th className="w-0"><span className="sr-only">Edit or remove</span></th>}</tr>
                   </thead>
                   <tbody>
-                    {job.lines.map((l) => (
-                      <tr key={l.id}>
-                        <td>{l.description}<span className="ml-2 text-xs text-muted capitalize">{l.kind}</span></td>
-                        <td className="num">{hours(l.qtyHundredths)}{l.kind === "labor" ? " h" : ""}</td>
-                        <td className="num text-muted">{money(lineCost(l))}</td>
-                        <td className="num">{money(l.unitPriceCents)}</td>
-                        <td className="num font-medium">{money(lineTotal(l))}</td>
-                        {editable && <td><Act run={() => removeLine(l.id)}>Remove</Act></td>}
-                      </tr>
-                    ))}
+                    {job.lines.map((l) => <LineRow key={l.id} line={l} editable={editable} />)}
                   </tbody>
                 </table>
                 <ul className="divide-y divide-line border-t border-line sm:hidden">
-                  {job.lines.map((l) => (
-                    <li key={l.id} className="flex justify-between gap-3 px-4 py-2.5 text-sm">
-                      <span>
-                        {l.description}
-                        <span className="block text-xs text-muted">{hours(l.qtyHundredths)}{l.kind === "labor" ? " h" : ""} × {money(l.unitPriceCents)} · cost {money(lineCost(l))}</span>
-                        {editable && <span className="mt-1 flex"><Act run={() => removeLine(l.id)}>Remove</Act></span>}
-                      </span>
-                      <span className="font-medium tabular-nums">{money(lineTotal(l))}</span>
-                    </li>
-                  ))}
+                  {job.lines.map((l) => <LineCard key={l.id} line={l} editable={editable} />)}
                 </ul>
               </>
             )}

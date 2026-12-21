@@ -1,12 +1,16 @@
 import { Suspense } from "react";
+import { Live } from "@/components/live";
 import { Shell } from "@/components/shell";
 import { Skeleton } from "@/components/ui";
+import { Tours } from "@/components/tours";
 import { requireMember } from "@/lib/session";
 
 async function Member({ children }: { children: React.ReactNode }) {
-  const me = await requireMember();
+  const me = await requireMember(undefined, { allowTemporaryPassword: true });
   return (
-    <Shell shopName={me.shop.name} user={me.name} role={me.role}>
+    <Shell shopName={me.shop.name} user={me.name} role={me.role} baseRole={me.baseRole}>
+      <Live shopId={me.shop.id} />
+      {!me.mustChange && <Tours role={me.role} seen={me.toursSeen} />}
       {children}
     </Shell>
   );

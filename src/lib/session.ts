@@ -14,7 +14,7 @@ export const getSession = cache(async () => {
 
   const { data, error } = await supabase
     .from("memberships")
-    .select("role, name, shops (id, name, address, city, phone, timezone, tax_rate_bps, tax_parts, tax_labor, labor_rate_cents)")
+    .select("role, name, desk_access, must_change_password, prefs, tours_seen, shops (id, name, address, city, phone, timezone, tax_rate_bps, tax_parts, tax_labor, labor_rate_cents)")
     .eq("user_id", user.id)
     .maybeSingle();
   if (error) throw new Error("Could not load your shop.");
@@ -33,14 +33,31 @@ export const getSession = cache(async () => {
     taxLabor: row.tax_labor,
     laborRateCents: row.labor_rate_cents,
   };
-  return { supabase, user, member: { role: data.role as Role, name: data.name as string, shop } };
+  const base = data.role as Role;
+  // A technician the owner trusts with the front desk works as a service writer everywhere.
+  const role: Role = base === "technician" && data.desk_access ? "service_writer" : base;
+  return {
+    supabase,
+    user,
+    member: {
+      role,
+      baseRole: base,
+      deskAccess: Boolean(data.desk_access),
+      mustChange: Boolean(data.must_change_password),
+      prefs: (data.prefs ?? {}) as Record<string, unknown>,
+      toursSeen: (data.tours_seen ?? []) as string[],
+      name: data.name as string,
+      shop,
+    },
+  };
 });
 
 /** Redirects unless the visitor belongs to a shop and, if given, has one of the roles. */
-export async function requireMember(roles?: Role[]) {
+export async function requireMember(roles?: Role[], options: { allowTemporaryPassword?: boolean } = {}) {
   const { supabase, user, member } = await getSession();
   if (!user) redirect("/sign-in");
   if (!member) redirect("/onboarding");
+  if (member.mustChange && !options.allowTemporaryPassword) redirect("/profile");
   if (roles && !roles.includes(member.role)) redirect("/dashboard");
   return { supabase, user, ...member };
 }

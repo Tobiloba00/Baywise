@@ -1,16 +1,15 @@
 import type { Metadata } from "next";
-import { FormDialog } from "@/components/form-dialog";
+import { redirect } from "next/navigation";
 import { SearchList } from "@/components/search-list";
 import { Badge, EmptyState, PageHeader, Plate } from "@/components/ui";
-import { carName, listCustomers, listOrders } from "@/lib/records";
-import { requireMember } from "@/lib/session";
-import { addCustomer } from "../actions";
-import { customerFields } from "./fields";
+import { carName, listCustomers, listOrders, shopContext } from "@/lib/records";
+import { IntakeDialog } from "./intake";
 
 export const metadata: Metadata = { title: "Customers" };
 
 export default async function CustomersPage() {
-  await requireMember(["owner", "service_writer"]);
+  const { desk, today } = await shopContext();
+  if (!desk) redirect("/dashboard");
   const [customers, open] = await Promise.all([listCustomers(), listOrders({ open: true })]);
 
   const rows = customers.map((c) => {
@@ -27,7 +26,7 @@ export default async function CustomersPage() {
   return (
     <>
       <PageHeader title="Customers">
-        <FormDialog trigger="New customer" title="New customer" variant="primary" action={addCustomer} fields={customerFields()} />
+        <IntakeDialog today={today} />
       </PageHeader>
       {rows.length === 0 ? (
         <div className="panel">

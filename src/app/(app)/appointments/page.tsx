@@ -5,6 +5,7 @@ import { Act } from "@/components/act";
 import { FormDialog } from "@/components/form-dialog";
 import { Badge, PageHeader, Plate, Skeleton } from "@/components/ui";
 import { clock, dayName, shortDate } from "@/lib/format";
+import { visitReasons } from "@/lib/suggest";
 import { carName, listCustomers, listStaff, listVisits, shopContext } from "@/lib/records";
 import { bookAppointment, cancelAppointment, confirmAppointment } from "../actions";
 
@@ -38,8 +39,8 @@ async function Week({ searchParams }: { searchParams: Promise<{ w?: string }> })
             variant="primary"
             action={bookAppointment}
             fields={[
-              { name: "vehicle", label: "Customer and vehicle", options: cars },
-              { name: "reason", label: "Reason" },
+              { name: "vehicle", label: "Customer and vehicle", options: cars, pick: true },
+              { name: "reason", label: "Reason", suggest: visitReasons },
               { name: "date", label: "Date", type: "date", value: today },
               { name: "time", label: "Time", type: "time", value: "09:00" },
               { name: "minutes", label: "Minutes", type: "number", value: "60" },

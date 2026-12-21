@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { BarChart3, ChevronsUpDown, CalendarDays, ClipboardList, Columns3, House, LogOut, Menu, Package, Settings, User, Users, X } from "lucide-react";
+import { BarChart3, ChevronsUpDown, Compass, CalendarDays, ClipboardList, Columns3, House, LogOut, Menu, Package, Settings, User, Users, X } from "lucide-react";
+import { replayTours } from "@/app/(app)/tour-actions";
 import { signOut } from "@/app/(auth)/actions";
 import type { Role } from "@/lib/types";
 import { Logo } from "./ui";
@@ -21,9 +22,10 @@ const items = [
 
 const roleName: Record<Role, string> = { owner: "Owner", service_writer: "Service writer", technician: "Technician" };
 
-export function Shell({ shopName, user, role, children }: { shopName: string; user: string; role: Role; children: React.ReactNode }) {
+export function Shell({ shopName, user, role, baseRole, children }: { shopName: string; user: string; role: Role; baseRole: Role; children: React.ReactNode }) {
   const nav = items.filter((item) => (!("ownerOnly" in item) || role === "owner") && (!("deskOnly" in item) || role !== "technician"));
   const path = usePathname();
+  const router = useRouter();
   const [more, setMore] = useState(false);
   const [menu, setMenu] = useState(false);
   const active = (href: string) => path === href || path.startsWith(`${href}/`) || (href === "/customers" && path.startsWith("/vehicles"));
@@ -46,6 +48,7 @@ export function Shell({ shopName, user, role, children }: { shopName: string; us
                   <li key={href}>
                     <Link
                       href={href}
+                      data-tour={`nav-${href.slice(1)}`}
                       aria-current={active(href) ? "page" : undefined}
                       className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-[0.9375rem] font-medium text-ink-2 transition-colors hover:bg-sunken aria-[current=page]:bg-chrome aria-[current=page]:text-surface"
                     >
@@ -62,7 +65,7 @@ export function Shell({ shopName, user, role, children }: { shopName: string; us
           {menu && <button type="button" aria-label="Close menu" tabIndex={-1} className="fixed inset-0 z-40 cursor-default" onClick={() => setMenu(false)} />}
           {menu && (
             <div role="menu" className="absolute inset-x-3 bottom-full z-50 mb-2 overflow-hidden rounded-xl border border-line-strong bg-surface p-1 shadow-float">
-              <p className="truncate px-3 py-2 text-xs text-muted">{user} &middot; {roleName[role]}</p>
+              <p className="truncate px-3 py-2 text-xs text-muted">{user} &middot; {roleName[baseRole]}</p>
               <Link role="menuitem" href="/profile" onClick={() => setMenu(false)} className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm font-medium hover:bg-sunken">
                 <User size={16} aria-hidden="true" />Your profile
               </Link>
@@ -71,16 +74,19 @@ export function Shell({ shopName, user, role, children }: { shopName: string; us
                   <Settings size={16} aria-hidden="true" />Shop and staff settings
                 </Link>
               )}
+              <button type="button" role="menuitem" onClick={() => { setMenu(false); void replayTours().then(() => router.refresh()); }} className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm font-medium hover:bg-sunken">
+                <Compass size={16} aria-hidden="true" />Take the tour again
+              </button>
               <button type="button" role="menuitem" onClick={() => signOut()} className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm font-medium hover:bg-sunken">
                 <LogOut size={16} aria-hidden="true" />Sign out
               </button>
             </div>
           )}
-          <button type="button" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} onKeyDown={(e) => e.key === "Escape" && setMenu(false)} className="relative z-50 flex w-full min-h-11 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-sunken aria-expanded:bg-sunken">
+          <button type="button" data-tour="account" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} onKeyDown={(e) => e.key === "Escape" && setMenu(false)} className="relative z-50 flex w-full min-h-11 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-sunken aria-expanded:bg-sunken">
             <span className="grid size-8 shrink-0 place-items-center rounded-full bg-chrome text-sm font-semibold text-surface">{user.trim().charAt(0).toUpperCase()}</span>
             <span className="min-w-0 flex-1 leading-tight">
               <span className="block truncate text-[0.8125rem] font-semibold">{user}</span>
-              <span className="block truncate text-xs text-muted">{roleName[role]}</span>
+              <span className="block truncate text-xs text-muted">{roleName[baseRole]}{role !== baseRole ? " + front desk" : ""}</span>
             </span>
             <ChevronsUpDown size={14} className="shrink-0 text-muted" aria-hidden="true" />
           </button>
@@ -114,6 +120,7 @@ export function Shell({ shopName, user, role, children }: { shopName: string; us
             <Link
               key={href}
               href={href}
+              data-tour={`nav-${href.slice(1)}`}
               onClick={() => setMore(false)}
               aria-current={active(href) ? "page" : undefined}
               className="relative flex min-h-16 flex-col items-center justify-center gap-1 text-[0.6875rem] font-medium text-muted aria-[current=page]:text-ink aria-[current=page]:before:absolute aria-[current=page]:before:inset-x-5 aria-[current=page]:before:top-0 aria-[current=page]:before:h-[3px] aria-[current=page]:before:rounded-b-sm aria-[current=page]:before:bg-chrome"

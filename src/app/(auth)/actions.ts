@@ -13,7 +13,10 @@ const friendly = (error: { code?: string; message: string }) => (error.code === 
 
 export async function signIn(_: AuthState, form: FormData): Promise<AuthState> {
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email: field(form, "email"), password: String(form.get("password")) });
+  // A staff ID such as tola@okafor-auto-3f9a has no dot after the @; it maps to the address the owner's setup created.
+  const typed = field(form, "email").toLowerCase();
+  const email = typed.includes("@") && !typed.split("@")[1].includes(".") ? `${typed}.invalid` : typed;
+  const { error } = await supabase.auth.signInWithPassword({ email, password: String(form.get("password")) });
   if (error) {
     return { error: error.code === "email_not_confirmed" ? "Confirm your email first. Check your inbox for the link." : "That email and password don't match." };
   }
