@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refresh } from "@/lib/fresh";
 import { parseCents } from "@/lib/money";
 import { requireMember } from "@/lib/session";
 import type { Stage } from "@/lib/types";
@@ -21,8 +21,8 @@ function friendly(error: { code?: string; message: string }): Saved {
   return { error: "Something went wrong. Please try again." };
 }
 
-function done(to?: string): Saved {
-  revalidatePath("/", "layout");
+async function done(to?: string): Promise<Saved> {
+  await refresh("/", "layout");
   return { to };
 }
 
@@ -182,7 +182,7 @@ export async function makeLink(orderId: string): Promise<Saved & { path?: string
   const { supabase } = await desk();
   const { data, error } = await supabase.rpc("create_approval_link", { target_order: orderId });
   if (error) return friendly(error);
-  revalidatePath("/", "layout");
+  await refresh("/", "layout");
   return { path: `/a/${data}` };
 }
 

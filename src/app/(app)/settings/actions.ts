@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refresh } from "@/lib/fresh";
 import { headers } from "next/headers";
 import { parseCents } from "@/lib/money";
 import { randomInt } from "node:crypto";
@@ -38,7 +38,7 @@ export async function updateShop(_: Result, form: FormData): Promise<Result> {
     .eq("id", shop.id)
     .select("id");
   if (error || !data.length) return { error: "Those changes could not be saved." };
-  revalidatePath("/", "layout");
+  await refresh("/", "layout");
   return { message: "Saved." };
 }
 
@@ -48,7 +48,7 @@ export async function inviteStaff(_: Result, form: FormData): Promise<Result> {
   if (!roles.includes(role)) return { error: "Choose a role." };
   const { data, error } = await supabase.rpc("create_invite", { invite_email: field(form, "email"), invite_role: role });
   if (error) return { error: error.code === "23514" ? "Enter a valid email address." : friendly(error) };
-  revalidatePath("/settings");
+  await refresh("/settings");
   return { link: `${(await headers()).get("origin")}/invite/${data}` };
 }
 
@@ -56,7 +56,7 @@ export async function revokeInvite(_: Result, form: FormData): Promise<Result> {
   const { supabase } = await requireMember(["owner"]);
   const { error } = await supabase.from("invites").delete().eq("id", field(form, "id"));
   if (error) return { error: friendly(error) };
-  revalidatePath("/settings");
+  await refresh("/settings");
   return {};
 }
 
@@ -66,7 +66,7 @@ export async function changeRole(_: Result, form: FormData): Promise<Result> {
   if (!roles.includes(role)) return { error: "Choose a role." };
   const { error } = await supabase.from("memberships").update({ role }).eq("user_id", field(form, "userId"));
   if (error) return { error: friendly(error) };
-  revalidatePath("/", "layout");
+  await refresh("/", "layout");
   return { message: "Role updated." };
 }
 
@@ -78,7 +78,7 @@ export async function removeStaff(_: Result, form: FormData): Promise<Result> {
   if (error) return { error: friendly(error) };
   // A login made by the owner has no other use, so it goes too. People who joined by email keep their own account.
   if (target?.login) await createAdminClient().auth.admin.deleteUser(userId);
-  revalidatePath("/settings");
+  await refresh("/settings");
   return {};
 }
 
@@ -111,7 +111,7 @@ export async function createStaff(_: Result, form: FormData): Promise<Result> {
     await admin.auth.admin.deleteUser(created.data.user.id);
     return { error: "That login could not be created." };
   }
-  revalidatePath("/settings");
+  await refresh("/settings");
   return { login, password };
 }
 
@@ -125,7 +125,7 @@ export async function resetStaffPassword(_: Result, form: FormData): Promise<Res
   const updated = await admin.auth.admin.updateUserById(userId, { password });
   if (updated.error) return { error: "The password could not be reset." };
   await admin.from("memberships").update({ must_change_password: true }).eq("user_id", userId);
-  revalidatePath("/settings");
+  await refresh("/settings");
   return { login: target.login, password };
 }
 
@@ -133,6 +133,6 @@ export async function setDeskAccess(_: Result, form: FormData): Promise<Result> 
   const { supabase } = await requireMember(["owner"]);
   const { data, error } = await supabase.from("memberships").update({ desk_access: form.has("deskAccess") }).eq("user_id", field(form, "userId")).select("user_id");
   if (error || !data.length) return { error: "That could not be saved." };
-  revalidatePath("/", "layout");
+  await refresh("/", "layout");
   return { message: "Saved." };
 }

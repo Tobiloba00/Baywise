@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refresh } from "@/lib/fresh";
 import { wallClock } from "@/lib/time";
 import { requireMember } from "@/lib/session";
 import type { Stage } from "@/lib/types";
@@ -55,6 +55,6 @@ export async function loadSampleShop(): Promise<Demo> {
       if (updated.error) return { error: "Something went wrong while adding the sample shop." };
     }
   }
-  revalidatePath("/", "layout");
+  await refresh("/", "layout");
   return { done: true };
 }

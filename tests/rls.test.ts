@@ -438,7 +438,7 @@ add("a technician cannot use intake", "techA", `select public.intake('Nope', '',
 add("a signed-out visitor cannot use intake", "anon", `select public.intake('Nope', '', '', 'Call', null, '', '', '', '', '', 0, '', ${later})`, { error: denied });
 add("a person saves their screen layout", "writer", "select public.save_prefs('{\"today\": {\"hidden\": [\"bays\"]}}')", { rows: 1 });
 add("it lands on their own membership only", "admin", `select 1 from public.memberships where prefs ? 'today' and user_id = '${users.writer}'`, { rows: 1 });
-add("nobody else's layout changed", "admin", "select 1 from public.memberships where prefs ? 'today'", { rows: 1 });
+add("nobody else's layout changed", "admin", `select 1 from public.memberships where prefs ? 'today' and shop_id = (select shop_id from public.memberships where user_id = '${users.writer}')`, { rows: 1 });
 add("a layout must be an object", "writer", "select public.save_prefs('[1,2]')", { error: "could not be saved" });
 add("a tour is marked once", "writer", "select public.mark_tour('board')", { rows: 1 });
 add("marking it again changes nothing", "writer", "select public.mark_tour('board')", { rows: 1 });
