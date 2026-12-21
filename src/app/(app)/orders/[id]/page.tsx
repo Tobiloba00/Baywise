@@ -4,9 +4,11 @@ import { notFound } from "next/navigation";
 import { FormDialog } from "@/components/form-dialog";
 import { Facts, Panel, Plate, StageBadge, TagHeader } from "@/components/ui";
 import { due, longDate, miles, stageName } from "@/lib/format";
+import { totals } from "@/lib/money";
 import { carName, getOrder, getWork, getWorkLog, listStaff, listStock, shopContext } from "@/lib/records";
 import type { Stage } from "@/lib/types";
 import { updateOrder } from "../../actions";
+import { InvoicePanel } from "./invoice-panel";
 import { Jobs } from "./jobs";
 import { WorkLog } from "./work-log";
 import { StageSelect } from "./stage-select";
@@ -23,6 +25,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const { customer, vehicle } = order;
   const canMove = desk || ["approved", "in_progress", "parts", "ready"].includes(order.stage);
   const choices: Stage[] = desk ? (Object.keys(stageName) as Stage[]) : ["in_progress", "parts", "ready"];
+  const ready = totals(work.jobs.filter((j) => j.approval === "approved" && !j.invoiceId), shop).subtotal;
+  const waiting = totals(work.jobs.filter((j) => j.approval === "pending"), shop).subtotal;
   const finished = order.stage === "ready" || order.stage === "closed";
 
   return (
@@ -33,6 +37,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         title={carName(vehicle)}
         actions={
           <>
+            {desk && <a href="#invoice" className="btn btn-secondary">Invoice</a>}
             {canMove && <StageSelect id={order.id} stage={order.stage} choices={choices} />}
         {desk && (
           <FormDialog
@@ -58,7 +63,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <span>Promised {due(order.promised, today).replace(/^T/, "t")}</span>
       </TagHeader>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-6">
           <Jobs parts={parts} orderId={order.id} jobs={work.jobs} rules={shop} desk={desk} closed={order.stage === "closed"} link={work.link} invoiceCount={work.invoices.length} />
           <WorkLog orderId={order.id} entries={log} stock={stock} jobs={pendingJobs} desk={desk} closed={order.stage === "closed"} />
@@ -77,6 +82,20 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         </div>
 
         <div className="grid items-start gap-6 md:grid-cols-2 lg:grid-cols-1">
+          {desk && (
+            <div className="md:col-span-2 lg:col-span-1">
+              <InvoicePanel
+                orderId={order.id}
+                invoices={work.invoices.map((i) => ({ number: i.number, kind: i.kind, total: i.total, paid: i.paid }))}
+                readyCents={ready}
+                waitingCents={waiting}
+                closed={order.stage === "closed"}
+                shopName={shop.name}
+                car={carName(vehicle)}
+                customer={customer && { name: customer.name, phone: customer.phone, email: customer.email }}
+              />
+            </div>
+          )}
           {customer && (
             <Panel title="Customer" action={<Link href={`/customers/${customer.id}`} className="link text-sm">Open</Link>}>
               <Facts items={[

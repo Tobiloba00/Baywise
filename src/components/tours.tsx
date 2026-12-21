@@ -109,7 +109,7 @@ export function Tours({ role, seen }: { role: Role; seen: string[] }) {
     const place = () => {
       const el = find(step.target);
       if (!el) return setRect(null);
-      el.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
+      el.scrollIntoView({ block: el.getBoundingClientRect().height > window.innerHeight * 0.6 ? "start" : "center", behavior: "instant" as ScrollBehavior });
       setRect(el.getBoundingClientRect());
     };
     place();
@@ -128,12 +128,18 @@ export function Tours({ role, seen }: { role: Role; seen: string[] }) {
   if (!active || !step || !rect) return null;
   const last = index === active.steps.length - 1;
   const pad = 6;
-  const below = rect.bottom + 16 + 190 < window.innerHeight;
+  const high = window.innerHeight;
+  const seenTop = Math.max(rect.top, 0);
+  const seenBottom = Math.min(rect.bottom, high);
+  const need = 230; // the popover's height with some air
   const wide = window.innerWidth >= 640;
   const left = wide ? Math.min(Math.max(12, rect.left), window.innerWidth - 372) : 12;
-  const popover: React.CSSProperties = wide
-    ? { left, top: below ? rect.bottom + 14 : undefined, bottom: below ? undefined : window.innerHeight - rect.top + 14, width: 360 }
-    : { left: 12, right: 12, bottom: 84 };
+  // Below the target if it fits, else above it, else pinned to the bottom of the screen. Never off screen.
+  let popover: React.CSSProperties;
+  if (!wide) popover = { left: 12, right: 12, bottom: 84 };
+  else if (high - seenBottom >= need) popover = { left, top: seenBottom + 14, width: 360 };
+  else if (seenTop >= need) popover = { left, bottom: high - seenTop + 14, width: 360 };
+  else popover = { left, bottom: 20, width: 360 };
 
   return (
     <div className="no-print fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={`Tour: ${step.title}`}>

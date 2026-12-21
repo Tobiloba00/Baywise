@@ -171,7 +171,7 @@ export function EmptyState({ title, children, action, art = false }: { title: st
     <div className="px-6 py-10 text-center">
       {art && <LiftArt className="mx-auto mb-5 h-24 w-auto text-ink" />}
       <p className={art ? "font-display text-4xl leading-none font-extrabold" : "font-display text-2xl leading-none font-extrabold"}>{title}</p>
-      {children && <p className="mx-auto mt-1.5 max-w-sm text-sm text-muted">{children}</p>}
+      {children && <p className="mx-auto mt-1.5 max-w-xl text-sm text-balance text-muted">{children}</p>}
       {action && <div className="mt-5 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>
   );
@@ -194,7 +194,7 @@ export function Skeleton({ rows = 5 }: { rows?: number }) {
 export function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-sm font-semibold">{label}</span>
+      <span className="mb-1.5 block text-sm font-semibold sm:whitespace-nowrap">{label}</span>
       {children}
       {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
     </label>

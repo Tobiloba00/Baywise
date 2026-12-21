@@ -17,7 +17,7 @@ export type Order = {
   holdNote: string;
   mileageIn: number;
   vehicle: CarRecord;
-  customer: Pick<Customer, "id" | "name" | "phone" | "contact"> | null; // null for technicians
+  customer: Pick<Customer, "id" | "name" | "phone" | "email" | "contact"> | null; // null for technicians
   tech: { id: string; name: string } | null;
 };
 
@@ -27,7 +27,7 @@ export const carName = (v: Pick<CarRecord, "year" | "make" | "model">) => `${v.y
 const CAR = "id, year, make, model, trim, vin, plate, mileage";
 const ORDER = `id, number, stage, bay, opened_on, promised_at, concern, internal_note, hold_note, mileage_in, tech_id,
   vehicles!orders_vehicle_fkey (${CAR}),
-  customers!orders_customer_fkey (id, name, phone, contact),
+  customers!orders_customer_fkey (id, name, phone, email, contact),
   tech:memberships!orders_tech_fkey (name)`;
 const OWNED = `vehicle_ownership!ownership_customer_fkey (ended_on, vehicles!ownership_vehicle_fkey (${CAR}))`;
 
@@ -288,4 +288,15 @@ export async function listStock() {
   const { data, error } = await supabase.rpc("stock_list");
   if (error) throw failed();
   return (data as any[]).map((p) => ({ id: p.id as string, name: p.name as string, sku: p.sku as string, onHand: p.on_hand as number }));
+}
+
+/** Invoice numbers sent for the given orders, so a customer's history can link straight to them. Desk only; the database refuses technicians. */
+export async function listInvoiceNumbers(orderIds: string[]): Promise<Record<string, { number: number; kind: string }[]>> {
+  const { supabase } = await requireMember(["owner", "service_writer"]);
+  if (orderIds.length === 0) return {};
+  const { data, error } = await supabase.from("invoices").select("order_id, number, kind").in("order_id", orderIds).order("number");
+  if (error) throw failed();
+  const byOrder: Record<string, { number: number; kind: string }[]> = {};
+  for (const row of data as { order_id: string; number: number; kind: string }[]) (byOrder[row.order_id] ??= []).push({ number: row.number, kind: row.kind });
+  return byOrder;
 }

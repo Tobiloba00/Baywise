@@ -179,7 +179,7 @@ export function Board({ jobs: saved, now, desk }: { jobs: Job[]; now: string; de
                       {late && <span className={s.flag}>Late</span>}
                     </p>
                     <div className={s.who}>
-                      <Link href={`/orders/${job.id}`}>{job.vehicle}</Link>
+                      <Link href={`/orders/${job.id}`} title={job.vehicle}>{job.vehicle}</Link>
                       <span className={s.tags}>
                         <span className="ro">#{job.number}</span>
                         <Plate>{job.plate}</Plate>

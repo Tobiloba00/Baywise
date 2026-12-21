@@ -69,18 +69,18 @@ export function StaffRow({ userId, name, email, role, isMe, login, deskAccess }:
   return (
     <li className="px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="min-w-0">
+        <span className="min-w-0 flex-1 basis-56">
           <span className="block font-semibold">{name}{isMe && <span className="font-normal text-muted"> (you)</span>}</span>
           <span className="block truncate text-sm text-muted">{email}</span>
         </span>
-        <div className="flex flex-wrap items-center gap-2">
-          <form onSubmit={onRole} className="flex gap-2">
+        <div className="flex shrink-0 items-center gap-2">
+          <form onSubmit={onRole} className="pair">
             <input type="hidden" name="userId" value={userId} />
-            <select key={role} name="role" defaultValue={role} aria-label={`Role for ${name}`} className="input w-auto">{roleOptions}</select>
+            <select key={role} name="role" defaultValue={role} aria-label={`Role for ${name}`} className="input w-40">{roleOptions}</select>
             <button type="submit" disabled={savingRole} className="btn btn-secondary">Update</button>
           </form>
           {!isMe && (confirming ? (
-            <form onSubmit={onRemove} className="flex gap-2">
+            <form onSubmit={onRemove} className="pair">
               <input type="hidden" name="userId" value={userId} />
               <button type="submit" disabled={removing} className="btn btn-secondary border-bad text-bad">Confirm removal</button>
               <button type="button" className="btn btn-quiet" onClick={() => setConfirming(false)}>Keep</button>
@@ -91,9 +91,9 @@ export function StaffRow({ userId, name, email, role, isMe, login, deskAccess }:
         </div>
       </div>
       {role === "technician" && (
-        <form onSubmit={onDesk} className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+        <form onSubmit={onDesk} className="pair mt-2 flex-wrap text-sm">
           <input type="hidden" name="userId" value={userId} />
-          <label className="inline-flex min-h-11 items-center gap-2">
+          <label className="inline-flex min-h-11 items-center gap-2 sm:whitespace-nowrap">
             <input type="checkbox" name="deskAccess" defaultChecked={deskAccess} className="size-5 accent-ink" />
             Also gets front desk tools (prices, parts, invoices)
           </label>
@@ -120,11 +120,11 @@ export function StaffLoginForm() {
   return (
     <div className="border-t border-line bg-sunken p-4">
       <p className="mb-3 text-sm font-medium">Or give someone a login now, with no email needed</p>
-      <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_11rem_1fr_auto] lg:items-end">
+      <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_12rem] lg:items-end">
         <Field label="Name"><input className="input" name="name" autoComplete="off" required /></Field>
-        <Field label="Login name" hint="Optional"><input className="input" name="username" autoComplete="off" autoCapitalize="none" /></Field>
+        <Field label="Login name"><input className="input" name="username" autoComplete="off" autoCapitalize="none" placeholder="Optional" /></Field>
         <Field label="Role"><select className="input" name="role" defaultValue="technician">{roleOptions}</select></Field>
-        <Field label="Temporary password" hint="Leave blank to make one"><input className="input" name="password" autoComplete="off" /></Field>
+        <div className="sm:col-span-2 lg:col-span-2"><Field label="Temporary password"><input className="input" name="password" autoComplete="off" placeholder="Leave blank and one is made for you" /></Field></div>
         <button type="submit" disabled={pending} className="btn btn-primary">{pending ? "Creating" : "Create login"}</button>
       </form>
       <div className="mt-2"><Notice state={state} /></div>

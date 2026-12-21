@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { Act } from "@/components/act";
 import { FormDialog, type FieldSpec } from "@/components/form-dialog";
@@ -9,13 +8,13 @@ import { longDate } from "@/lib/format";
 import { money, totals } from "@/lib/money";
 import type { WorkJob } from "@/lib/records";
 import type { Shop } from "@/lib/types";
-import { feeLines, jobTitles, laborLines, partLines } from "@/lib/suggest";
+import { jobTitles } from "@/lib/suggest";
 import { LineCard, LineRow } from "./line-edit";
-import { addJob, addLine, addPartLine, decideJob, makeLink, revokeLink, sendInvoice } from "../../actions";
+import { addJob, addLine, addPartLine, decideJob, makeLink, revokeLink } from "../../actions";
 
 const lineFields: FieldSpec[] = [
   { name: "kind", label: "Type", options: ["Labor", "Part", "Fee"] },
-  { name: "description", label: "Description", suggestBy: { field: "kind", lists: (kind) => (kind === "Part" ? partLines : kind === "Fee" ? feeLines : laborLines) } },
+  { name: "description", label: "Description", suggestBy: { field: "kind", lists: "lines" } },
   { name: "qty", label: "Hours or quantity", value: "1" },
   { name: "cost", label: "Cost each", placeholder: "0.00" },
   { name: "price", label: "Price each", placeholder: "0.00" },
@@ -110,6 +109,12 @@ export function Jobs({ orderId, jobs, rules, desk, closed, link, invoiceCount, p
 
   return (
     <div data-tour="jobs" className="space-y-4">
+      {jobs.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-[1.75rem] leading-none">Jobs</h2>
+          {!closed && <div className="flex flex-wrap items-center gap-2">{waiting && <LinkTool orderId={orderId} link={link} />}{newJob}</div>}
+        </div>
+      )}
       {jobs.length === 0 && (
         <div className="panel">
           <EmptyState title="No jobs yet" action={closed ? undefined : newJob}>Add the first job to start the estimate. Each job is approved on its own.</EmptyState>
@@ -170,7 +175,6 @@ export function Jobs({ orderId, jobs, rules, desk, closed, link, invoiceCount, p
 
       {jobs.length > 0 && (
         <>
-          {!closed && <div className="flex flex-wrap items-center gap-2">{newJob}{waiting && <LinkTool orderId={orderId} link={link} />}</div>}
           {link && (
             <p className="text-sm text-muted">
               {link.active ? `A customer link is live until ${longDate(link.expiresAt.slice(0, 10))}.` : "The last customer link has expired or was turned off."}
@@ -185,10 +189,7 @@ export function Jobs({ orderId, jobs, rules, desk, closed, link, invoiceCount, p
               {pending.total > 0 && <div className="flex justify-between text-accent-strong"><dt>Waiting on customer</dt><dd>{money(pending.total)}</dd></div>}
               <div className="flex justify-between text-muted"><dt>Gross profit before tax</dt><dd>{money(approved.subtotal - approved.cost)}</dd></div>
             </dl>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3">
-              {invoiceCount > 0 ? <Link href={`/orders/${orderId}/invoice`} className="link text-sm">{invoiceCount === 1 ? "Open the invoice" : `Open ${invoiceCount} invoices`}</Link> : <span />}
-              {unbilled && <Act className="btn btn-primary" run={() => sendInvoice(orderId)}>{invoiceCount ? "Send supplement" : "Send invoice"}</Act>}
-            </div>
+            <p className="border-t border-line px-4 py-3 text-sm text-muted">{unbilled ? "Approved work is ready. Send the invoice from the Invoice card." : invoiceCount ? "Invoices for this order are in the Invoice card." : "Once the customer approves a job, you can invoice it from the Invoice card."}</p>
           </Panel>
         </>
       )}

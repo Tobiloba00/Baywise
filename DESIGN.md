@@ -41,3 +41,35 @@ A shop's records laid out like paint on a concrete floor: warm putty ground, cre
 ## Review skills
 
 `.claude/skills/apple-hig`, `apple-design-fluid`, `web-design-guidelines`, `impeccable`.
+
+## UI rules (read before building or changing any screen)
+
+These are the house rules. A screen that breaks one is unfinished. `node scripts/check-layout.mjs` checks the ones a machine can see.
+
+**Controls**
+- One height: 44px on phone, 40px on laptop (`.input`, `.btn`). Radius 8. Border `line-strong`, focus ring yellow.
+- Dropdowns are `<select className="input">`. The native arrow is replaced by one chevron, 14px from the right edge, with 40px of padding so text never touches it. Never style a select without `.input`.
+- A field and the button that saves it sit side by side (`.pair`) and never wrap apart on a laptop. Inline forms use a fixed control width (for example `w-40` for a role), not `w-auto` that grows with its text.
+- Textareas start at 3 lines (`textarea.input`).
+- Labels sit above the field, 14px semibold, on one line on a laptop. Help text goes in the placeholder if it is short, under the field only if it must stay visible. Never two-line labels or hints in a form row.
+
+**Text and buttons**
+- Button labels are 1 to 3 words, sentence case, verb first ("Send invoice", "Add job"), and never wrap (`whitespace-nowrap` is in `.btn`). The same action keeps the same name everywhere.
+- Table headers, badges, plates, dates and times, order numbers and money never wrap on a laptop. Long names truncate with an ellipsis; they do not push neighbours.
+- A one-sentence description inside a card fits on one line on a laptop (`max-w` wide enough, or shorter copy). If it needs two lines on a laptop, shorten it.
+- Money is right aligned and tabular. Dates read "Dec 20", times "11:35 PM".
+
+**Layout**
+- Page: title row (title left, its actions right, one row on a laptop), then content. Actions that belong to a list sit in that list's header row, not floating under it.
+- Primary action: at most one yellow button per card or section, at the top right of what it acts on or at the end of its form.
+- Cards: `.panel`, hairline border, 16 to 20px padding, titles in Big Shoulders 26px. Rows inside are divided by `line`.
+- Side-by-side groups keep their order and alignment from 1024px up; below that they stack, they do not half wrap.
+- Everything that can be done to a record is reachable from that record's own screen (an order shows its invoice, PDF, email and text; a customer lists each order with its invoice).
+
+**Dialogs, menus, tours**
+- Dialogs are 30rem wide at most, title in Big Shoulders, fields then a right aligned row: quiet Cancel, then the main button. Escape closes. Short tasks stay in a dialog; do not make a new screen for one field.
+- Popovers and tour cards are placed inside the viewport (below the target, else above, else pinned to the bottom edge), never off screen.
+
+**Motion and feedback**
+- Motion answers an action (press, open, save). Nothing animates on load. Reduced motion is respected.
+- Every save shows a result in words next to the control ("Saved.", or what went wrong and how to fix it). Every data screen has loading, empty and error states.

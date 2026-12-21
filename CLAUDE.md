@@ -38,6 +38,8 @@ Multi-tenant web app for US auto repair shops.
 
 ## Design
 
+- **UI rules:** before building or changing any screen, read the "UI rules" section of `DESIGN.md`. Run `node scripts/check-layout.mjs` (needs a running server and `SHOT_EMAIL`/`SHOT_PASSWORD`) before calling a screen done. It reports wrapped labels and buttons, bad dropdowns and sideways overflow at laptop and phone widths.
+
 - The look is "Painted floor", recorded in `DESIGN.md`: putty ground #E8E4DA, cream cards #F4F1EA, ink #1C1B19, borders #BDB6A6, yellow #F2B705 for main actions only, red #C8372D stuck or late, green #2F7D4F ready, orange #D9731F waiting. No blue, purple, gradients or pure white; every status has a word. Left sidebar on laptop, Big Shoulders titles, Geist interface type. Skills for review: `.claude/skills/impeccable`, `apple-hig`, `apple-design-fluid`, `web-design-guidelines`.
 - Calm, premium, built for a busy shop. Original; not a Shopmonkey copy.
 - No purple gradients, glass effects, emoji, or generic three-card hero.

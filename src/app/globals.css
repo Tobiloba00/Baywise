@@ -102,6 +102,33 @@
   .input {
     @apply block min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-base text-ink transition-shadow placeholder:text-muted focus:border-chrome focus:ring-4 focus:ring-brand/40 focus:outline-none lg:min-h-10 lg:text-sm;
   }
+  /* Every dropdown: no native arrow, one chevron with room on the right, same height as an input. */
+  select.input {
+    appearance: none;
+    padding-right: 2.5rem;
+    text-overflow: ellipsis;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%231C1B19' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.875rem center;
+    background-size: 1rem;
+  }
+  select.input:disabled {
+    @apply opacity-60;
+  }
+  textarea.input {
+    @apply min-h-24 py-2.5 leading-normal;
+  }
+  /* A control and the button that saves it, kept side by side. */
+  .pair {
+    @apply flex flex-nowrap items-center gap-2;
+  }
+  .pair > .btn {
+    @apply shrink-0;
+  }
+  /* Short labels and notes stay on one line on a laptop. */
+  .one-line {
+    @apply whitespace-nowrap;
+  }
   .panel {
     @apply rounded-xl border border-line-strong bg-surface;
   }

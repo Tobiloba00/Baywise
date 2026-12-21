@@ -2,7 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
+import { feeLines, laborLines, modelsFor, partLines } from "@/lib/suggest";
 import { Combo } from "./combo";
+
+/** Suggestion lists that depend on another field. Fields name one of these; the lists themselves stay on the client. */
+const listFor = {
+  models: modelsFor,
+  lines: (kind: string) => (kind === "Part" ? partLines : kind === "Fee" ? feeLines : laborLines),
+};
 
 export type FieldSpec = {
   name: string;
@@ -15,7 +22,7 @@ export type FieldSpec = {
   /** Offer these while typing (free text still allowed). */
   suggest?: string[];
   /** Offer a list chosen by what was typed in another field, for example models for the make. */
-  suggestBy?: { field: string; lists: (typed: string) => string[] };
+  suggestBy?: { field: string; lists: "models" | "lines" }; // a name, so server pages can pass fields to this client component
   /** A long list of { value, label }: type to find one and pick it. */
   pick?: boolean;
   /** Quick phrases under a text area; tapping one adds it. */
@@ -105,7 +112,7 @@ export function FormDialog({ trigger, title, submit = "Save", fields, onSave, ac
           <div className="space-y-4 px-6 py-4">
             {fields.map((f) => {
               const choices = f.options?.map((o) => (typeof o === "string" ? { value: o, label: o } : o));
-              const dynamic = f.suggestBy ? f.suggestBy.lists(typed[f.suggestBy.field] ?? fields.find((x) => x.name === f.suggestBy!.field)?.value ?? "") : f.suggest;
+              const dynamic = f.suggestBy ? listFor[f.suggestBy.lists](typed[f.suggestBy.field] ?? fields.find((x) => x.name === f.suggestBy!.field)?.value ?? "") : f.suggest;
               return (
                 <div key={f.name}>
                   <label className="block">

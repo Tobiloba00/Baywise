@@ -45,7 +45,7 @@ export default async function VehiclePage({ params }: { params: Promise<{ id: st
         <Plate>{vehicle.plate}</Plate>
         <span>{miles(vehicle.mileage)}</span>
       </TagHeader>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Panel title="Service history">
           {history.length === 0 ? (
             <EmptyState art title="No service history yet">Every repair order for this car will be listed here, whoever owned it at the time.</EmptyState>

@@ -8,6 +8,7 @@ import { hours, shortDate } from "@/lib/format";
 import { money } from "@/lib/money";
 import type { PaymentRecord } from "@/lib/records";
 import { recordPayment, voidPayment } from "../../../actions";
+import { messageFor } from "./share";
 
 type Props = {
   back: string;
@@ -17,7 +18,7 @@ type Props = {
   sentOn: string;
   orderNumber: number;
   shop: { name: string; address: string; city: string; phone: string };
-  customer: { name: string; phone: string } | null;
+  customer: { name: string; phone: string; email: string } | null;
   vehicle: string;
   jobs: { title: string; lines: { id: string; description: string; qtyHundredths: number; unitPriceCents: number; amount: number }[] }[];
   sums: { subtotal: number; tax: number; total: number; taxRateBps: number };
@@ -42,12 +43,22 @@ function Void({ id }: { id: string }) {
 export function InvoiceView({ back, invoiceId, number, kind, sentOn, orderNumber, shop, customer, vehicle, jobs, sums, payments, paid, today, owner, others }: Props) {
   const due = sums.total - paid;
   const label = kind === "supplement" ? "Supplement" : "Invoice";
+  const text = messageFor({ shopName: shop.name, name: customer?.name ?? "", car: vehicle, label, number, totalCents: sums.total, dueCents: due });
+  // The browser names a saved PDF after the page title.
+  const savePdf = () => {
+    const before = document.title;
+    document.title = `${label} ${number} ${shop.name}`;
+    window.print();
+    document.title = before;
+  };
 
   return (
     <>
       <div className="no-print">
         <PageHeader back={{ href: back, label: `Repair order #${orderNumber}` }} title={`${label} #${number}`} meta={<span className="flex items-center gap-2">{due === 0 ? <Badge tone="ok">Paid</Badge> : <Badge tone="warn">Balance due</Badge>} Sent {shortDate(sentOn)}</span>}>
-          <button type="button" className="btn btn-secondary" onClick={() => window.print()}>Print</button>
+          {customer?.email && <a href={`mailto:${customer.email}?subject=${encodeURIComponent(`${label} #${number} from ${shop.name}`)}&body=${encodeURIComponent(text)}`} className="btn btn-secondary">Email</a>}
+          {customer?.phone && <a href={`sms:${customer.phone.replace(/[^\d+]/g, "")}?&body=${encodeURIComponent(text)}`} className="btn btn-secondary">Text</a>}
+          <button type="button" className="btn btn-secondary" onClick={savePdf}>Save as PDF</button>
           {due > 0 && (
             <FormDialog
               trigger="Record payment"
@@ -70,7 +81,7 @@ export function InvoiceView({ back, invoiceId, number, kind, sentOn, orderNumber
         )}
       </div>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
         <article className="panel p-5 sm:p-8">
           <header className="flex flex-wrap justify-between gap-4 border-b border-ink pb-5">
             <div>

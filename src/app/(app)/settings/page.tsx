@@ -37,7 +37,7 @@ export default async function SettingsPage() {
             <ShopForm shop={shop} />
           </Panel>
         </Section>
-        <Section title="Staff" blurb="Owners manage staff and settings. Service writers see prices and invoices. Technicians see only their own jobs, with no costs, unless you give a trusted technician front desk tools.">
+        <Section title="Staff" blurb="Technicians see only their own jobs and no prices. Tick front desk tools for one you trust.">
           <Panel>
             <ul className="divide-y divide-line">
               {staff.data.map((s) => (

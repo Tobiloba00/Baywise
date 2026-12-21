@@ -38,8 +38,8 @@ function NoteForm({ orderId }: { orderId: string }) {
         });
       }}
     >
-      <label className="block text-sm font-medium">What did you do?
-        <textarea name="note" rows={2} maxLength={1000} required className="input mt-1" placeholder="Replaced the left front tire and balanced it" />
+      <label className="block text-sm font-semibold">What did you do?
+        <textarea name="note" rows={3} maxLength={1000} required className="input mt-1.5" placeholder="Replaced the left front tire and balanced it" />
       </label>
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={busy} className="btn btn-secondary">{busy ? "Saving" : "Log note"}</button>
@@ -64,22 +64,22 @@ function PartForm({ orderId, stock }: { orderId: string; stock: StockItem[] }) {
   if (!available.length) return <p className="text-sm text-muted">Everything on the shelves is out of stock.</p>;
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-medium">Part used
-        <select className="input mt-1" value={partId} onChange={(e) => { setPartId(e.target.value); setCount(1); }}>
+      <label className="block text-sm font-semibold">Part used
+        <select className="input mt-1.5 font-normal" value={partId} onChange={(e) => { setPartId(e.target.value); setCount(1); }}>
           {available.map((s) => <option key={s.id} value={s.id}>{s.name}{s.sku ? ` (${s.sku})` : ""}, {s.onHand} on the shelf</option>)}
         </select>
       </label>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 sm:flex-nowrap">
         <span role="group" aria-label="How many" className="inline-flex items-center overflow-hidden rounded-lg border border-line-strong bg-surface">
           <button type="button" aria-label="One fewer" disabled={used <= 1} onClick={() => setCount(used - 1)} className="grid size-11 place-items-center text-xl hover:bg-sunken disabled:opacity-40">&minus;</button>
           <output aria-live="polite" className="grid min-w-12 place-items-center text-lg font-semibold tabular-nums">{used}</output>
           <button type="button" aria-label="One more" disabled={used >= max} onClick={() => setCount(used + 1)} className="grid size-11 place-items-center text-xl hover:bg-sunken disabled:opacity-40">+</button>
         </span>
-        <span className="text-sm text-muted">of {max} on the shelf</span>
+        <span className="one-line text-sm text-muted">of {max} on the shelf</span>
         <button
           type="button"
           disabled={busy || !part}
-          className="btn btn-secondary"
+          className="btn btn-secondary ml-auto"
           onClick={() => start(async () => { const result = await logPart(orderId, partId, used); setError(result.error ?? ""); setCount(1); })}
         >
           {busy ? "Saving" : "Log part used"}
@@ -108,7 +108,7 @@ function Entry({ entry, desk, jobs }: { entry: LogEntry; desk: boolean; jobs: { 
               {entry.priceCents != null && <span className="text-muted">{money(entry.priceCents * (entry.qty ?? 1))}</span>}
               {jobs.length > 0 ? (
                 <>
-                  <select aria-label="Add to job" className="input w-auto" value={job} onChange={(e) => setJob(e.target.value)}>
+                  <select aria-label="Add to job" className="input w-auto max-w-56" value={job} onChange={(e) => setJob(e.target.value)}>
                     {jobs.map((j) => <option key={j.id} value={j.id}>{j.title}</option>)}
                   </select>
                   <Act className="btn btn-secondary" run={() => billLogPart(entry.id, job)}>Add to job</Act>
@@ -135,8 +135,9 @@ export function WorkLog({ orderId, entries, stock, jobs, desk, closed }: { order
           <ul className="divide-y divide-line">{entries.map((e) => <Entry key={e.id} entry={e} desk={desk} jobs={jobs} />)}</ul>
         )}
         {!closed && (
-          <div className="grid gap-6 border-t border-line bg-sunken p-4 lg:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-5 border-t border-line bg-sunken p-4 sm:p-5">
             <NoteForm orderId={orderId} />
+            <div className="border-t border-line pt-5" />
             <PartForm orderId={orderId} stock={stock} />
           </div>
         )}
