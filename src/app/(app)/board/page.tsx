@@ -17,6 +17,7 @@ export default async function BoardPage() {
       plate: o.vehicle.plate,
       customer: o.customer?.name ?? null,
       phone: o.customer?.phone || null,
+      contact: o.customer?.contact ?? null,
       concern: o.concern,
       tech: o.tech?.name ?? null,
       bay: o.bay,

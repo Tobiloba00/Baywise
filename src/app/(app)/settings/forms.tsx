@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Field } from "@/components/ui";
 import { useSubmit } from "@/components/use-submit";
 import { roleName } from "@/lib/data";
+import { formatPhone } from "@/lib/phone";
 import type { Role, Shop } from "@/lib/types";
 import { changeRole, createStaff, inviteStaff, removeStaff, resetStaffPassword, revokeInvite, setDeskAccess, updateShop, type Result } from "./actions";
 
@@ -18,14 +19,17 @@ function Notice({ state }: { state: Result }) {
 
 export function ShopForm({ shop }: { shop: Shop }) {
   const [state, onSubmit, pending] = useSubmit<Result>(updateShop, {});
+  const [phone, setPhone] = useState(shop.phone);
+  const [rate, setRate] = useState((shop.laborRateCents / 100).toFixed(2));
+  const zeroRate = Number(rate.replace(/[^\d.]/g, "") || 0) === 0;
   return (
     <form className="p-4" onSubmit={onSubmit}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Shop name"><input className="input" name="name" defaultValue={shop.name} maxLength={120} required /></Field>
-        <Field label="Phone"><input className="input" type="tel" name="phone" defaultValue={shop.phone} maxLength={40} /></Field>
+        <Field label="Phone"><input className="input" type="tel" inputMode="tel" name="phone" value={phone} onChange={(e) => setPhone(formatPhone(e.target.value))} maxLength={40} placeholder="(555) 123-4567" /></Field>
         <Field label="Street"><input className="input" name="address" defaultValue={shop.address} maxLength={200} /></Field>
         <Field label="City, state, ZIP"><input className="input" name="city" defaultValue={shop.city} maxLength={200} /></Field>
-        <Field label="Labor rate per hour"><input className="input" name="rate" inputMode="decimal" defaultValue={(shop.laborRateCents / 100).toFixed(2)} /></Field>
+        <Field label="Labor rate per hour"><input className="input" name="rate" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} required />{zeroRate && <span role="status" className="mt-1.5 block text-sm font-medium text-accent-strong">Labor rate is $0.00. Labor lines will price at zero until you set it.</span>}</Field>
         <Field label="Time zone">
           <select className="input" name="timezone" defaultValue={shop.timezone}>{zones.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
         </Field>
@@ -73,14 +77,14 @@ export function StaffRow({ userId, name, email, role, isMe, login, deskAccess }:
           <span className="block font-semibold">{name}{isMe && <span className="font-normal text-muted"> (you)</span>}</span>
           <span className="block truncate text-sm text-muted">{email}</span>
         </span>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex max-w-full flex-wrap items-center gap-2">
           <form onSubmit={onRole} className="pair">
             <input type="hidden" name="userId" value={userId} />
             <select key={role} name="role" defaultValue={role} aria-label={`Role for ${name}`} className="input w-40">{roleOptions}</select>
             <button type="submit" disabled={savingRole} className="btn btn-secondary">Update</button>
           </form>
           {!isMe && (confirming ? (
-            <form onSubmit={onRemove} className="pair">
+            <form onSubmit={onRemove} className="pair flex-wrap">
               <input type="hidden" name="userId" value={userId} />
               <button type="submit" disabled={removing} className="btn btn-secondary border-bad text-bad">Confirm removal</button>
               <button type="button" className="btn btn-quiet" onClick={() => setConfirming(false)}>Keep</button>

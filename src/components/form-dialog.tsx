@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
+import { formatPhone } from "@/lib/phone";
 import { feeLines, laborLines, modelsFor, partLines } from "@/lib/suggest";
 import { Combo } from "./combo";
 
@@ -30,19 +31,13 @@ export type FieldSpec = {
   transform?: "upper" | "phone";
 };
 
-/** US phone numbers as (555) 123-4567 while typing. */
-export const formatPhone = (raw: string) => {
-  const d = raw.replace(/\D/g, "").replace(/^1(?=\d{10})/, "").slice(0, 10);
-  if (d.length < 4) return d;
-  if (d.length < 7) return `(${d.slice(0, 3)}) ${d.slice(3)}`;
-  return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
-};
+export { formatPhone };
 
 /**
  * A button that opens a form. Without `action` or `onSave` it is a sample screen:
  * it says plainly that nothing is stored.
  */
-export function FormDialog({ trigger, title, submit = "Save", fields, onSave, action, variant = "secondary" }: {
+export function FormDialog({ trigger, title, submit = "Save", fields, onSave, action, variant = "secondary", notice }: {
   trigger: React.ReactNode;
   title: string;
   submit?: string;
@@ -50,6 +45,8 @@ export function FormDialog({ trigger, title, submit = "Save", fields, onSave, ac
   onSave?: (values: Record<string, string>) => string | void; // return a message to show an error
   action?: (form: FormData) => Promise<{ error?: string; to?: string }>;
   variant?: "primary" | "secondary" | "quiet";
+  /** A warning to show while the form is filled in, from what has been typed so far. It does not block saving. */
+  notice?: (values: Record<string, string>) => string | null;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -148,6 +145,7 @@ export function FormDialog({ trigger, title, submit = "Save", fields, onSave, ac
                 </div>
               );
             })}
+            {notice && (() => { const text = notice({ ...Object.fromEntries(fields.map((f) => [f.name, f.value ?? ""])), ...typed }); return text ? <p role="status" className="rounded-lg bg-bad-soft px-3 py-2 text-sm font-medium text-bad-strong">{text}</p> : null; })()}
             {message && (
               <p role="status" className={`rounded-lg px-3 py-2 text-sm ${message.error ? "bg-bad-soft text-bad" : "bg-sunken text-ink-2"}`}>
                 {message.text}

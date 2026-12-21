@@ -5,10 +5,11 @@ import { Act } from "@/components/act";
 import { FormDialog, type FieldSpec } from "@/components/form-dialog";
 import { ApprovalBadge, EmptyState, Panel } from "@/components/ui";
 import { longDate } from "@/lib/format";
-import { money, totals } from "@/lib/money";
+import { lossNotice, money, totals } from "@/lib/money";
 import type { WorkJob } from "@/lib/records";
 import type { Shop } from "@/lib/types";
 import { jobTitles } from "@/lib/suggest";
+import { EstimateCard } from "./estimate-card";
 import { LineCard, LineRow } from "./line-edit";
 import { addJob, addLine, addPartLine, decideJob, makeLink, revokeLink } from "../../actions";
 
@@ -72,10 +73,6 @@ export function Jobs({ orderId, jobs, rules, desk, closed, link, invoiceCount, p
   link: { expiresAt: string; active: boolean } | null;
   invoiceCount: number;
 }) {
-  const open = (j: WorkJob) => !j.invoiceId;
-  const approved = totals(jobs.filter((j) => j.approval === "approved" && open(j)), rules);
-  const pending = totals(jobs.filter((j) => j.approval === "pending"), rules);
-  const unbilled = jobs.some((j) => j.approval === "approved" && open(j) && j.lines.length > 0);
   const waiting = jobs.some((j) => j.approval === "pending" && j.lines.length > 0);
 
   const newJob = (
@@ -142,7 +139,7 @@ export function Jobs({ orderId, jobs, rules, desk, closed, link, invoiceCount, p
               <>
                 <table className="data-table hidden sm:table">
                   <thead>
-                    <tr><th>Line</th><th className="num">Qty</th><th className="num">Cost</th><th className="num">Price</th><th className="num">Amount</th>{editable && <th className="w-0"><span className="sr-only">Edit or remove</span></th>}</tr>
+                    <tr><th>Line</th><th className="num">Qty</th><th className="num">Cost</th><th className="num">Price</th><th className="num">Amount and profit</th>{editable && <th className="w-0"><span className="sr-only">Edit or remove</span></th>}</tr>
                   </thead>
                   <tbody>
                     {job.lines.map((l) => <LineRow key={l.id} line={l} editable={editable} />)}
@@ -164,10 +161,10 @@ export function Jobs({ orderId, jobs, rules, desk, closed, link, invoiceCount, p
                 )}
                 {job.approval !== "pending" && !job.invoiceId && <Act run={() => decideJob(job.id, "pending")}>Reopen</Act>}
                 {editable && parts.length > 0 && <FormDialog trigger="Add from stock" title={`Add a part from stock to ${job.title}`} submit="Add" action={addPartLine.bind(null, job.id)} fields={[{ name: "part", label: "Part", options: parts }, { name: "qty", label: "How many", type: "number", value: "1" }]} variant="quiet" />}
-                {editable && <FormDialog trigger="Add line" title={`Add line to ${job.title}`} action={addLine.bind(null, job.id)} fields={lineFields} variant="quiet" />}
+                {editable && <FormDialog trigger="Add line" title={`Add line to ${job.title}`} action={addLine.bind(null, job.id)} fields={lineFields} variant="quiet" notice={(v) => lossNotice(v.qty, v.cost, v.price)} />}
                 {job.invoiceId && <span className="text-sm text-muted">Sent on an invoice, so it can no longer change.</span>}
               </div>
-              <p className="ml-auto text-sm">Job total <strong className="tabular-nums">{money(totals([job], rules).subtotal)}</strong></p>
+              <p className="ml-auto text-sm tabular-nums">Job total <strong>{money(totals([job], rules).subtotal)}</strong><span className="ml-3 text-muted">Profit </span><span className={totals([job], rules).subtotal - totals([job], rules).cost < 0 ? "font-semibold text-bad-strong" : ""}>{money(totals([job], rules).subtotal - totals([job], rules).cost)}</span></p>
             </div>
           </section>
         );
@@ -180,17 +177,7 @@ export function Jobs({ orderId, jobs, rules, desk, closed, link, invoiceCount, p
               {link.active ? `A customer link is live until ${longDate(link.expiresAt.slice(0, 10))}.` : "The last customer link has expired or was turned off."}
             </p>
           )}
-          <Panel title="Estimate">
-            <dl className="ml-auto w-full max-w-sm space-y-1 px-4 py-3 text-sm tabular-nums">
-              {[["Labor", approved.labor], ["Parts", approved.parts], ["Fees", approved.fees], [`Tax (${rules.taxRateBps / 100}%)`, approved.tax]].map(([label, value]) => (
-                <div key={label} className="flex justify-between"><dt className="text-muted">{label}</dt><dd>{money(value as number)}</dd></div>
-              ))}
-              <div className="flex justify-between border-t border-line-strong pt-2 text-base font-semibold"><dt>Approved, not yet invoiced</dt><dd>{money(approved.total)}</dd></div>
-              {pending.total > 0 && <div className="flex justify-between text-accent-strong"><dt>Waiting on customer</dt><dd>{money(pending.total)}</dd></div>}
-              <div className="flex justify-between text-muted"><dt>Gross profit before tax</dt><dd>{money(approved.subtotal - approved.cost)}</dd></div>
-            </dl>
-            <p className="border-t border-line px-4 py-3 text-sm text-muted">{unbilled ? "Approved work is ready. Send the invoice from the Invoice card." : invoiceCount ? "Invoices for this order are in the Invoice card." : "Once the customer approves a job, you can invoice it from the Invoice card."}</p>
-          </Panel>
+          <EstimateCard list={jobs} rules={rules} showProfit />
         </>
       )}
     </div>

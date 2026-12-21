@@ -78,7 +78,7 @@ export type RepairOrder = {
   jobs: Job[];
 };
 
-export type PaymentMethod = "Cash" | "Check" | "Bank transfer" | "Card on shop terminal";
+export type PaymentMethod = "Cash" | "Check" | "Bank transfer" | "Card on shop terminal" | "Other";
 
 export type Payment = { id: string; on: string; method: PaymentMethod; amountCents: number; reference: string };
 

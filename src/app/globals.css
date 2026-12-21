@@ -115,6 +115,13 @@
   select.input:disabled {
     @apply opacity-60;
   }
+  /* Inline validation message, placed under the field by FieldErrors. */
+  .field-error {
+    @apply mt-1.5 block text-sm font-medium text-bad;
+  }
+  .input[aria-invalid="true"] {
+    @apply border-bad;
+  }
   textarea.input {
     @apply min-h-24 py-2.5 leading-normal;
   }

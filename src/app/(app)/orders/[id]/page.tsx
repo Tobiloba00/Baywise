@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { FormDialog } from "@/components/form-dialog";
 import { Facts, Panel, Plate, StageBadge, TagHeader } from "@/components/ui";
 import { due, longDate, miles, stageName } from "@/lib/format";
+import { phoneLink } from "@/lib/phone";
 import { totals } from "@/lib/money";
 import { carName, getOrder, getWork, getWorkLog, listStaff, listStock, shopContext } from "@/lib/records";
 import type { Stage } from "@/lib/types";
@@ -37,7 +38,11 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         title={carName(vehicle)}
         actions={
           <>
-            {desk && <a href="#invoice" className="btn btn-secondary">Invoice</a>}
+            {desk && (ready > 0
+              ? <Link href={`/orders/${order.id}/invoice?n=draft`} className="btn btn-secondary">Invoice</Link>
+              : work.invoices.length > 0
+                ? <Link href={`/orders/${order.id}/invoice`} className="btn btn-secondary">Invoice</Link>
+                : <a href="#invoice" aria-disabled="true" title="Nothing is approved yet" className="btn btn-secondary opacity-50"><span>Invoice</span><span className="sr-only"> (disabled). Nothing is approved yet.</span></a>)}
             {canMove && <StageSelect id={order.id} stage={order.stage} choices={choices} />}
         {desk && (
           <FormDialog
@@ -66,7 +71,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-6">
           <Jobs parts={parts} orderId={order.id} jobs={work.jobs} rules={shop} desk={desk} closed={order.stage === "closed"} link={work.link} invoiceCount={work.invoices.length} />
-          <WorkLog orderId={order.id} entries={log} stock={stock} jobs={pendingJobs} desk={desk} closed={order.stage === "closed"} />
+          <WorkLog orderId={order.id} entries={log} stock={stock} jobs={pendingJobs} desk={desk} closed={order.stage === "closed"} unapproved={!work.jobs.some((j) => j.approval === "approved")} />
           <Panel title="Customer concern">
             <p className="px-4 py-3">{order.concern}</p>
           </Panel>
@@ -100,7 +105,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             <Panel title="Customer" action={<Link href={`/customers/${customer.id}`} className="link text-sm">Open</Link>}>
               <Facts items={[
                 ["Name", customer.name],
-                ["Phone", customer.phone ? <a key="p" href={`tel:${customer.phone}`} className="link">{customer.phone}</a> : "None"],
+                ["Phone", customer.phone ? <span key="p" className="flex flex-wrap items-center gap-2"><a href={`tel:${phoneLink(customer.phone)}`} className="link">{customer.phone}</a>{customer.contact === "Text" && <a href={`sms:${phoneLink(customer.phone)}`} className="link">Text</a>}</span> : "None"],
                 ["Prefers", customer.contact],
               ]} />
             </Panel>

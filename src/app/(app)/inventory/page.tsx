@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { ListSkeleton } from "@/components/skeletons";
 import { Suspense } from "react";
 import { FormDialog } from "@/components/form-dialog";
 import { SearchList } from "@/components/search-list";
-import { Badge, EmptyState, PageHeader, Skeleton } from "@/components/ui";
+import { Badge, EmptyState, PageHeader } from "@/components/ui";
 import { listParts, shopContext } from "@/lib/records";
-import { money } from "@/lib/money";
+import { marginTenths, money } from "@/lib/money";
 import { partLocations, partNames } from "@/lib/suggest";
 import { addPart } from "../actions";
 import { StockControls } from "./stock";
@@ -29,6 +30,7 @@ async function Parts() {
       p.reorderAt,
       money(p.costCents),
       money(p.priceCents),
+      (() => { const m = marginTenths(p.priceCents, p.costCents); return m === null ? "-" : <span key="m" className={m < 0 ? "font-semibold text-bad" : ""}>{(m / 10).toFixed(1)}%</span>; })(),
       <StockControls key="c" part={p} />,
     ],
   }));
@@ -64,7 +66,7 @@ async function Parts() {
               </div>
             ))}
           </dl>
-          <SearchList rows={rows} groups={["All", "Low stock", "In stock"]} columns={["Part", "Number", "Location", "On hand", "Reorder at", "Cost", "Price", ""]} numeric={[3, 4, 5, 6, 7]} phone={{ title: 0, subtitle: 1, aside: 6, badge: 3, footer: 7 }} placeholder="Search part, number or location" noun="parts" />
+          <SearchList rows={rows} groups={["All", "Low stock", "In stock"]} columns={["Part", "Number", "Location", "On hand", "Low at", "Cost", "Price", "Margin", ""]} numeric={[3, 4, 5, 6, 7]} phone={{ title: 0, subtitle: 1, aside: 6, badge: 3, footer: 8 }} placeholder="Search part, number or location" noun="parts" />
         </>
       )}
     </>
@@ -73,7 +75,7 @@ async function Parts() {
 
 export default function InventoryPage() {
   return (
-    <Suspense fallback={<div className="panel"><Skeleton rows={6} /></div>}>
+    <Suspense fallback={<ListSkeleton cols={8} />}>
       <Parts />
     </Suspense>
   );

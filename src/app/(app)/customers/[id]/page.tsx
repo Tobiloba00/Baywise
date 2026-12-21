@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PhoneActions } from "@/components/phone-actions";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FormDialog } from "@/components/form-dialog";
@@ -22,7 +23,7 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
   return (
     <>
       <PageHeader back={{ href: "/customers", label: "Customers" }} title={customer.name} meta={`Customer since ${longDate(customer.since)}`}>
-        {customer.phone && <a href={`tel:${customer.phone}`} className="btn btn-secondary">Call</a>}
+        <PhoneActions phone={customer.phone} contact={customer.contact} />
         <FormDialog trigger="Edit" title="Edit customer" action={updateCustomer.bind(null, customer.id)} fields={customerFields(customer)} />
         <FormDialog trigger="Add vehicle" title="Add vehicle" variant="primary" action={addVehicle.bind(null, customer.id)} fields={vehicleFields()} />
       </PageHeader>

@@ -6,6 +6,8 @@ import { useOptimistic, useState, useTransition, type ReactNode } from "react";
 import { Bays } from "@/components/bays";
 import { EmptyState, Plate } from "@/components/ui";
 import { clock, dayName, due } from "@/lib/format";
+import { phoneLink } from "@/lib/phone";
+import { isLate as pastDue } from "@/lib/schedule";
 import type { Stage } from "@/lib/types";
 import { moveOrder } from "../actions";
 import { Timeline } from "./timeline";
@@ -21,6 +23,7 @@ export type Job = {
   plate: string;
   customer: string | null; // hidden from technicians
   phone: string | null;
+  contact: string | null;
   concern: string;
   tech: string | null;
   bay: number | null;
@@ -92,7 +95,7 @@ export function Board({ jobs: saved, now, desk }: { jobs: Job[]; now: string; de
   const [shown, setShown] = useState<Record<LaneKey, boolean>>({ waiting: true, ours: false, ready: false });
   const today = now.slice(0, 10);
 
-  const isLate = (job: Job) => job.stage !== "ready" && job.promised < now;
+  const isLate = (job: Job) => pastDue(job, now);
   const tone = (job: Job) => (isLate(job) ? s.toneLate : s[`tone_${laneOf(job)}`]);
 
   const move = (job: Job, to: OpenStage | null) => {
@@ -211,7 +214,8 @@ export function Board({ jobs: saved, now, desk }: { jobs: Job[]; now: string; de
                           </select>
                         </label>
                       )}
-                      {job.phone && <a href={`tel:${job.phone.replace(/\D/g, "")}`}>Call {job.phone}</a>}
+                      {job.phone && <a href={`tel:${phoneLink(job.phone)}`}>Call {job.phone}</a>}
+                      {job.phone && job.contact === "Text" && <a href={`sms:${phoneLink(job.phone)}`}>Text {job.phone}</a>}
                       <Link href={`/orders/${job.id}`}>Open order</Link>
                     </div>
                   </li>

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { ReportSkeleton } from "@/components/skeletons";
 import Link from "next/link";
 import { Suspense } from "react";
-import { EmptyState, PageHeader, Panel, Skeleton } from "@/components/ui";
+import { EmptyState, PageHeader, Panel } from "@/components/ui";
 import { hours, shortDate } from "@/lib/format";
 import { getReport, shopContext } from "@/lib/records";
 import { money } from "@/lib/money";
@@ -102,7 +103,7 @@ async function Figures({ searchParams }: { searchParams: Promise<{ days?: string
 
 export default function ReportsPage(props: { searchParams: Promise<{ days?: string }> }) {
   return (
-    <Suspense fallback={<div className="panel"><Skeleton rows={6} /></div>}>
+    <Suspense fallback={<ReportSkeleton />}>
       <Figures {...props} />
     </Suspense>
   );

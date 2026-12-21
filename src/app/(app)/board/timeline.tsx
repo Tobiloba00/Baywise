@@ -1,6 +1,7 @@
 import { clock } from "@/lib/format";
 import type { Job } from "./board";
 import s from "./board.module.css";
+import { isPromisedToday } from "@/lib/schedule";
 
 const hourOf = (value: string) => {
   const [h, m] = value.slice(11).split(":").map(Number);
@@ -13,7 +14,7 @@ const hourLabel = (h: number) => clock(`${h}:00`).replace(":00", "");
  * also shifted back by p% of its own width, so it can never leave the track.
  */
 export function Timeline({ jobs, now, tone, onPick }: { jobs: Job[]; now: string; tone: (job: Job) => string; onPick: (job: Job) => void }) {
-  const today = jobs.filter((j) => j.promised.startsWith(now.slice(0, 10)));
+  const today = jobs.filter((j) => isPromisedToday(j, now.slice(0, 10)));
   const times = [...today.map((j) => hourOf(j.promised)), hourOf(now)];
   const open = Math.min(8, ...times.map(Math.floor));
   const close = Math.max(18, ...times.map(Math.ceil));

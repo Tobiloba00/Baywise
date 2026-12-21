@@ -4,7 +4,8 @@ import { useState, useTransition } from "react";
 import { Phone } from "lucide-react";
 import { ApprovalBadge } from "@/components/ui";
 import type { CustomerView } from "@/lib/customer-view";
-import { due, hours } from "@/lib/format";
+import { due, hours, shortDate } from "@/lib/format";
+import { formatPhone, phoneLink } from "@/lib/phone";
 import { money, totals } from "@/lib/money";
 import type { Approval, Job } from "@/lib/types";
 import { answerEstimate } from "./actions";
@@ -23,6 +24,8 @@ export function Approve({ token, view }: { token: string; view: CustomerView }) 
     .filter((j) => statusOf(j.id, j.approval) === "approved")
     .map((j) => ({ id: j.id, title: j.title, note: j.note, approval: "approved", lines: j.lines.map((l) => ({ ...l, unitCostCents: 0 })) }));
   const sum = totals(approvedJobs, view.tax);
+  const allApproved = asked.length > 0 && asked.every((j) => choices[j.id] === "approved");
+  const phone = formatPhone(view.shop.phone);
 
   return (
     <div className="mx-auto max-w-xl px-4 pt-6 pb-40">
@@ -30,12 +33,26 @@ export function Approve({ token, view }: { token: string; view: CustomerView }) 
         <div>
           <p className="text-lg font-semibold">{view.shop.name}</p>
           {view.shop.address && <p className="text-sm text-muted">{view.shop.address}</p>}
+          {phone && <p className="text-sm text-muted">{phone}</p>}
         </div>
-        <a href={`tel:${view.shop.phone}`} className="btn btn-secondary"><Phone size={16} aria-hidden="true" />Call</a>
+        {phone && <a href={`tel:${phoneLink(view.shop.phone)}`} className="btn btn-secondary"><Phone size={16} aria-hidden="true" />Call</a>}
       </header>
 
-      <h1 className="mt-6 text-2xl font-semibold">{view.firstName}, here is what we found on your {view.vehicle}</h1>
-      <p className="mt-2 text-muted">You asked about: {view.concern} Estimate #{view.number}, ready by {due(view.promised).replace(/^T/, "t")} if approved today.</p>
+      <h1 className="mt-6 text-2xl font-semibold">{view.firstName}, here is your estimate for the {view.vehicle}</h1>
+      <p className="mt-2 text-muted">You told us: {view.concern} This is estimate #{view.number}.</p>
+      <p className="mt-1 font-medium">{view.promisedPassed ? "We'll confirm a ready time once you approve." : `We expect it ready ${due(view.promised).replace(/^T/, "t")} once you approve.`}</p>
+      {view.invoices.length > 0 && (
+        <ul className="mt-4 space-y-1 text-sm text-muted">
+          {view.invoices.map((i) => (
+            <li key={i.number}>{i.kind === "supplement" ? "Added work bill" : "Bill"} #{i.number}, sent {shortDate(i.sentOn)}: {money(i.totalCents)}{i.paidCents >= i.totalCents ? ", paid" : `, ${money(i.totalCents - i.paidCents)} left to pay`}</li>
+          ))}
+        </ul>
+      )}
+      {asked.length > 1 && !sent && (
+        <button type="button" onClick={() => setChoices(Object.fromEntries(asked.map((j) => [j.id, allApproved ? undefined : "approved"]).filter(([, v]) => v)) as Record<string, Approval>)} className="btn btn-secondary mt-5 min-h-12 w-full">
+          {allApproved ? "Clear my choices" : "Approve everything"}
+        </button>
+      )}
 
       <ul className="mt-6 space-y-4">
         {view.jobs.map((job) => {

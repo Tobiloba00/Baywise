@@ -12,6 +12,8 @@ type Raw = {
   vehicle: string;
   concern: string;
   promised: string;
+  promisedPassed?: boolean;
+  invoices?: { number: number; kind: "invoice" | "supplement"; sentOn: string; totalCents: number; paidCents: number }[];
   expiresAt: string;
   jobs: { id: string; title: string; note: string; approval: Approval; lines: { id: string; kind: LineKind; description: string; qtyHundredths: number; unitPriceCents: number }[] }[];
 };
@@ -25,6 +27,8 @@ export function customerView(raw: Raw) {
     vehicle: raw.vehicle,
     concern: raw.concern,
     promised: raw.promised,
+    promisedPassed: raw.promisedPassed === true,
+    invoices: (raw.invoices ?? []).map((i) => ({ number: i.number, kind: i.kind, sentOn: i.sentOn, totalCents: i.totalCents, paidCents: i.paidCents })),
     tax: rules,
     jobs: raw.jobs.map((job) => {
       const lines = job.lines.map((l) => ({

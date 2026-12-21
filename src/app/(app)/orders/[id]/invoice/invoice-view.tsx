@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
+import { Act } from "@/components/act";
 import { FormDialog } from "@/components/form-dialog";
 import { Badge, PageHeader, Panel } from "@/components/ui";
 import { hours, shortDate } from "@/lib/format";
 import { money } from "@/lib/money";
 import type { PaymentRecord } from "@/lib/records";
-import { recordPayment, voidPayment } from "../../../actions";
+import { recordPayment, sendInvoice, voidPayment } from "../../../actions";
 import { messageFor } from "./share";
 
 type Props = {
@@ -27,6 +28,12 @@ type Props = {
   today: string;
   owner: boolean;
   others: { number: number; kind: string; href: string }[];
+  /** Set while the invoice is still a draft: nothing is saved or locked yet. */
+  draft?: { orderId: string; first: boolean };
+  /** Every invoice on this order, to show original plus supplements. */
+  billing: { number: number; kind: "invoice" | "supplement"; total: number; paid: number }[];
+  /** Approved work that is not on any invoice yet. */
+  unbilled: boolean;
 };
 
 function Void({ id }: { id: string }) {
@@ -34,15 +41,21 @@ function Void({ id }: { id: string }) {
   const [busy, start] = useTransition();
   return (
     <>
-      <button type="button" disabled={busy} className="link text-xs" onClick={() => start(async () => setError((await voidPayment(id)).error ?? ""))}>Void</button>
+      <button type="button" disabled={busy} className="btn btn-quiet" onClick={() => start(async () => setError((await voidPayment(id)).error ?? ""))}>Void</button>
       {error && <span role="alert" className="block text-xs text-bad">{error}</span>}
     </>
   );
 }
 
-export function InvoiceView({ back, invoiceId, number, kind, sentOn, orderNumber, shop, customer, vehicle, jobs, sums, payments, paid, today, owner, others }: Props) {
+export function InvoiceView({ draft, billing, unbilled, back, invoiceId, number, kind, sentOn, orderNumber, shop, customer, vehicle, jobs, sums, payments, paid, today, owner, others }: Props) {
   const due = sums.total - paid;
   const label = kind === "supplement" ? "Supplement" : "Invoice";
+  const original = billing.find((b) => b.kind === "invoice");
+  const extras = billing.filter((b) => b.kind === "supplement" && b.number !== number);
+  const showSplit = kind === "supplement" || (draft && !draft.first);
+  const additionalTotal = (kind === "supplement" && !draft ? billing.filter((b) => b.kind === "supplement").reduce((a, b) => a + b.total, 0) : extras.reduce((a, b) => a + b.total, 0) + sums.total);
+  const grand = (original?.total ?? 0) + additionalTotal;
+  const grandPaid = billing.reduce((a, b) => a + b.paid, 0);
   const text = messageFor({ shopName: shop.name, name: customer?.name ?? "", car: vehicle, label, number, totalCents: sums.total, dueCents: due });
   // The browser names a saved PDF after the page title.
   const savePdf = () => {
@@ -55,25 +68,32 @@ export function InvoiceView({ back, invoiceId, number, kind, sentOn, orderNumber
   return (
     <>
       <div className="no-print">
-        <PageHeader back={{ href: back, label: `Repair order #${orderNumber}` }} title={`${label} #${number}`} meta={<span className="flex items-center gap-2">{due === 0 ? <Badge tone="ok">Paid</Badge> : <Badge tone="warn">Balance due</Badge>} Sent {shortDate(sentOn)}</span>}>
-          {customer?.email && <a href={`mailto:${customer.email}?subject=${encodeURIComponent(`${label} #${number} from ${shop.name}`)}&body=${encodeURIComponent(text)}`} className="btn btn-secondary">Email</a>}
-          {customer?.phone && <a href={`sms:${customer.phone.replace(/[^\d+]/g, "")}?&body=${encodeURIComponent(text)}`} className="btn btn-secondary">Text</a>}
-          <button type="button" className="btn btn-secondary" onClick={savePdf}>Save as PDF</button>
-          {due > 0 && (
+        <PageHeader back={{ href: back, label: `Repair order #${orderNumber}` }} title={draft ? `${label} draft` : `${label} #${number}`} meta={draft ? <span className="flex items-center gap-2"><Badge tone="neutral">Not sent yet</Badge> Review it, then send</span> : <span className="flex items-center gap-2">{due === 0 ? <Badge tone="ok">Paid</Badge> : <Badge tone="warn">Balance due</Badge>} <Badge tone="neutral">Locked</Badge> Sent {shortDate(sentOn)}</span>}>
+          {draft && <Act className="btn btn-primary" run={() => sendInvoice(draft.orderId)}>{draft.first ? "Send invoice" : "Send supplement"}</Act>}
+          {!draft && customer?.email && <a href={`mailto:${customer.email}?subject=${encodeURIComponent(`${label} #${number} from ${shop.name}`)}&body=${encodeURIComponent(text)}`} className="btn btn-secondary">Email</a>}
+          {!draft && customer?.phone && <a href={`sms:${customer.phone.replace(/[^\d+]/g, "")}?&body=${encodeURIComponent(text)}`} className="btn btn-secondary">Text</a>}
+          <button type="button" className="btn btn-secondary" onClick={savePdf}>{draft ? "Print draft" : "Save as PDF"}</button>
+          {!draft && due > 0 && (
             <FormDialog
               trigger="Record payment"
-              title="Record payment"
+              title={`Record payment on ${label.toLowerCase()} #${number}`}
               variant="primary"
               action={recordPayment.bind(null, invoiceId)}
               fields={[
                 { name: "amount", label: "Amount", value: (due / 100).toFixed(2) },
-                { name: "method", label: "Method", options: ["Cash", "Check", "Bank transfer", "Card on shop terminal"] },
+                { name: "method", label: "Method", options: [{ value: "Cash", label: "Cash" }, { value: "Card on shop terminal", label: "Card (shop terminal)" }, { value: "Check", label: "Check" }, { value: "Bank transfer", label: "Bank transfer" }, { value: "Other", label: "Other" }] },
                 { name: "date", label: "Date received", type: "date", value: today },
                 { name: "reference", label: "Reference", optional: true, placeholder: "Check number or note" },
               ]}
             />
           )}
         </PageHeader>
+        {unbilled && !draft && (
+          <p className="mb-4 flex flex-wrap items-center gap-3 rounded-md border border-line-strong bg-card px-4 py-3 text-sm">
+            <span>More approved work is not billed yet.</span>
+            <Link href={`${back}/invoice?n=draft`} className="btn btn-secondary">Review supplement</Link>
+          </p>
+        )}
         {others.length > 0 && (
           <nav aria-label="Invoices on this order" className="mb-4 flex flex-wrap gap-2 text-sm">
             {others.map((o) => <Link key={o.number} href={o.href} className="btn btn-quiet">{o.kind === "supplement" ? "Supplement" : "Invoice"} #{o.number}</Link>)}
@@ -120,6 +140,19 @@ export function InvoiceView({ back, invoiceId, number, kind, sentOn, orderNumber
         </article>
 
         <div className="no-print space-y-6">
+          {showSplit && (
+            <Panel title="Whole job">
+              <dl className="space-y-1 px-4 py-3 text-sm tabular-nums">
+                <div className="flex justify-between"><dt>Original invoice</dt><dd>{money(original?.total ?? 0)}</dd></div>
+                <div className="flex justify-between"><dt>Additional work</dt><dd>{money(additionalTotal)}</dd></div>
+                <div className="flex justify-between border-t border-line pt-1 font-semibold"><dt>New total</dt><dd>{money(grand)}</dd></div>
+                {!draft && <div className="flex justify-between"><dt>Paid so far</dt><dd>{money(grandPaid)}</dd></div>}
+              </dl>
+            </Panel>
+          )}
+          {draft ? (
+            <p className="rounded-md border border-line-strong bg-card px-4 py-3 text-sm">Sending locks these prices. A sent {label.toLowerCase()} is never edited; later work becomes a supplement.</p>
+          ) : (
           <Panel title="Payments">
             {payments.length === 0 ? (
               <p className="px-4 py-6 text-center text-sm text-muted">No payments recorded.</p>
@@ -141,7 +174,8 @@ export function InvoiceView({ back, invoiceId, number, kind, sentOn, orderNumber
               </ul>
             )}
           </Panel>
-          <p className="text-sm text-muted">A sent invoice is never edited. To add work, open the repair order and add a supplement. Payments are recorded by hand; an owner can void one entered by mistake.</p>
+          )}
+          {!draft && <p className="text-sm text-muted">This {label.toLowerCase()} is locked. To add work, approve it on the repair order and send a supplement. Payments are recorded by hand. For a part payment, change the amount. An owner can void one entered by mistake.</p>}
         </div>
       </div>
     </>

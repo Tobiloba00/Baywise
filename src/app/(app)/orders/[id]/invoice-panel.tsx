@@ -1,10 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Act } from "@/components/act";
 import { Badge, Panel } from "@/components/ui";
 import { money } from "@/lib/money";
-import { sendInvoice } from "../../actions";
 import { messageFor } from "./invoice/share";
 
 export type InvoiceLine = { number: number; kind: "invoice" | "supplement"; total: number; paid: number };
@@ -27,8 +25,8 @@ export function InvoicePanel({ orderId, invoices, readyCents, waitingCents, clos
         {readyCents > 0 ? (
           <div className="space-y-3 border-b border-line px-4 py-4">
             <p className="text-sm">Approved work ready to bill: <strong className="tabular-nums">{money(readyCents)}</strong> before tax.</p>
-            <Act className="btn btn-primary w-full" run={() => sendInvoice(orderId)}>{first ? "Send invoice" : "Send supplement"}</Act>
-            <p className="text-xs text-muted">This locks the prices. Later changes become a supplement.</p>
+            <Link href={`/orders/${orderId}/invoice?n=draft`} className="btn btn-primary w-full">{first ? "Review and send invoice" : "Review and send supplement"}</Link>
+            <p className="text-xs text-muted">You check the lines and tax first. Sending locks the prices.</p>
           </div>
         ) : first ? (
           <p className="border-b border-line px-4 py-4 text-sm text-muted">

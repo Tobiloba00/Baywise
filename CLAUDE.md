@@ -77,6 +77,9 @@ Live updates (Supabase Realtime, `Live` in the app layout; call `realtime.setAut
 - The service role key is `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`, used only by `src/lib/supabase/admin.ts` (server-only) to create staff logins.
 - If `supabase db push` cannot reach the database, apply a migration through the Management API (`scripts/sb.mjs`) and record it in `supabase_migrations.schema_migrations`.
 - Port 3100 on this machine belongs to another project; use 3200 for production-build checks.
+- Demo data: `npm run seed:demo` (re-runnable; only touches the shop named exactly "Demo Auto"). It prints the demo owner login; the password changes each run unless `DEMO_PASSWORD` is set. `scripts/phase-shots.mjs <label>` writes screenshots to `screenshots/phase1/<label>/` at 390, 768 and 1440.
+- Stock changes always carry a reason and are kept in `stock_moves` (`adjust_stock(part, change, reason)`). Payment methods include Other. `customer_estimate` also returns `promisedPassed` and a totals-only `invoices` list.
+- One definition of late and promised-today lives in `src/lib/schedule.ts`; Today and the board both use it. Phones are stored as (555) 123-4567 via `src/lib/phone.ts`. Browser validation bubbles are replaced by `FieldErrors` in the root layout.
 
 ## Defaults (change any of these)
 

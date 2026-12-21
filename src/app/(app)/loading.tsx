@@ -1,9 +1,5 @@
-import { Skeleton } from "@/components/ui";
+import { TodaySkeleton } from "@/components/skeletons";
 
 export default function Loading() {
-  return (
-    <div className="panel">
-      <Skeleton rows={8} />
-    </div>
-  );
+  return <TodaySkeleton />;
 }

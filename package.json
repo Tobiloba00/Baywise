@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --test tests/money.test.ts tests/time.test.ts",
+    "seed:demo": "node scripts/seed-demo.mjs",
+    "test": "node --test tests/money.test.ts tests/time.test.ts tests/schedule.test.ts",
     "test:rls": "node --test tests/rls.test.ts",
     "shots": "node scripts/shots.mjs",
     "shots:product": "node scripts/product-shots.mjs"

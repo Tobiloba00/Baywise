@@ -50,7 +50,8 @@ function NoteForm({ orderId }: { orderId: string }) {
 }
 
 /** Pick a part and a count. The count cannot go above what the owner has on the shelf. */
-function PartForm({ orderId, stock }: { orderId: string; stock: StockItem[] }) {
+function PartForm({ orderId, stock, unapproved }: { orderId: string; stock: StockItem[]; unapproved: boolean }) {
+  const [confirming, setConfirming] = useState(false);
   const available = stock.filter((s) => s.onHand > 0);
   const [partId, setPartId] = useState(available[0]?.id ?? "");
   const [count, setCount] = useState(1);
@@ -59,13 +60,14 @@ function PartForm({ orderId, stock }: { orderId: string; stock: StockItem[] }) {
   const part = available.find((s) => s.id === partId);
   const max = part?.onHand ?? 0;
   const used = Math.min(count, Math.max(max, 1));
+  const save = () => start(async () => { const result = await logPart(orderId, partId, used); setError(result.error ?? ""); setCount(1); setConfirming(false); });
 
   if (!stock.length) return <p className="text-sm text-muted">No parts are on the shelves yet. The front desk adds them under Inventory.</p>;
   if (!available.length) return <p className="text-sm text-muted">Everything on the shelves is out of stock.</p>;
   return (
     <div className="space-y-2">
       <label className="block text-sm font-semibold">Part used
-        <select className="input mt-1.5 font-normal" value={partId} onChange={(e) => { setPartId(e.target.value); setCount(1); }}>
+        <select className="input mt-1.5 font-normal" value={partId} onChange={(e) => { setPartId(e.target.value); setCount(1); setConfirming(false); }}>
           {available.map((s) => <option key={s.id} value={s.id}>{s.name}{s.sku ? ` (${s.sku})` : ""}, {s.onHand} on the shelf</option>)}
         </select>
       </label>
@@ -80,11 +82,21 @@ function PartForm({ orderId, stock }: { orderId: string; stock: StockItem[] }) {
           type="button"
           disabled={busy || !part}
           className="btn btn-secondary ml-auto"
-          onClick={() => start(async () => { const result = await logPart(orderId, partId, used); setError(result.error ?? ""); setCount(1); })}
+          onClick={() => (unapproved && !confirming ? setConfirming(true) : save())}
         >
           {busy ? "Saving" : "Log part used"}
         </button>
       </div>
+      {confirming && (
+        <div role="alertdialog" aria-label="Customer has not approved this yet" className="space-y-2 rounded-lg border border-warn bg-warn-soft p-3 text-sm">
+          <p className="font-semibold">Customer hasn&rsquo;t approved this yet</p>
+          <p>You can log the part now. The front desk will see that the work was not approved when they bill it.</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={busy} className="btn btn-secondary" onClick={save}>Log it anyway</button>
+            <button type="button" className="btn btn-quiet" onClick={() => setConfirming(false)}>Cancel</button>
+          </div>
+        </div>
+      )}
       {error && <p role="alert" className="text-sm text-bad">{error}</p>}
     </div>
   );
@@ -125,7 +137,7 @@ function Entry({ entry, desk, jobs }: { entry: LogEntry; desk: boolean; jobs: { 
   );
 }
 
-export function WorkLog({ orderId, entries, stock, jobs, desk, closed }: { orderId: string; entries: LogEntry[]; stock: StockItem[]; jobs: { id: string; title: string }[]; desk: boolean; closed: boolean }) {
+export function WorkLog({ orderId, entries, stock, jobs, desk, closed, unapproved }: { orderId: string; entries: LogEntry[]; stock: StockItem[]; jobs: { id: string; title: string }[]; desk: boolean; closed: boolean; unapproved: boolean }) {
   return (
     <div data-tour="worklog">
       <Panel title={desk ? "What the technician did" : "Log your work"}>
@@ -138,7 +150,7 @@ export function WorkLog({ orderId, entries, stock, jobs, desk, closed }: { order
           <div className="grid grid-cols-[minmax(0,1fr)] gap-5 border-t border-line bg-sunken p-4 sm:p-5">
             <NoteForm orderId={orderId} />
             <div className="border-t border-line pt-5" />
-            <PartForm orderId={orderId} stock={stock} />
+            <PartForm orderId={orderId} stock={stock} unapproved={unapproved} />
           </div>
         )}
       </Panel>

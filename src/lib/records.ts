@@ -1,4 +1,5 @@
 import "server-only";
+import { tidyPhone } from "./phone";
 import { getSession, requireMember } from "./session";
 import { wallClock, wallClockToUtc } from "./time";
 import type { Customer, Job, PaymentMethod, Stage } from "./types";
@@ -44,7 +45,7 @@ const toOrder = (row: any, timezone: string): Order => ({
   holdNote: row.hold_note,
   mileageIn: row.mileage_in,
   vehicle: row.vehicles,
-  customer: row.customers,
+  customer: row.customers && { ...row.customers, phone: tidyPhone(row.customers.phone ?? "") },
   tech: row.tech && { id: row.tech_id, name: row.tech.name },
 });
 
@@ -83,6 +84,7 @@ export async function listCustomers() {
   if (error) throw failed();
   return data.map(({ vehicle_ownership, ...c }: any) => ({
     ...(c as Pick<Customer, "id" | "name" | "phone" | "email" | "contact">),
+    phone: tidyPhone(c.phone ?? ""),
     cars: vehicle_ownership.filter((o: any) => !o.ended_on).map((o: any) => o.vehicles as CarRecord) as CarRecord[],
   }));
 }
@@ -96,6 +98,7 @@ export async function getCustomer(id: string) {
   const { vehicle_ownership, created_at, ...c } = data as any;
   return {
     ...(c as Pick<Customer, "id" | "name" | "phone" | "email" | "contact">),
+    phone: tidyPhone(c.phone ?? ""),
     since: wallClock(created_at, shop.timezone).slice(0, 10),
     cars: vehicle_ownership.map((o: any) => ({ ...(o.vehicles as CarRecord), past: Boolean(o.ended_on) })) as (CarRecord & { past: boolean })[],
   };

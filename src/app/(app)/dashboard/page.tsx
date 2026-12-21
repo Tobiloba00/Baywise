@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Bays } from "@/components/bays";
+import { missingSetup, SetupBanner } from "@/components/setup-banner";
 import { GettingStarted } from "@/components/getting-started";
 import { SampleShopButton } from "@/components/sample-shop-button";
 import { Badge, EmptyState, PageHeader, Panel, Plate, StageBadge } from "@/components/ui";
 import { boardStages, clock, dayName, due, stageName } from "@/lib/format";
+import { isLate, promisedList } from "@/lib/schedule";
 import { carName, listCustomers, listOrders, listParts, listVisits, shopContext, type Order } from "@/lib/records";
 import { NewOrder } from "../new-order";
 import { TodayCustomize } from "./customize";
@@ -13,7 +15,7 @@ import { todayPanels } from "./panels";
 export const metadata: Metadata = { title: "Today" };
 
 export default async function Dashboard() {
-  const { desk, role, now, today, name, prefs } = await shopContext();
+  const { desk, role, now, today, name, prefs, shop } = await shopContext();
   const hour = Number(now.slice(11, 13));
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
@@ -24,9 +26,11 @@ export default async function Dashboard() {
   ]);
   const lowParts = parts.filter((p) => p.onHand <= p.reorderAt);
   const open = orders.sort((a, b) => a.promised.localeCompare(b.promised));
-  const late = (o: Order) => o.stage !== "ready" && o.promised < now;
-  const promised = open.filter((o) => o.promised.startsWith(today) || late(o));
-  const attention = open.filter((o) => ["approval", "parts", "ready", "estimate"].includes(o.stage));
+  const late = (o: Order) => isLate(o, now);
+  const promised = promisedList(open, now);
+  // A car on the promised list is not listed a second time here.
+  const onPromised = new Set(promised.map((o) => o.id));
+  const attention = open.filter((o) => ["approval", "parts", "ready", "estimate"].includes(o.stage) && !onPromised.has(o.id));
   const who = (o: Order) => o.customer?.name ?? o.concern;
 
   const lateCount = open.filter(late).length;
@@ -78,7 +82,7 @@ export default async function Dashboard() {
     attention: open.length > 0 && (
       <Panel title="Needs your attention">
         {attention.length === 0 ? (
-          <EmptyState title="Nothing is stuck">Every open car is approved or being worked on.</EmptyState>
+          <EmptyState title="Nothing else is stuck">Every other open car is approved or being worked on.</EmptyState>
         ) : (
           <ul className="divide-y divide-line">
             {attention.map((o) => (
@@ -194,6 +198,8 @@ export default async function Dashboard() {
         {desk && !starting && <NewOrder today={today} />}
         <TodayCustomize all={panels.all} hidden={panels.hiddenKeys} />
       </PageHeader>
+
+      {desk && <SetupBanner todo={missingSetup(shop)} owner={role === "owner"} zeroLabor={shop.laborRateCents <= 0} />}
 
       {firstRun && (
         <GettingStarted

@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
+import { WeekSkeleton } from "@/components/skeletons";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Act } from "@/components/act";
-import { FormDialog } from "@/components/form-dialog";
-import { Badge, PageHeader, Plate, Skeleton } from "@/components/ui";
+import { Badge, PageHeader, Plate } from "@/components/ui";
 import { clock, dayName, shortDate } from "@/lib/format";
 import { visitReasons } from "@/lib/suggest";
 import { carName, listCustomers, listStaff, listVisits, shopContext } from "@/lib/records";
-import { bookAppointment, cancelAppointment, confirmAppointment } from "../actions";
+import { cancelAppointment, confirmAppointment } from "../actions";
+import { BookDialog } from "./book-dialog";
+import { WeekGrid } from "./week-grid";
 
 export const metadata: Metadata = { title: "Appointments" };
 
@@ -21,7 +23,10 @@ async function Week({ searchParams }: { searchParams: Promise<{ w?: string }> })
   // Weeks start on Monday. On a Sunday the current week starts today, so the days ahead are what shows.
   const monday = addDays(weekday(today) === 0 ? today : addDays(today, 1 - weekday(today)), offset * 7);
   const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
-  const [visits, customers, staff] = await Promise.all([listVisits(monday, addDays(monday, 7)), listCustomers(), listStaff()]);
+  // Fetch a few weeks so the booking form can see clashes and find the next free time past this week.
+  const [seen, customers, staff] = await Promise.all([listVisits(monday < today ? monday : today, addDays(monday > today ? monday : today, 35)), listCustomers(), listStaff()]);
+  const visits = seen.filter((v) => v.startsAt.slice(0, 10) >= monday && v.startsAt.slice(0, 10) < addDays(monday, 7));
+  const booked = seen.map((v) => ({ date: v.startsAt.slice(0, 10), start: Number(v.startsAt.slice(11, 13)) * 60 + Number(v.startsAt.slice(14, 16)), minutes: v.minutes, tech: v.tech }));
   const days = week.filter((d) => weekday(d) !== 0 || d === today || visits.some((v) => v.startsAt.startsWith(d))); // Sunday only when something is on
   const cars = customers.flatMap((c) => c.cars.map((v) => ({ value: v.id, label: `${c.name}, ${carName(v)}${v.plate ? ` (${v.plate})` : ""}` })));
 
@@ -31,28 +36,13 @@ async function Week({ searchParams }: { searchParams: Promise<{ w?: string }> })
         <Link href={`/appointments?w=${offset - 1}`} className="btn btn-secondary" scroll={false}>Earlier</Link>
         {offset !== 0 && <Link href="/appointments" className="btn btn-secondary">This week</Link>}
         <Link href={`/appointments?w=${offset + 1}`} className="btn btn-secondary" scroll={false}>Later</Link>
-        {cars.length > 0 && (
-          <FormDialog
-            trigger="Book appointment"
-            title="Book appointment"
-            submit="Book"
-            variant="primary"
-            action={bookAppointment}
-            fields={[
-              { name: "vehicle", label: "Customer and vehicle", options: cars, pick: true },
-              { name: "reason", label: "Reason", suggest: visitReasons },
-              { name: "date", label: "Date", type: "date", value: today },
-              { name: "time", label: "Time", type: "time", value: "09:00" },
-              { name: "minutes", label: "Minutes", type: "number", value: "60" },
-              { name: "tech", label: "Technician", optional: true, options: [{ value: "", label: "Unassigned" }, ...staff.map((s) => ({ value: s.id, label: s.name }))] },
-            ]}
-          />
-        )}
+        {cars.length > 0 && <BookDialog cars={cars} staff={staff.map((m) => ({ id: m.id, name: m.name }))} reasons={visitReasons} today={today} booked={booked} />}
       </PageHeader>
       {cars.length === 0 && <p className="panel mb-4 p-4 text-sm">Add a customer and vehicle first, then you can book them in.</p>}
 
-      {/* The week as a wall planner: one column per day on a laptop, one band per day on a phone. */}
-      <div className="grid gap-4 lg:grid-cols-3">
+      {/* Laptop: a planner with hours down the side. Phone: one band per day. */}
+      <WeekGrid days={days} visits={visits} today={today} />
+      <div className="grid gap-4 lg:hidden">
         {days.map((date) => {
           const day = visits.filter((v) => v.startsAt.startsWith(date));
           const isToday = date === today;
@@ -97,7 +87,7 @@ async function Week({ searchParams }: { searchParams: Promise<{ w?: string }> })
 
 export default function AppointmentsPage(props: { searchParams: Promise<{ w?: string }> }) {
   return (
-    <Suspense fallback={<div className="panel"><Skeleton rows={6} /></div>}>
+    <Suspense fallback={<WeekSkeleton />}>
       <Week {...props} />
     </Suspense>
   );

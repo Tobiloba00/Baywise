@@ -3,6 +3,7 @@
 import { refresh } from "@/lib/fresh";
 import { headers } from "next/headers";
 import { parseCents } from "@/lib/money";
+import { tidyPhone } from "@/lib/phone";
 import { randomInt } from "node:crypto";
 import { requireMember } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -26,7 +27,7 @@ export async function updateShop(_: Result, form: FormData): Promise<Result> {
     .from("shops")
     .update({
       name: field(form, "name"),
-      phone: field(form, "phone"),
+      phone: tidyPhone(field(form, "phone")),
       address: field(form, "address"),
       city: field(form, "city"),
       timezone,

@@ -227,10 +227,11 @@ add("a payment over the balance is refused", "writer", `select public.record_pay
 add("a payment dated in the future is refused", "writer", `select public.record_payment(':invMain', 100, 'Cash', ${today} + 3, '')`, { error: "future" });
 add("a zero payment is refused", "writer", `select public.record_payment(':invMain', 0, 'Cash', ${today}, '')`, { error: "check constraint" });
 add("an unknown method is refused", "writer", `select public.record_payment(':invMain', 100, 'Bitcoin', ${today}, '')`, { error: "invalid input" });
+add("a payment can be recorded as Other", "writer", `select public.record_payment(':invMain', 1, 'Other', ${today}, 'Gift card')`, { rows: 1 });
 add("a technician cannot record a payment", "techA", `select public.record_payment(':invMain', 100, 'Cash', ${today}, '')`, { error: "Only an owner" });
 add("a writer records a part payment", "writer", `select public.record_payment(':invMain', 10000, 'Check', ${today}, 'Check 1042')`, { rows: 1, save: "payOne" });
-add("the rest can be paid", "writer", `select public.record_payment(':invMain', 12855, 'Cash', ${today}, '')`, { rows: 1, save: "payTwo" });
-add("a paid invoice takes no more", "writer", `select public.record_payment(':invMain', 1, 'Cash', ${today}, '')`, { error: "more than" });
+add("the rest can be paid", "writer", `select public.record_payment(':invMain', 12854, 'Cash', ${today}, '')`, { rows: 1, save: "payTwo" });
+add("a paid invoice takes no more", "writer", `select public.record_payment(':invMain', 2, 'Cash', ${today}, '')`, { error: "more than" });
 add("a payment cannot be edited", "admin", "update public.payments set amount_cents = 1 where id = ':payTwo'", { error: "cannot be edited" });
 add("a payment cannot be deleted", "admin", "delete from public.payments where id = ':payTwo'", { error: "cannot be deleted" });
 add("a writer cannot void a payment", "writer", "select public.void_payment(':payOne')", { error: "Only an owner" });
@@ -255,7 +256,7 @@ add("only a hash is stored", "admin", "select 1 from public.approval_links where
 add("sending the link moves the order along", "admin", "select 1 from public.repair_orders where id = ':estOrder' and stage = 'approval'", { rows: 1 });
 add("a signed-out customer can open it", "anon", "select public.customer_estimate(':linkOne')", { rows: 1 });
 add("it shows both jobs", "anon", "select 1 where jsonb_array_length(public.customer_estimate(':linkOne')->'jobs') = 2", { rows: 1 });
-add("it carries exactly these fields", "anon", "select 1 where (select array_agg(k order by k) from jsonb_object_keys(public.customer_estimate(':linkOne')) k) = array['concern','expiresAt','firstName','jobs','number','promised','shop','tax','vehicle']", { rows: 1 });
+add("it carries exactly these fields", "anon", "select 1 where (select array_agg(k order by k) from jsonb_object_keys(public.customer_estimate(':linkOne')) k) = array['concern','expiresAt','firstName','invoices','jobs','number','promised','promisedPassed','shop','tax','vehicle']", { rows: 1 });
 add("jobs carry exactly these fields", "anon", "select 1 where (select array_agg(k order by k) from jsonb_object_keys(public.customer_estimate(':linkOne')->'jobs'->0) k) = array['approval','id','lines','note','title']", { rows: 1 });
 add("lines carry exactly these fields, with no cost", "anon", "select 1 where (select array_agg(k order by k) from jsonb_object_keys(public.customer_estimate(':linkOne')->'jobs'->0->'lines'->0) k) = array['description','id','kind','qtyHundredths','unitPriceCents']", { rows: 1 });
 add("the shop shows only its name, phone and address", "anon", "select 1 where (select array_agg(k order by k) from jsonb_object_keys(public.customer_estimate(':linkOne')->'shop') k) = array['address','name','phone']", { rows: 1 });
@@ -349,20 +350,23 @@ add("an appointment cannot point at another shop's vehicle", "admin", "insert in
 add("A adds a part", "ownerA", "select public.add_part('Oil filter', 'OF-1', 'A1', 5, 2, 400, 900)", { rows: 1, save: "partA" });
 add("B adds a part with the same number", "ownerB", "select public.add_part('Oil filter', 'OF-1', 'A1', 5, 2, 400, 900)", { rows: 1, save: "partB" });
 add("A cannot repeat a part number", "ownerA", "select public.add_part('Other', 'OF-1', '', 1, 0, 1, 1)", { error: "already on file" });
-add("A cannot adjust B's stock", "ownerA", "select public.adjust_stock(':partB', 1)", { error: "not found" });
+add("A cannot adjust B's stock", "ownerA", "select public.adjust_stock(':partB', 1, 'Count')", { error: "not found" });
 add("A cannot edit B's part", "ownerA", "select public.update_part(':partB', 'x', '', 0, 0, 0)", { error: "not found" });
-add("stock cannot go below zero", "ownerA", "select public.adjust_stock(':partA', -6)", { error: "only 5" });
-add("stock moves", "ownerA", "select public.adjust_stock(':partA', -2)", { rows: 1 });
+add("stock cannot go below zero", "ownerA", "select public.adjust_stock(':partA', -6, 'Used')", { error: "only 5" });
+add("stock moves", "ownerA", "select public.adjust_stock(':partA', -2, 'Recount after inventory')", { rows: 1 });
+add("a move needs a reason", "ownerA", "select public.adjust_stock(':partA', -1, '  ')", { error: "Say why" });
+add("a move cannot be zero", "ownerA", "select public.adjust_stock(':partA', 0, 'Nothing')", { error: "Choose how many" });
+add("the reason is kept with who made the move", "admin", "select 1 from public.stock_moves where part_id = ':partA' and reason = 'Recount after inventory' and change = -2 and by_name <> ''", { rows: 1 });
 add("and B's is untouched", "admin", "select 1 from public.parts where id = ':partB' and on_hand = 5 and shop_id = ':B'", { rows: 1 });
 add("a technician cannot add a part", "techA", "select public.add_part('x', '', '', 1, 0, 1, 1)", { error: "Only an owner or service writer" });
-add("a technician cannot adjust stock", "techA", "select public.adjust_stock(':partA', 1)", { error: "Only an owner or service writer" });
+add("a technician cannot adjust stock", "techA", "select public.adjust_stock(':partA', 1, 'Count')", { error: "Only an owner or service writer" });
 add("an owner reads the report", "ownerA", `select public.shop_report(${today} - 30, ${today} + 1)`, { rows: 1 });
 add("a writer cannot read the report", "writer", `select public.shop_report(${today} - 30, ${today} + 1)`, { error: "Only an owner" });
 add("a technician cannot read the report", "techA", `select public.shop_report(${today} - 30, ${today} + 1)`, { error: "Only an owner" });
 add("a signed-out visitor cannot read the report", "anon", `select public.shop_report(${today} - 30, ${today} + 1)`, { error: denied });
 add("the report covers only the caller's shop", "ownerB", `select 1 where (public.shop_report(${today} - 30, ${today} + 1)->>'sales')::int = 1200`, { rows: 1 });
 add("A's report is its own sales", "ownerA", `select 1 where (public.shop_report(${today} - 30, ${today} + 1)->>'sales')::int <> 1200`, { rows: 1 });
-for (const table of ["appointments", "parts"]) {
+for (const table of ["appointments", "parts", "stock_moves"]) {
   add(`A sees its own ${table}`, "ownerA", `select 1 where exists (select 1 from public.${table})`, { rows: 1 });
   add(`A cannot read B's ${table}`, "ownerA", `select id from public.${table} where shop_id = ':B'`, { rows: 0 });
   add(`B cannot read A's ${table}`, "ownerB", `select id from public.${table} where shop_id = ':A'`, { rows: 0 });
@@ -537,7 +541,7 @@ test("every public table has shop_id and row level security", async () => {
     from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind = 'r' order by 1`);
   // A new table must be added to the cases above before this list may change.
-  assert.deepEqual(tables, ["appointments", "approval_links", "customers", "invites", "invoice_lines", "invoices", "jobs", "line_items", "memberships", "parts", "payments", "repair_orders", "shops", "vehicle_ownership", "vehicles", "work_log"].map((name) => ({ name, rls: true, shop_id: true })));
+  assert.deepEqual(tables, ["appointments", "approval_links", "customers", "invites", "invoice_lines", "invoices", "jobs", "line_items", "memberships", "parts", "payments", "repair_orders", "shops", "stock_moves", "vehicle_ownership", "vehicles", "work_log"].map((name) => ({ name, rls: true, shop_id: true })));
 });
 
 cases.forEach((c, i) => {

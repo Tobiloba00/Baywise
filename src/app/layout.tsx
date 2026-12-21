@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Big_Shoulders, Geist, Geist_Mono } from "next/font/google";
+import { FieldErrors } from "@/components/field-errors";
 import "./globals.css";
 
 // Condensed signage type for titles and the big numbers, a clean sans for the interface, mono for plates and order numbers.
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable} antialiased`}>
-      <body className="font-sans">{children}</body>
+      <body className="font-sans">{children}<FieldErrors /></body>
     </html>
   );
 }

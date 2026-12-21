@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lineTotal, parseCents, totals } from "../src/lib/money.ts";
+import { estimateSummary, lineProfit, lineTotal, lossNotice, marginTenths, parseCents, totals } from "../src/lib/money.ts";
 import { customerView } from "../src/lib/customer-view.ts";
 import { invoices, orderById, shop } from "../src/lib/data.ts";
 
@@ -52,7 +52,7 @@ test("customer view carries no cost, notes or contact details, even if the sourc
   const view = customerView(leaky);
   const json = JSON.stringify(view);
   assert.doesNotMatch(json, /cost|internal|holdNote|email|margin/i);
-  assert.deepEqual(Object.keys(view).sort(), ["concern", "firstName", "jobs", "number", "promised", "shop", "tax", "vehicle"]);
+  assert.deepEqual(Object.keys(view).sort(), ["concern", "firstName", "invoices", "jobs", "number", "promised", "promisedPassed", "shop", "tax", "vehicle"]);
   assert.deepEqual(Object.keys(view.jobs[0].lines[0]).sort(), ["amount", "description", "id", "kind", "qtyHundredths", "unitPriceCents"]);
 });
 
@@ -73,4 +73,39 @@ test("a rounded line and tax add up to the cent", () => {
   );
   // The same job is checked in the database tests: subtotal 22830, tax 25, total 22855.
   assert.deepEqual([t.subtotal, t.tax, t.total], [22830, 25, 22855]);
+});
+
+test("a line that costs more than it charges is a loss", () => {
+  const line = { qtyHundredths: 200, unitCostCents: 3800, unitPriceCents: 3000 };
+  assert.equal(lineProfit(line), -1600);
+  assert.equal(lossNotice("2", "38.00", "30.00"), "You lose $16.00 on this line. The cost is higher than the price.");
+  assert.equal(lossNotice("2", "30.00", "38.00"), null);
+  assert.equal(lossNotice("2", "30.00", "30.00"), null);
+  assert.equal(lossNotice("", "38", "30"), null);
+});
+
+test("margin is profit over price", () => {
+  assert.equal(marginTenths(1000, 600), 400);
+  assert.equal(marginTenths(1000, 1200), -200);
+  assert.equal(marginTenths(0, 100), null);
+});
+
+test("the estimate groups jobs by answer and shows profit, negative when a loss", () => {
+  const rules = { taxRateBps: 1000, taxParts: true, taxLabor: false };
+  const line = (price: number, cost: number, kind: "labor" | "part" = "part") => ({ id: "l", kind, description: "x", qtyHundredths: 100, unitCostCents: cost, unitPriceCents: price });
+  const jobs = [
+    { id: "a", title: "A", note: "", approval: "approved" as const, lines: [line(10000, 6000)] },
+    { id: "b", title: "B", note: "", approval: "pending" as const, lines: [line(3000, 3800)] },
+    { id: "c", title: "C", note: "", approval: "declined" as const, lines: [line(5000, 1000)] },
+    { id: "d", title: "Draft", note: "", approval: "pending" as const, lines: [] },
+  ];
+  const sum = estimateSummary(jobs, rules);
+  assert.equal(sum.approved.total, 11000);
+  assert.equal(sum.approved.profit, 4000);
+  assert.equal(sum.waiting.profit, -800);
+  assert.equal(sum.waiting.count, 1);
+  assert.equal(sum.declined.total, 5500);
+  assert.equal(sum.all.count, 3);
+  assert.equal(sum.ifAll.subtotal, 13000);
+  assert.equal(sum.ifAll.profit, 3200);
 });

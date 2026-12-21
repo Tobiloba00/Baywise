@@ -2,6 +2,7 @@
 
 import { refresh } from "@/lib/fresh";
 import { parseCents } from "@/lib/money";
+import { tidyPhone } from "@/lib/phone";
 import { requireMember } from "@/lib/session";
 import type { Stage } from "@/lib/types";
 
@@ -28,7 +29,7 @@ async function done(to?: string): Promise<Saved> {
 
 const desk = () => requireMember(["owner", "service_writer"]);
 
-const customerFields = (form: FormData) => ({ name: text(form, "name"), phone: text(form, "phone"), email: text(form, "email"), contact: text(form, "contact") });
+const customerFields = (form: FormData) => ({ name: text(form, "name"), phone: tidyPhone(text(form, "phone")), email: text(form, "email"), contact: text(form, "contact") });
 
 export async function addCustomer(form: FormData): Promise<Saved> {
   const { supabase, shop } = await desk();
@@ -232,9 +233,16 @@ export async function addPart(form: FormData): Promise<Saved> {
   return error ? friendly(error) : done();
 }
 
-export async function adjustStock(id: string, change: number): Promise<Saved> {
+export async function adjustStock(id: string, form: FormData): Promise<Saved> {
   const { supabase } = await desk();
-  const { error } = await supabase.rpc("adjust_stock", { target_part: id, change });
+  const raw = text(form, "change").replaceAll(",", "").replace("\u2212", "-");
+  if (!/^[+-]?\d{1,6}$/.test(raw) || Number(raw) === 0) return { error: "Enter how many to add, or a minus number to take away." };
+  const why = text(form, "why");
+  const note = text(form, "note");
+  if (!why) return { error: "Say why the count changed." };
+  if (why === "Other" && !note) return { error: "Add a few words for Other." };
+  const reason = note ? `${why}: ${note}` : why;
+  const { error } = await supabase.rpc("adjust_stock", { target_part: id, change: Number(raw), reason });
   return error ? friendly(error) : done();
 }
 
@@ -302,7 +310,7 @@ export async function intakeCustomer(form: FormData): Promise<Saved> {
   if (hasCar && (year === null || mileage === null)) return { error: "Enter the year and mileage as numbers." };
   const { data, error } = await supabase.rpc("intake", {
     cust_name: text(form, "name"),
-    cust_phone: text(form, "phone"),
+    cust_phone: tidyPhone(text(form, "phone")),
     cust_email: text(form, "email"),
     cust_contact: text(form, "contact") || "Call",
     car_year: year,
