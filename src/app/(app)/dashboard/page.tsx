@@ -34,12 +34,11 @@ export default async function Dashboard() {
   const who = (o: Order) => o.customer?.name ?? o.concern;
 
   const lateCount = open.filter(late).length;
-  const inBays = open.filter((o) => o.bay).length;
   const cards = [
-    { label: "Open orders", value: open.length, href: "/orders", tone: "neutral", word: "Open", note: `${inBays} in a bay` },
-    { label: "Awaiting approval", value: open.filter((o) => o.stage === "approval").length, href: "/board", tone: "accent", word: "Waiting", note: "The customer has the link" },
-    { label: "Ready for pickup", value: open.filter((o) => o.stage === "ready").length, href: "/board", tone: "ok", word: "Ready", note: "Call the customer" },
-    { label: "Late", value: lateCount, href: "/board", tone: lateCount > 0 ? "bad" : "neutral", word: lateCount > 0 ? "Late" : "On time", note: lateCount > 0 ? "Past the promised time" : "Nothing is past its time" },
+    { label: "Open cars", value: open.length, href: "/orders", tone: "neutral", word: "Open" },
+    { label: "Waiting on customer", value: open.filter((o) => o.stage === "approval").length, href: "/board", tone: "accent", word: "Waiting" },
+    { label: "Ready for pickup", value: open.filter((o) => o.stage === "ready").length, href: "/board", tone: "ok", word: "Ready" },
+    { label: "Late", value: lateCount, href: "/board", tone: "bad", word: "Late" },
   ] as const;
   const byStage = boardStages.map((stage) => ({ stage, count: open.filter((o) => o.stage === stage).length }));
   const most = Math.max(1, ...byStage.map((r) => r.count));
@@ -53,16 +52,15 @@ export default async function Dashboard() {
 
   const nodes: Record<string, React.ReactNode> = {
     kpis: open.length > 0 && (
-      <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {cards.map((card) => (
-          <li key={card.label}>
-            <Link href={card.href} className="panel block h-full p-5 transition-colors hover:bg-sunken">
-              <span className="flex min-h-10 items-start justify-between gap-2">
-                <span className="text-sm font-medium text-muted">{card.label}</span>
-                <Badge tone={card.tone}>{card.word}</Badge>
+      <ul className="figures grid-cols-2 lg:grid-cols-4">
+        {cards.map((card, i) => (
+          <li key={card.label} className={`border-line ${i % 2 ? "border-l" : ""} ${i > 1 ? "border-t lg:border-t-0" : ""} ${i > 0 ? "lg:border-l" : ""}`}>
+            <Link href={card.href} className="figure h-full">
+              <span className="fig block">{card.value}</span>
+              <span className="cap flex flex-wrap items-center gap-x-2 gap-y-1">
+                {card.label}
+                {card.value > 0 && card.tone === "bad" && <Badge tone={card.tone}>{card.word}</Badge>}
               </span>
-              <span className="mt-4 block font-display text-[4.5rem] leading-[0.85] font-extrabold tabular-nums">{card.value}</span>
-              <span className="mt-3 block text-sm text-muted">{card.note}</span>
             </Link>
           </li>
         ))}
@@ -147,7 +145,7 @@ export default async function Dashboard() {
     appointments: desk && (
       <Panel title="Appointments today" action={<Link href="/appointments" className="link text-sm">Schedule</Link>}>
         {visits.length === 0 ? (
-          <EmptyState title="Nothing booked today" />
+          <EmptyState art="planner" title="Nothing booked today" />
         ) : (
           <ul className="divide-y divide-line">
             {visits.map((v) => (

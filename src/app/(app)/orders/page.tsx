@@ -28,7 +28,7 @@ export default async function OrdersPage() {
       <PageHeader title="Repair orders">{desk && <NewOrder today={today} />}</PageHeader>
       {rows.length === 0 ? (
         <div className="panel">
-          <EmptyState art title={desk ? "No repair orders yet" : "Nothing is assigned to you"}>
+          <EmptyState art="clipboard" title={desk ? "No repair orders yet" : "Nothing is assigned to you"}>
             {desk ? "Open one when a car comes in. It will show here and on the job board." : "Jobs show here when the front desk gives you one."}
           </EmptyState>
         </div>

@@ -30,7 +30,7 @@ export default async function CustomersPage() {
       </PageHeader>
       {rows.length === 0 ? (
         <div className="panel">
-          <EmptyState art title="No customers yet">Add a customer, then their vehicle. After that you can open a repair order.</EmptyState>
+          <EmptyState art="tag" title="No customers yet">Add a customer, then their vehicle. After that you can open a repair order.</EmptyState>
         </div>
       ) : (
         <SearchList rows={rows} columns={["Name", "Phone", "Vehicles", "Prefers", "Repair orders"]} phone={{ title: 0, subtitle: 2, badge: 4 }} placeholder="Search name, phone, vehicle or plate" noun="customers" />

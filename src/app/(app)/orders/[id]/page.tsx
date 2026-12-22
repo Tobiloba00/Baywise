@@ -9,6 +9,7 @@ import { totals } from "@/lib/money";
 import { carName, getOrder, getWork, getWorkLog, listStaff, listStock, shopContext } from "@/lib/records";
 import type { Stage } from "@/lib/types";
 import { updateOrder } from "../../actions";
+import { EstimateCard } from "./estimate-card";
 import { InvoicePanel } from "./invoice-panel";
 import { Jobs } from "./jobs";
 import { WorkLog } from "./work-log";
@@ -68,7 +69,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <span>Promised {due(order.promised, today).replace(/^T/, "t")}</span>
       </TagHeader>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="min-w-0 space-y-6">
           <Jobs parts={parts} orderId={order.id} jobs={work.jobs} rules={shop} desk={desk} closed={order.stage === "closed"} link={work.link} invoiceCount={work.invoices.length} />
           <WorkLog orderId={order.id} entries={log} stock={stock} jobs={pendingJobs} desk={desk} closed={order.stage === "closed"} unapproved={!work.jobs.some((j) => j.approval === "approved")} />
@@ -87,6 +88,11 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         </div>
 
         <div className="grid items-start gap-6 md:grid-cols-2 lg:grid-cols-1">
+          {desk && work.jobs.length > 0 && (
+            <div className="md:col-span-2 lg:col-span-1">
+              <EstimateCard list={work.jobs} rules={shop} showProfit />
+            </div>
+          )}
           {desk && (
             <div className="md:col-span-2 lg:col-span-1">
               <InvoicePanel

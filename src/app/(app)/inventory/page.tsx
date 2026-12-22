@@ -55,7 +55,7 @@ async function Parts() {
         />
       </PageHeader>
       {parts.length === 0 ? (
-        <div className="panel"><EmptyState title="No parts yet">Add the parts you stock to see what is running low.</EmptyState></div>
+        <div className="panel"><EmptyState art="shelf" title="The shelves are empty">Add the parts you stock to see what is running low.</EmptyState></div>
       ) : (
         <>
           <dl className="figures mb-6 grid-cols-3">

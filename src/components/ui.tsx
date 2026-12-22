@@ -1,3 +1,4 @@
+import { Circle, CircleCheck, Hourglass, OctagonAlert, Wrench } from "lucide-react";
 import Link from "next/link";
 import { stageName } from "@/lib/format";
 import type { Approval, Stage } from "@/lib/types";
@@ -5,11 +6,14 @@ import type { Approval, Stage } from "@/lib/types";
 export function Logo({ className = "", markClass = "text-chrome" }: { className?: string; markClass?: string }) {
   return (
     <span className={`inline-flex items-center gap-2 font-display text-[1.75rem] leading-none font-extrabold ${className}`}>
-      {/* A car on a two-post lift: the mark is the thing the shop does all day. */}
-      <svg width="28" height="22" viewBox="0 0 28 22" aria-hidden="true" className={markClass}>
-        <path d="M2 21V2h3v19zM23 21V2h3v19z" fill="currentColor" />
-        <path d="M5 14h18v3H5z" fill="currentColor" opacity=".55" />
-        <path d="M7 11q0-2 2-2.500l2-3q.7-1 2-1h4q1.300 0 2 1l2 3q2 .5 2 2.500v1H7z" fill="currentColor" />
+      {/* A car raised on a two-post lift: posts, arms under the sills, wheels off the floor. */}
+      <svg width="36" height="28" viewBox="0 0 36 28" fill="none" aria-hidden="true" className={markClass}>
+        <rect x="1" y="1" width="3.500" height="26" rx="1" fill="currentColor" />
+        <rect x="31.500" y="1" width="3.500" height="26" rx="1" fill="currentColor" />
+        <rect x="4.500" y="19.500" width="27" height="2.500" fill="currentColor" opacity=".55" />
+        <path d="M8 16.500v-2.200q0-1.300 1.400-1.600l2.600-.5 3-3.700q.8-.9 2-.9h5q1.200 0 2 .9l2.600 3.300 2.200.6q1.200.3 1.200 1.600v2.500z" fill="currentColor" />
+        <circle cx="12.500" cy="17" r="2.600" fill="var(--color-surface)" stroke="currentColor" strokeWidth="1.600" />
+        <circle cx="26.500" cy="17" r="2.600" fill="var(--color-surface)" stroke="currentColor" strokeWidth="1.600" />
       </svg>
       Baywise
     </span>
@@ -115,13 +119,14 @@ const tones: Record<Tone, string> = {
   bad: "bg-bad-soft text-bad-strong ring-bad/40",
 };
 
-// Shape as well as colour, so a status survives a grey screen and colour blindness.
-const marks: Record<Tone, string> = { neutral: "○", ours: "●", accent: "◐", ok: "✓", warn: "◐", bad: "!" };
+// An icon as well as a word and a colour, so a status survives a grey screen and colour blindness.
+const marks: Record<Tone, typeof Circle> = { neutral: Circle, ours: Wrench, accent: Hourglass, ok: CircleCheck, warn: Hourglass, bad: OctagonAlert };
 
 export function Badge({ tone = "neutral", children }: { tone?: Tone; children: React.ReactNode }) {
+  const Icon = marks[tone];
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap ring-1 ring-inset ${tones[tone]}`}>
-      <span aria-hidden="true" className="text-[0.625rem] leading-none">{marks[tone]}</span>
+      <Icon aria-hidden="true" size={13} strokeWidth={2.4} className="shrink-0" />
       {children}
     </span>
   );
@@ -166,10 +171,65 @@ export function LiftArt({ className = "" }: { className?: string }) {
   );
 }
 
-export function EmptyState({ title, children, action, art = false }: { title: string; children?: React.ReactNode; action?: React.ReactNode; art?: boolean }) {
+const artProps = { viewBox: "0 0 240 124", "aria-hidden": true, fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+const yellow = { stroke: "var(--color-brand)", strokeWidth: 5 } as const;
+
+/** The illustration set: one line weight, ink with a yellow accent, drawn from the things in a shop. */
+export type ArtKind = "lift" | "shelf" | "tag" | "clipboard" | "chart" | "planner";
+export function Art({ kind = "lift", className = "" }: { kind?: ArtKind; className?: string }) {
+  if (kind === "lift") return <LiftArt className={className} />;
+  return (
+    <svg {...artProps} className={className}>
+      <path d="M8 112h224" />
+      {kind === "shelf" && (
+        <>
+          <path d="M30 12v100M210 12v100M30 46h180M30 86h180" />
+          <path d="M44 46V24h28v22zM78 46V32h20v14zM150 46V20h34v26z" />
+          <path d="M44 38h28" {...yellow} />
+          <path d="M40 86V60h36v26zM84 86V66h22v20zM150 86V62q0-4 4-4h16q4 0 4 4v24z" />
+          <path d="M150 72h24" {...yellow} />
+          <path d="M120 86V70h16v16" />
+        </>
+      )}
+      {kind === "tag" && (
+        <>
+          <path d="M84 14h72q8 0 8 8v82q0 8-8 8H84q-8 0-8-8V22q0-8 8-8z" />
+          <circle cx="120" cy="30" r="6" />
+          <path d="M96 52h48M96 66h32" />
+          <path d="M94 88h52v12H94z" {...yellow} />
+          <path d="M120 24V8M120 8c-14 0-24 6-24 6" />
+        </>
+      )}
+      {kind === "clipboard" && (
+        <>
+          <path d="M72 18h96q6 0 6 6v86H66V24q0-6 6-6z" />
+          <path d="M104 18v-6h32v6M104 18h32" />
+          <path d="M86 46h68M86 62h68M86 78h40" />
+          <path d="M86 94l8 8 16-18" {...yellow} />
+        </>
+      )}
+      {kind === "chart" && (
+        <>
+          <path d="M30 12v100M30 112h180" />
+          <path d="M48 112V84h22v28M84 112V64h22v48M120 112V74h22v38M192 112V40" />
+          <path d="M156 112V40h22v72" {...yellow} />
+        </>
+      )}
+      {kind === "planner" && (
+        <>
+          <path d="M44 22h152q6 0 6 6v84H38V28q0-6 6-6z" />
+          <path d="M38 44h164M80 22V10M160 22V10M80 44v68M120 44v68M160 44v68M38 78h164" />
+          <path d="M84 50h32v22H84z" {...yellow} />
+        </>
+      )}
+    </svg>
+  );
+}
+
+export function EmptyState({ title, children, action, art = false }: { title: string; children?: React.ReactNode; action?: React.ReactNode; art?: boolean | ArtKind }) {
   return (
     <div className="px-6 py-10 text-center">
-      {art && <LiftArt className="mx-auto mb-5 h-24 w-auto text-ink" />}
+      {art && <Art kind={art === true ? "lift" : art} className="mx-auto mb-5 h-24 w-auto text-ink" />}
       <p className={art ? "font-display text-4xl leading-none font-extrabold" : "font-display text-2xl leading-none font-extrabold"}>{title}</p>
       {children && <p className="mx-auto mt-1.5 max-w-xl text-sm text-balance text-muted">{children}</p>}
       {action && <div className="mt-5 flex flex-wrap justify-center gap-2">{action}</div>}

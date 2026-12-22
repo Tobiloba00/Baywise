@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Badge } from "@/components/ui";
 import s from "./bays.module.css";
 
 export type Bay = { bay: number; car?: { vehicle: string; who: string | null; href?: string } };
@@ -34,5 +35,36 @@ export function Bays({ bays }: { bays: Bay[] }) {
         );
       })}
     </ol>
+  );
+}
+
+export type MapBay = { bay: number; car?: { id: string; vehicle: string; plate: string; who: string | null; stage: string; tone: "ours" | "accent" | "ok" | "bad"; when: string; late: boolean } };
+
+/** The floor plan for the job board: each bay is a stall with its car seen from above, who has it, what stage, and when it is promised. */
+export function BayMap({ bays, outside }: { bays: MapBay[]; outside: number }) {
+  return (
+    <section aria-label="Bay map" className={s.map}>
+      <ol className={s.stalls}>
+        {bays.map(({ bay, car }) => (
+          <li key={bay} className={car ? s.stall : `${s.stall} ${s.empty}`}>
+            <span className={s.stallNo}><span className="sr-only">Bay </span>{bay}</span>
+            {car ? (
+              <Link href={`/orders/${car.id}`} className={s.stallCar}>
+                <TopCar />
+                <b className={s.stallName}>{car.vehicle}</b>
+                <span className={s.stallMeta}>{car.plate && <span className="plate">{car.plate}</span>}<span>{car.who ?? "No technician"}</span></span>
+                <span className={s.stallFoot}>
+                  <Badge tone={car.late ? "bad" : car.tone}>{car.late ? "Late" : car.stage}</Badge>
+                  <span className={car.late ? s.lateTime : undefined}>{car.when}</span>
+                </span>
+              </Link>
+            ) : (
+              <span className={s.stallCar}><b className={s.free2}>Free</b><span className={s.stallMeta}>Nothing on this lift</span></span>
+            )}
+          </li>
+        ))}
+      </ol>
+      <p className={s.outside}>{outside === 0 ? "Every open car is in a bay or done." : `${outside} open ${outside === 1 ? "car is" : "cars are"} not in a bay.`}</p>
+    </section>
   );
 }

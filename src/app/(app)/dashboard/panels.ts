@@ -17,7 +17,8 @@ export function todayPanels(desk: boolean, prefs: Record<string, unknown>) {
   const saved = (prefs.today ?? {}) as Layout;
   const allowed = panelList.filter((p) => desk || !p.desk);
   const order = [...(saved.order ?? []).filter((k) => allowed.some((p) => p.key === k)), ...allowed.map((p) => p.key).filter((k) => !(saved.order ?? []).includes(k))];
-  const hiddenKeys = (saved.hidden ?? []).filter((k) => allowed.some((p) => p.key === k));
+  // A lean Today by default: the bays live on the job board and the stage chart is one tap away in Customize.
+  const hiddenKeys = (saved.hidden ?? ["bays", "stages"]).filter((k) => allowed.some((p) => p.key === k));
   const all = order.map((k) => allowed.find((p) => p.key === k)!);
   return { all, hiddenKeys, visible: all.filter((p) => !hiddenKeys.includes(p.key)) };
 }

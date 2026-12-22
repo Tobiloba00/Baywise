@@ -57,10 +57,15 @@
   ::selection {
     background: #f2b705;
   }
+  /* Keyboard focus: an ink ring with a cream gap, visible on putty, cream, yellow and ink alike. */
   :focus-visible {
     outline: 3px solid var(--color-ink);
     outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--color-surface);
     border-radius: 4px;
+  }
+  .btn:focus-visible {
+    border-radius: 8px;
   }
   h1,
   h2,
@@ -94,7 +99,11 @@
     @apply bg-brand text-chrome shadow-[inset_0_-2px_0_rgb(28_27_25/0.2)] hover:bg-brand-strong;
   }
   .btn-secondary {
-    @apply bg-surface text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:bg-sunken hover:shadow-[inset_0_0_0_1px_var(--color-chrome)];
+    @apply bg-surface text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:bg-sunken hover:shadow-[inset_0_0_0_1px_var(--color-chrome)] active:bg-line;
+  }
+  /* Row actions: ink, so the one yellow button on a screen stays the main action. */
+  .btn-ink {
+    @apply bg-chrome text-surface hover:bg-chrome-2;
   }
   .btn-quiet {
     @apply text-ink-2 hover:bg-black/5 hover:text-ink;

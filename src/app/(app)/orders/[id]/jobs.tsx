@@ -9,7 +9,6 @@ import { lossNotice, money, totals } from "@/lib/money";
 import type { WorkJob } from "@/lib/records";
 import type { Shop } from "@/lib/types";
 import { jobTitles } from "@/lib/suggest";
-import { EstimateCard } from "./estimate-card";
 import { LineCard, LineRow } from "./line-edit";
 import { addJob, addLine, addPartLine, decideJob, makeLink, revokeLink } from "../../actions";
 
@@ -139,7 +138,7 @@ export function Jobs({ orderId, jobs, rules, desk, closed, link, invoiceCount, p
               <>
                 <table className="data-table hidden sm:table">
                   <thead>
-                    <tr><th>Line</th><th className="num">Qty</th><th className="num">Cost</th><th className="num">Price</th><th className="num">Amount and profit</th>{editable && <th className="w-0"><span className="sr-only">Edit or remove</span></th>}</tr>
+                    <tr><th>Line</th><th className="num">Qty</th><th className="num">Cost</th><th className="num">Price</th><th className="num">Amount</th>{editable && <th className="w-0"><span className="sr-only">Edit or remove</span></th>}</tr>
                   </thead>
                   <tbody>
                     {job.lines.map((l) => <LineRow key={l.id} line={l} editable={editable} />)}
@@ -177,7 +176,6 @@ export function Jobs({ orderId, jobs, rules, desk, closed, link, invoiceCount, p
               {link.active ? `A customer link is live until ${longDate(link.expiresAt.slice(0, 10))}.` : "The last customer link has expired or was turned off."}
             </p>
           )}
-          <EstimateCard list={jobs} rules={rules} showProfit />
         </>
       )}
     </div>

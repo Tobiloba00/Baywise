@@ -73,3 +73,12 @@ These are the house rules. A screen that breaks one is unfinished. `node scripts
 **Motion and feedback**
 - Motion answers an action (press, open, save). Nothing animates on load. Reduced motion is respected.
 - Every save shows a result in words next to the control ("Saved.", or what went wrong and how to fix it). Every data screen has loading, empty and error states.
+
+## Phase 2 additions
+
+- Logo: a car raised on a two-post lift. Status badges carry an icon (lucide), a word and a colour. `Art` in `ui.tsx` is the illustration set (lift, shelf, tag, clipboard, chart, planner): one line weight, ink with a yellow accent.
+- One yellow button per screen. Row actions on the board are ink (`btn-ink`); green marks handing a car back.
+- The job board opens with a bay map (`BayMap`), then promised-today, then the three groups. A car that changes stage settles into place with a brief wash, only after a tap.
+- Today is lean by default: a row of four figures, what needs attention, promised today, appointments, low stock. The bays and stage chart are optional under Customize.
+- Order page: jobs on the left; estimate, invoice, customer and vehicle in a right column on a laptop.
+- Customer approval page: ink shop band, plain estimate wording, Approve everything, a total with tax, and a note that only approved work is billed.

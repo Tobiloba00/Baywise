@@ -129,7 +129,7 @@ export function StaffLoginForm() {
         <Field label="Login name"><input className="input" name="username" autoComplete="off" autoCapitalize="none" placeholder="Optional" /></Field>
         <Field label="Role"><select className="input" name="role" defaultValue="technician">{roleOptions}</select></Field>
         <div className="sm:col-span-2 lg:col-span-2"><Field label="Temporary password"><input className="input" name="password" autoComplete="off" placeholder="Leave blank and one is made for you" /></Field></div>
-        <button type="submit" disabled={pending} className="btn btn-primary">{pending ? "Creating" : "Create login"}</button>
+        <button type="submit" disabled={pending} className="btn btn-secondary">{pending ? "Creating" : "Create login"}</button>
       </form>
       <div className="mt-2"><Notice state={state} /></div>
       {state.password && <Credentials login={state.login!} password={state.password} intro="Give them these. They choose their own password the first time they sign in. This is shown only now." />}
@@ -145,7 +145,7 @@ export function InviteForm() {
       <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-[1fr_12rem_auto] sm:items-end">
         <Field label="Invite by email"><input className="input" type="email" name="email" required /></Field>
         <Field label="Role"><select className="input" name="role" defaultValue="technician">{roleOptions}</select></Field>
-        <button type="submit" disabled={pending} className="btn btn-primary">{pending ? "Creating" : "Create invite link"}</button>
+        <button type="submit" disabled={pending} className="btn btn-secondary">{pending ? "Creating" : "Create invite link"}</button>
       </form>
       <div className="mt-2"><Notice state={state} /></div>
       {state.link && (

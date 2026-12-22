@@ -1,17 +1,16 @@
-import { Badge, Panel } from "@/components/ui";
+import { Panel } from "@/components/ui";
 import { estimateSummary, marginTenths, money, type Estimate } from "@/lib/money";
 import type { Job, Shop } from "@/lib/types";
 
 const pct = (tenths: number | null) => (tenths === null ? "" : ` (${(tenths / 10).toFixed(1)}%)`);
 
-function Figure({ label, value, note, tone }: { label: string; value: string; note: string; tone?: "ok" | "warn" | "neutral" }) {
+function Figure({ label, value, note}: { label: string; value: string; note: string }) {
   return (
     <div className="px-4 py-4">
       <dt className="flex items-center justify-between gap-2 text-sm font-medium text-muted">
         <span className="one-line">{label}</span>
-        {tone && <Badge tone={tone}>{tone === "ok" ? "Approved" : tone === "warn" ? "Waiting" : "Declined"}</Badge>}
       </dt>
-      <dd className="mt-2 font-display text-[2.25rem] leading-none font-bold tabular-nums">{value}</dd>
+      <dd className="mt-2 font-display text-[2rem] leading-none font-bold tabular-nums">{value}</dd>
       <dd className="mt-1 text-xs text-muted">{note}</dd>
     </div>
   );
@@ -38,13 +37,13 @@ export function EstimateCard({ list, rules, showProfit }: { list: Job[]; rules: 
   const { approved, waiting, declined, all, ifAll } = estimateSummary(list, rules);
   return (
     <Panel title="Estimate">
-      <dl className="grid grid-cols-2 divide-line sm:grid-cols-4 sm:divide-x [&>div]:border-b [&>div]:border-line sm:[&>div]:border-b-0">
+      <dl className="grid grid-cols-2 divide-line [&>div]:border-b [&>div]:border-line [&>div:nth-child(odd)]:border-r [&>div:nth-last-child(-n+2)]:border-b-0">
         <Figure label="Total quoted" value={money(all.total)} note={`${jobs(all.count)}, with tax`} />
-        <Figure label="Approved" value={money(approved.total)} note={jobs(approved.count)} tone="ok" />
-        <Figure label="Waiting" value={money(waiting.total)} note={jobs(waiting.count)} tone="warn" />
-        <Figure label="Declined" value={money(declined.total)} note={jobs(declined.count)} tone="neutral" />
+        <Figure label="Approved" value={money(approved.total)} note={jobs(approved.count)} />
+        <Figure label="Waiting" value={money(waiting.total)} note={jobs(waiting.count)} />
+        <Figure label="Declined" value={money(declined.total)} note={jobs(declined.count)} />
       </dl>
-      <div className="grid gap-x-10 gap-y-4 border-t border-line px-4 py-4 text-sm tabular-nums md:grid-cols-2">
+      <div className="grid gap-y-5 border-t border-line px-4 py-4 text-sm tabular-nums">
         <dl className="space-y-1">
           <p className="mb-1 font-semibold">Approved work</p>
           {[["Labor", approved.labor], ["Parts", approved.parts], ["Fees", approved.fees], [`Tax (${rules.taxRateBps / 100}%)`, approved.tax]].map(([label, value]) => (

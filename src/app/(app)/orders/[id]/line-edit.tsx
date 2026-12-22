@@ -65,8 +65,8 @@ export function LineRow({ line, editable }: { line: Line; editable: boolean }) {
         <td className="num"><span className="font-medium">{money(lineTotal(line))}</span><span className="block text-xs text-muted">Profit <Profit line={line} /></span></td>
         {editable && (
           <td className="whitespace-nowrap">
-            <button type="button" className="btn btn-quiet" aria-expanded={editing} onClick={() => setEditing(!editing)}>Edit</button>
-            <Act run={() => removeLine(line.id)}>Remove</Act>
+            <button type="button" className="btn btn-quiet px-2.5" aria-expanded={editing} onClick={() => setEditing(!editing)}>Edit</button>
+            <Act className="btn btn-quiet px-2.5" run={() => removeLine(line.id)}>Remove</Act>
           </td>
         )}
       </tr>

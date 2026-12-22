@@ -3,7 +3,7 @@
 import { ChevronDown, Ellipsis } from "lucide-react";
 import Link from "next/link";
 import { useOptimistic, useState, useTransition, type ReactNode } from "react";
-import { Bays } from "@/components/bays";
+import { BayMap } from "@/components/bays";
 import { EmptyState, Plate } from "@/components/ui";
 import { clock, dayName, due } from "@/lib/format";
 import { phoneLink } from "@/lib/phone";
@@ -69,7 +69,7 @@ const lanes: { key: LaneKey; title: string; hint: string; icon: ReactNode; has: 
     icon: <Sign><path d="M11 4h26v6h-3c0 7-4 11-7 14 3 3 7 7 7 14h3v6H11v-6h3c0-7 4-11 7-14-3-3-7-7-7-14h-3z" /></Sign>,
   },
   {
-    key: "ours", title: "Our move", hint: "Write up, start or finish", has: ["estimate", "approved", "in_progress"],
+    key: "ours", title: "Ours to do", hint: "Write up, start or finish", has: ["estimate", "approved", "in_progress"],
     icon: <Sign><path d="M31 4a13 13 0 0 0-12 18L5 36a5.700 5.700 0 0 0 8 8l14-14A13 13 0 0 0 43 13l-8 8-7-2-2-7 8-8z" /></Sign>,
   },
   {
@@ -91,6 +91,7 @@ export function Board({ jobs: saved, now, desk }: { jobs: Job[]; now: string; de
   const [said, setSaid] = useState("");
   const [more, setMore] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
+  const [moved, setMoved] = useState<string | null>(null); // the row that just changed stage settles into place
   // Only phones collapse stage groups; the stylesheet shows every group on wider screens.
   const [shown, setShown] = useState<Record<LaneKey, boolean>>({ waiting: true, ours: false, ready: false });
   const today = now.slice(0, 10);
@@ -101,6 +102,7 @@ export function Board({ jobs: saved, now, desk }: { jobs: Job[]; now: string; de
   const move = (job: Job, to: OpenStage | null) => {
     if (job.stage === to) return;
     setMore(null);
+    setMoved(job.id);
     startMove(async () => {
       preview({ id: job.id, to });
       const { error } = await moveOrder(job.id, to ?? "closed");
@@ -121,18 +123,26 @@ export function Board({ jobs: saved, now, desk }: { jobs: Job[]; now: string; de
           <h1>Job board</h1>
           <p>{dayName(now)}, {clock(now.slice(11))}. {jobs.length} {jobs.length === 1 ? "car" : "cars"} open.</p>
         </div>
-        {/* A technician only sees their own cars, so a floor plan would call full bays free. */}
-        {desk && (
-          <div className={s.floor}>
-            <Bays
-              bays={[1, 2, 3, 4].map((bay) => {
-                const job = jobs.find((j) => j.bay === bay && j.stage !== "ready");
-                return { bay, car: job && { vehicle: job.vehicle, who: job.tech, href: `/orders/${job.id}` } };
-              })}
-            />
-          </div>
-        )}
       </header>
+
+      {/* A technician only sees their own cars, so a floor plan would call full bays free. */}
+      {desk && jobs.length > 0 && (
+        <BayMap
+          outside={jobs.filter((j) => !j.bay && j.stage !== "ready").length}
+          bays={[1, 2, 3, 4].map((bay) => {
+            const job = jobs.find((j) => j.bay === bay && j.stage !== "ready");
+            return {
+              bay,
+              car: job && {
+                id: job.id, vehicle: job.vehicle, plate: job.plate, who: job.tech, stage: stageLabel[job.stage],
+                tone: laneOf(job) === "waiting" ? "accent" : laneOf(job) === "ready" ? "ok" : "ours",
+                when: `${due(job.promised, today).replace(/,? \d+:\d+ [AP]M$/, "")} ${clock(job.promised.slice(11))}`,
+                late: isLate(job),
+              },
+            };
+          })}
+        />
+      )}
 
       {jobs.length > 0 && <Timeline jobs={jobs} now={now} tone={tone} onPick={pick} />}
 
@@ -175,7 +185,7 @@ export function Board({ jobs: saved, now, desk }: { jobs: Job[]; now: string; de
                 const action = desk || (floor && job.stage !== "ready") ? step[job.stage] : null;
                 const choices: OpenStage[] = desk ? (Object.keys(stageLabel) as OpenStage[]) : floor ? [...new Set([job.stage, ...floorStages])] : [];
                 return (
-                  <li key={job.id} id={job.id} className={picked === job.id ? `${s.row} ${s.picked}` : s.row}>
+                  <li key={job.id} id={job.id} className={[s.row, picked === job.id ? s.picked : "", moved === job.id ? s.settle : ""].join(" ").trim()}>
                     <p className={late ? `${s.when} ${s.late}` : s.when}>
                       <span className={s.day}>{due(job.promised, today).replace(/,? \d+:\d+ [AP]M$/, "")}</span>
                       <span className={s.hour}>{clock(job.promised.slice(11))}</span>

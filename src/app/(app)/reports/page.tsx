@@ -37,7 +37,7 @@ async function Figures({ searchParams }: { searchParams: Promise<{ days?: string
         ))}
       </PageHeader>
       {r.invoices.length === 0 ? (
-        <div className="panel"><EmptyState art title="No invoices sent in this period">Reports fill in as invoices go out. Try a longer range.</EmptyState></div>
+        <div className="panel"><EmptyState art="chart" title="No invoices sent in this period">Reports fill in as invoices go out. Try a longer range.</EmptyState></div>
       ) : (
         <>
           <dl className="figures mb-6 grid-cols-2 lg:grid-cols-4">
