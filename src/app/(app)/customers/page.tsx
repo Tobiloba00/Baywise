@@ -19,7 +19,7 @@ export default async function CustomersPage() {
       id: c.id,
       href: `/customers/${c.id}`,
       search: `${c.name} ${c.phone} ${c.email} ${names} ${c.cars.map((v) => v.plate).join(" ")}`,
-      cells: [c.name, c.phone || "No phone", c.cars.length ? <span key="v" className="flex flex-wrap items-center gap-x-2.5 gap-y-1">{names}{c.cars.length === 1 && <Plate>{c.cars[0].plate}</Plate>}</span> : "No vehicles", c.contact, count ? <Badge key="o" tone="neutral">{count} open</Badge> : <span key="o" className="text-muted">None</span>],
+      cells: [<span key="n" className="flex items-center gap-3"><span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full bg-ours-soft text-xs font-semibold text-ink">{c.name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</span><span className="font-medium">{c.name}</span></span>, c.phone || "No phone", c.cars.length ? <span key="v" className="flex flex-wrap items-center gap-x-2.5 gap-y-1">{names}{c.cars.length === 1 && <Plate>{c.cars[0].plate}</Plate>}</span> : "No vehicles", c.contact, count ? <Badge key="o" tone="neutral">{count} open</Badge> : <span key="o" className="text-muted">None</span>],
     };
   });
 

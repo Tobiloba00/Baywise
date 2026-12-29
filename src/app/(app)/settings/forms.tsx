@@ -70,23 +70,33 @@ export function StaffRow({ userId, name, email, role, isMe, login, deskAccess }:
   const [roleState, onRole, savingRole] = useSubmit<Result>(changeRole, {});
   const [removeState, onRemove, removing] = useSubmit<Result>(removeStaff, {});
   const [confirming, setConfirming] = useState(false);
+  const autosave = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => e.currentTarget.form?.requestSubmit();
   return (
-    <li className="px-4 py-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="min-w-0 flex-1 basis-56">
-          <span className="block font-semibold">{name}{isMe && <span className="font-normal text-muted"> (you)</span>}</span>
-          <span className="block truncate text-sm text-muted">{email}</span>
+    <li className="px-5 py-4">
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+        <span className="flex min-w-0 items-center gap-3">
+          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-chrome font-semibold text-surface">{name.trim().charAt(0).toUpperCase()}</span>
+          <span className="min-w-0">
+            <span className="block truncate font-semibold">{name}{isMe && <span className="font-normal text-muted"> (you)</span>}</span>
+            <span className="block truncate text-sm text-muted">{login ? <>Staff ID <span className="font-mono text-ink">{login}</span></> : email}</span>
+          </span>
         </span>
-        <div className="flex max-w-full flex-wrap items-center gap-2">
-          <form onSubmit={onRole} className="pair">
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          {/* Changing the role saves it straight away. */}
+          <form onSubmit={onRole}>
             <input type="hidden" name="userId" value={userId} />
-            <select key={role} name="role" defaultValue={role} aria-label={`Role for ${name}`} className="input w-40">{roleOptions}</select>
-            <button type="submit" disabled={savingRole} className="btn btn-secondary">Update</button>
+            <select key={role} name="role" defaultValue={role} disabled={savingRole} onChange={autosave} aria-label={`Role for ${name}`} className="input w-44">{roleOptions}</select>
           </form>
-          {!isMe && (confirming ? (
-            <form onSubmit={onRemove} className="pair flex-wrap">
+          {login && (
+            <form onSubmit={onReset}>
               <input type="hidden" name="userId" value={userId} />
-              <button type="submit" disabled={removing} className="btn btn-secondary border-bad text-bad">Confirm removal</button>
+              <button type="submit" disabled={resetting} className="btn btn-quiet">{resetting ? "Resetting" : "Reset password"}</button>
+            </form>
+          )}
+          {!isMe && (confirming ? (
+            <form onSubmit={onRemove} className="pair">
+              <input type="hidden" name="userId" value={userId} />
+              <button type="submit" disabled={removing} className="btn btn-secondary text-bad-strong">Remove {name.split(" ")[0]}</button>
               <button type="button" className="btn btn-quiet" onClick={() => setConfirming(false)}>Keep</button>
             </form>
           ) : (
@@ -95,26 +105,17 @@ export function StaffRow({ userId, name, email, role, isMe, login, deskAccess }:
         </div>
       </div>
       {role === "technician" && (
-        <form onSubmit={onDesk} className="pair mt-2 flex-wrap text-sm">
+        <form onSubmit={onDesk} className="mt-3 sm:pl-13">
           <input type="hidden" name="userId" value={userId} />
-          <label className="inline-flex min-h-11 items-center gap-2 sm:whitespace-nowrap">
-            <input type="checkbox" name="deskAccess" defaultChecked={deskAccess} className="size-5 accent-ink" />
-            Also gets front desk tools (prices, parts, invoices)
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+            <input type="checkbox" role="switch" name="deskAccess" defaultChecked={deskAccess} disabled={savingDesk} onChange={autosave} className="peer sr-only" />
+            <span aria-hidden="true" className="relative h-6 w-11 shrink-0 rounded-full bg-line-strong transition-colors after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-surface after:shadow after:transition-transform peer-checked:bg-chrome peer-checked:after:translate-x-5 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink" />
+            Front desk tools: prices, parts and invoices
           </label>
-          <button type="submit" disabled={savingDesk} className="btn btn-secondary">Save</button>
-        </form>
-      )}
-      {login && (
-        <form onSubmit={onReset} className="mt-1 flex flex-wrap items-center gap-3 text-sm">
-          <input type="hidden" name="userId" value={userId} />
-          <span className="text-muted">Staff ID <span className="font-mono text-ink">{login}</span></span>
-          <button type="submit" disabled={resetting} className="btn btn-quiet">Reset password</button>
         </form>
       )}
       {resetState.password && <Credentials login={resetState.login!} password={resetState.password} intro="New temporary password. They must choose their own at next sign in." />}
-      <Notice state={deskState} />
-      <Notice state={roleState} />
-      <Notice state={removeState} />
+      <div className="sm:pl-13"><Notice state={deskState} /><Notice state={roleState} /><Notice state={removeState} /></div>
     </li>
   );
 }
@@ -122,14 +123,15 @@ export function StaffRow({ userId, name, email, role, isMe, login, deskAccess }:
 export function StaffLoginForm() {
   const [state, onSubmit, pending] = useSubmit<Result>(createStaff, {});
   return (
-    <div className="border-t border-line bg-sunken p-4">
-      <p className="mb-3 text-sm font-medium">Or give someone a login now, with no email needed</p>
-      <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_12rem] lg:items-end">
+    <div className="p-5">
+      <h3 className="text-[1.5rem]">Make a login now</h3>
+      <p className="mt-1 mb-4 text-sm text-muted">No email needed. They sign in with a staff ID.</p>
+      <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2">
         <Field label="Name"><input className="input" name="name" autoComplete="off" required /></Field>
         <Field label="Login name"><input className="input" name="username" autoComplete="off" autoCapitalize="none" placeholder="Optional" /></Field>
         <Field label="Role"><select className="input" name="role" defaultValue="technician">{roleOptions}</select></Field>
-        <div className="sm:col-span-2 lg:col-span-2"><Field label="Temporary password"><input className="input" name="password" autoComplete="off" placeholder="Leave blank and one is made for you" /></Field></div>
-        <button type="submit" disabled={pending} className="btn btn-secondary">{pending ? "Creating" : "Create login"}</button>
+        <Field label="Temporary password"><input className="input" name="password" autoComplete="off" placeholder="Made for you if blank" /></Field>
+        <div className="sm:col-span-2"><button type="submit" disabled={pending} className="btn btn-secondary">{pending ? "Creating" : "Create login"}</button></div>
       </form>
       <div className="mt-2"><Notice state={state} /></div>
       {state.password && <Credentials login={state.login!} password={state.password} intro="Give them these. They choose their own password the first time they sign in. This is shown only now." />}
@@ -141,11 +143,13 @@ export function InviteForm() {
   const [state, onSubmit, pending] = useSubmit<Result>(inviteStaff, {});
   const [copied, setCopied] = useState("");
   return (
-    <div className="border-t border-line bg-sunken p-4">
-      <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-[1fr_12rem_auto] sm:items-end">
-        <Field label="Invite by email"><input className="input" type="email" name="email" required /></Field>
+    <div className="p-5">
+      <h3 className="text-[1.5rem]">Invite by email</h3>
+      <p className="mt-1 mb-4 text-sm text-muted">You get a link to send them. It works once, for 7 days.</p>
+      <form onSubmit={onSubmit} className="grid gap-3">
+        <Field label="Email"><input className="input" type="email" name="email" required /></Field>
         <Field label="Role"><select className="input" name="role" defaultValue="technician">{roleOptions}</select></Field>
-        <button type="submit" disabled={pending} className="btn btn-secondary">{pending ? "Creating" : "Create invite link"}</button>
+        <div><button type="submit" disabled={pending} className="btn btn-secondary">{pending ? "Creating" : "Create invite link"}</button></div>
       </form>
       <div className="mt-2"><Notice state={state} /></div>
       {state.link && (

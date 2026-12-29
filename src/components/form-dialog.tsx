@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition, useEffect } from "react";
 import { formatPhone } from "@/lib/phone";
 import { feeLines, laborLines, modelsFor, partLines } from "@/lib/suggest";
 import { Combo } from "./combo";
@@ -37,7 +37,7 @@ export { formatPhone };
  * A button that opens a form. Without `action` or `onSave` it is a sample screen:
  * it says plainly that nothing is stored.
  */
-export function FormDialog({ trigger, title, submit = "Save", fields, onSave, action, variant = "secondary", notice }: {
+export function FormDialog({ trigger, title, submit = "Save", fields, onSave, action, variant = "secondary", notice, startOpen = false }: {
   trigger: React.ReactNode;
   title: string;
   submit?: string;
@@ -47,6 +47,8 @@ export function FormDialog({ trigger, title, submit = "Save", fields, onSave, ac
   variant?: "primary" | "secondary" | "quiet";
   /** A warning to show while the form is filled in, from what has been typed so far. It does not block saving. */
   notice?: (values: Record<string, string>) => string | null;
+  /** Open as soon as the page loads, for example from the top bar's New menu. */
+  startOpen?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -56,6 +58,8 @@ export function FormDialog({ trigger, title, submit = "Save", fields, onSave, ac
 
   const [saving, startSaving] = useTransition();
   const router = useRouter();
+
+  useEffect(() => { if (startOpen) ref.current?.showModal(); }, [startOpen]);
 
   function close() {
     ref.current?.close();

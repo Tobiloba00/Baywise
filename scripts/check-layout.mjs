@@ -15,7 +15,9 @@ const audit = (laptop) => {
   const lines = (el) => {
     const range = document.createRange();
     range.selectNodeContents(el);
-    return new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top / 6))).size;
+    // Rects whose tops are within 6px of each other are one line (an icon and its text, a child span).
+    const tops = [...range.getClientRects()].filter((r) => r.width > 0).map((r) => r.top).sort((x, y) => x - y);
+    return tops.reduce((n, t, i) => (i === 0 || t - tops[i - 1] > 6 ? n + 1 : n), 0);
   };
   if (/This page didn.t load|Something went wrong|could not be found/i.test(document.body.innerText)) out.push("the screen shows an error or not-found message");
   if (document.documentElement.scrollWidth > window.innerWidth + 1) out.push(`page scrolls sideways (${document.documentElement.scrollWidth}px wide)`);

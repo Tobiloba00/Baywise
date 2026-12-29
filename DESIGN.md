@@ -18,16 +18,32 @@ A shop's records laid out like paint on a concrete floor: warm putty ground, cre
 
 ## Type
 
-- Display: Source Serif 4 at weight 400 only, never bold, tracking tightening as it grows (-0.015em panels, -0.025em page titles). Page titles, panel titles, car names, big numbers. An unlayered rule in `globals.css` holds the weight at 400 whatever utility an element carries.
-- Interface: Geist, 16px body, weights 400 and 500 (600 only for labels and small emphasis). Plates and order numbers: Geist Mono. Tabular numerals wherever numbers are compared.
+- Display: Big Shoulders (variable), 800, line-height about 0.9. Page titles, panel titles, car names, big numbers.
+- Interface: Geist, 16px body. Plates and order numbers: Geist Mono. Tabular numerals wherever numbers are compared.
+
+## Shell
+
+- Laptop: an ink sidebar (logo with a yellow mark, the shop, sections; the current page is a cream pill), and a top bar with one search for customers, plates, VINs, phones and order numbers (press /) and a New menu (repair order, customer, appointment, part). Search results live at `/search`.
+- Phone: an ink top bar with the logo and a search button, and the bottom tab bar.
+
+## Buttons
+
+- All buttons are pills. The main action (`btn-primary`) is lit glass: smoked ink with the shop's yellow and orange lights drifting slowly inside, a cream glint at the top, a thick rim, and a highlight that follows the cursor (`ButtonLight` in the root layout). Still one per screen.
+- `btn-secondary` is frosted cream glass with a bright top edge and a hairline rim. `btn-ink` is plain ink glass for row actions. Motion stops under reduced motion.
+- `GlowButton` (`components/glow-button.tsx`, WebGL2 with a CSS fallback, demo at `/design/glow`) is the full shader version for dark grounds.
 
 ## Shape
 
-- Buttons are full pills. The yellow pill is the main action; its partner is a ghost pill with a fine ink outline; row actions are ink pills.
-- Cards 24px (`.panel`, `.figures`, board groups, bay map), stalls and menus 20px, inputs and selects 16px, plates 6px.
-- Cards lie flat with a hairline `line` border. Only floating things (dialogs, menus, popovers, tour cards) get `--shadow-float`.
-- Status chips are pills with an icon and a word. Motion answers an action. Nothing animates on load. `prefers-reduced-motion` is respected.
-- `GlowButton` (`components/glow-button.tsx`, demo at `/design/glow`) is a dark-ground showpiece only; it is not used inside the app, where yellow stays the main action.
+- Cards 24px (`.panel`, `.figures`), inputs 16px, menus and dialogs float with `--shadow-float`; cards lie flat with a hairline border.
+
+## Screens
+
+- Board: Columns (one per stage, drag a card to move it), Bays (bay map and promised-today timeline) or List (grouped by who we wait on, also the phone view). The choice is remembered on the device.
+- Today: figures, then the promised-today agenda as the main column with attention, appointments and low stock in a rail.
+- Repair order: a stage stepper under the title, jump links (Jobs, Work log, Notes, Invoice), jobs on the left, estimate and invoice on the right.
+- Customer: figures (visits, open, cars, preference), a garage of car tiles, visit history, contact with call and text.
+- Settings: a contents list on the left; staff rows save role and front desk changes as they are made; add someone by invite or login side by side.
+- Reports: period switch, invoiced per day or week as bars, still owed, sales by type, hours by technician, invoices.
 
 ## Keep
 
@@ -77,11 +93,3 @@ These are the house rules. A screen that breaks one is unfinished. `node scripts
 - Motion answers an action (press, open, save). Nothing animates on load. Reduced motion is respected.
 - Every save shows a result in words next to the control ("Saved.", or what went wrong and how to fix it). Every data screen has loading, empty and error states.
 
-## Phase 2 additions
-
-- Logo: a car raised on a two-post lift. Status badges carry an icon (lucide), a word and a colour. `Art` in `ui.tsx` is the illustration set (lift, shelf, tag, clipboard, chart, planner): one line weight, ink with a yellow accent.
-- One yellow button per screen. Row actions on the board are ink (`btn-ink`); green marks handing a car back.
-- The job board opens with a bay map (`BayMap`), then promised-today, then the three groups. A car that changes stage settles into place with a brief wash, only after a tap.
-- Today is lean by default: a row of four figures, what needs attention, promised today, appointments, low stock. The bays and stage chart are optional under Customize.
-- Order page: jobs on the left; estimate, invoice, customer and vehicle in a right column on a laptop.
-- Customer approval page: ink shop band, plain estimate wording, Approve everything, a total with tax, and a note that only approved work is billed.

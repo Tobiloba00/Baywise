@@ -7,8 +7,9 @@ import { NewOrder } from "../new-order";
 
 export const metadata: Metadata = { title: "Repair orders" };
 
-export default async function OrdersPage() {
+export default async function OrdersPage({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
   const { desk, today } = await shopContext();
+  const { new: fresh } = await searchParams;
   const orders = await listOrders();
 
   const rows = orders.map((o) => {
@@ -25,7 +26,7 @@ export default async function OrdersPage() {
 
   return (
     <>
-      <PageHeader title="Repair orders">{desk && <NewOrder today={today} />}</PageHeader>
+      <PageHeader title="Repair orders">{desk && <NewOrder today={today} open={fresh === "1"} />}</PageHeader>
       {rows.length === 0 ? (
         <div className="panel">
           <EmptyState art="clipboard" title={desk ? "No repair orders yet" : "Nothing is assigned to you"}>

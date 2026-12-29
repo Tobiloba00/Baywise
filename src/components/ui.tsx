@@ -5,7 +5,7 @@ import type { Approval, Stage } from "@/lib/types";
 
 export function Logo({ className = "", markClass = "text-chrome" }: { className?: string; markClass?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2.5 font-display text-[1.75rem] leading-none ${className}`}>
+    <span className={`inline-flex items-center gap-2 font-display text-[1.75rem] leading-none font-extrabold ${className}`}>
       {/* A car raised on a two-post lift: posts, arms under the sills, wheels off the floor. */}
       <svg width="36" height="28" viewBox="0 0 36 28" fill="none" aria-hidden="true" className={markClass}>
         <rect x="1" y="1" width="3.500" height="26" rx="1" fill="currentColor" />
@@ -32,7 +32,7 @@ export function PageHeader({ title, meta, back, children }: {
   children?: React.ReactNode;
 }) {
   return (
-    <header className="mb-10 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+    <header className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
         {back && (
           <Link href={back.href} className="mb-2 inline-flex min-h-8 items-center text-sm font-medium text-muted hover:text-ink">
@@ -40,7 +40,7 @@ export function PageHeader({ title, meta, back, children }: {
             {back.label}
           </Link>
         )}
-        <h1 data-tour="page-title" className="text-[2.75rem] leading-[1.02] lg:text-[4rem]">{title}</h1>
+        <h1 data-tour="page-title" className="text-[3rem] leading-[0.92] lg:text-[4.25rem]">{title}</h1>
         {meta && <div className="mt-3 text-base text-muted">{meta}</div>}
       </div>
       {children && <div data-tour="page-actions" className="flex flex-wrap gap-2">{children}</div>}
@@ -62,13 +62,13 @@ export function TagHeader({ back, kicker, title, children, actions }: {
         <span aria-hidden="true" className="mr-1.5">&larr;</span>
         {back.label}
       </Link>
-      <header className="panel mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 p-6 lg:p-10">
+      <header className="panel mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 p-6 lg:p-8">
         <div className="min-w-0">
           <p className="flex items-center gap-2 font-mono text-sm font-medium text-ink-2">
             <span aria-hidden="true" className="size-2.5 bg-chrome" />
             {kicker}
           </p>
-          <h1 className="mt-3 text-[2.75rem] leading-[1.02] lg:text-[4rem]">{title}</h1>
+          <h1 className="mt-3 text-[3rem] leading-[0.92] lg:text-[4.5rem]">{title}</h1>
           {children && <div className="mt-4 flex flex-wrap items-center gap-3 text-muted">{children}</div>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -86,8 +86,8 @@ export function Panel({ title, action, children, className = "" }: {
   return (
     <section className={`panel overflow-hidden ${className}`}>
       {title && (
-        <div className="flex min-h-16 items-center justify-between gap-3 border-b border-line px-6 py-4">
-          <h2 className="text-[1.625rem] leading-tight">{title}</h2>
+        <div className="flex min-h-14 items-center justify-between gap-3 border-b border-line px-5 py-3">
+          <h2 className="text-[1.625rem] leading-none">{title}</h2>
           {action}
         </div>
       )}
@@ -100,7 +100,7 @@ export function Facts({ items }: { items: [string, React.ReactNode][] }) {
   return (
     <dl className="divide-y divide-line text-sm">
       {items.map(([term, value]) => (
-        <div key={term} className="flex justify-between gap-4 px-6 py-3">
+        <div key={term} className="flex justify-between gap-4 px-5 py-2.5">
           <dt className="text-muted">{term}</dt>
           <dd className="text-right font-medium">{value}</dd>
         </div>
@@ -125,7 +125,7 @@ const marks: Record<Tone, typeof Circle> = { neutral: Circle, ours: Wrench, acce
 export function Badge({ tone = "neutral", children }: { tone?: Tone; children: React.ReactNode }) {
   const Icon = marks[tone];
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset ${tones[tone]}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap ring-1 ring-inset ${tones[tone]}`}>
       <Icon aria-hidden="true" size={13} strokeWidth={2.4} className="shrink-0" />
       {children}
     </span>
@@ -229,8 +229,8 @@ export function Art({ kind = "lift", className = "" }: { kind?: ArtKind; classNa
 export function EmptyState({ title, children, action, art = false }: { title: string; children?: React.ReactNode; action?: React.ReactNode; art?: boolean | ArtKind }) {
   return (
     <div className="px-6 py-10 text-center">
-      {art && <Art kind={art === true ? "lift" : art} className="mx-auto mb-6 h-20 w-auto text-ink" />}
-      <p className={art ? "font-display text-[2rem] leading-tight" : "font-display text-[1.625rem] leading-tight"}>{title}</p>
+      {art && <Art kind={art === true ? "lift" : art} className="mx-auto mb-5 h-24 w-auto text-ink" />}
+      <p className={art ? "font-display text-4xl leading-none font-extrabold" : "font-display text-2xl leading-none font-extrabold"}>{title}</p>
       {children && <p className="mx-auto mt-1.5 max-w-xl text-sm text-balance text-muted">{children}</p>}
       {action && <div className="mt-5 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>
@@ -258,5 +258,46 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
       {children}
       {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
     </label>
+  );
+}
+
+const steps: { key: Stage[]; label: string }[] = [
+  { key: ["estimate"], label: "Estimate" },
+  { key: ["approval"], label: "Approval" },
+  { key: ["approved"], label: "Approved" },
+  { key: ["in_progress", "parts"], label: "In progress" },
+  { key: ["ready"], label: "Ready" },
+  { key: ["closed"], label: "Picked up" },
+];
+
+/** Where the car is in the shop's flow, as a row of steps. Waiting on parts shows on the In progress step. */
+export function StageSteps({ stage }: { stage: Stage }) {
+  const at = steps.findIndex((s) => s.key.includes(stage));
+  return (
+    <ol aria-label="Progress" className="flex w-full items-center gap-1 overflow-x-auto pb-1">
+      {steps.map((s, i) => {
+        const done = i < at;
+        const here = i === at;
+        const tone = here && stage === "parts" ? "bg-accent text-chrome" : here && stage === "approval" ? "bg-accent text-chrome" : here && stage === "ready" ? "bg-ok text-surface" : here ? "bg-chrome text-surface" : done ? "bg-ours-soft text-ink" : "bg-transparent text-muted ring-1 ring-line-strong ring-inset";
+        return (
+          <li key={s.label} aria-current={here ? "step" : undefined} className="flex shrink-0 items-center gap-1">
+            <span className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold whitespace-nowrap ${tone}`}>
+              {done && <CircleCheck size={13} aria-hidden="true" />}
+              {here && stage === "parts" ? "Needs parts" : s.label}
+            </span>
+            {i < steps.length - 1 && <span aria-hidden="true" className={`h-px w-4 ${i < at ? "bg-chrome" : "bg-line-strong"}`} />}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Jump links to the sections of a long record page. Sticks under the top bar on a laptop. */
+export function SectionNav({ items }: { items: [string, string][] }) {
+  return (
+    <nav aria-label="On this page" className="no-print sticky top-0 z-10 -mx-1 mb-5 flex gap-1 overflow-x-auto bg-paper/95 px-1 py-2 lg:top-16">
+      {items.map(([href, label]) => <a key={href} href={href} className="inline-flex min-h-9 shrink-0 items-center rounded-full px-3.5 text-sm font-medium text-ink-2 ring-1 ring-line-strong ring-inset hover:bg-surface hover:text-ink">{label}</a>)}
+    </nav>
   );
 }

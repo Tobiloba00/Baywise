@@ -123,22 +123,24 @@ export default async function Dashboard() {
         {promised.length === 0 ? (
           <EmptyState title="No cars are promised today" />
         ) : (
-          <ul className="divide-y divide-line">
+          // An agenda: the time on the left, a rail with a dot for each car, red when it is late.
+          <ol className="relative px-5 py-3 before:absolute before:top-5 before:bottom-5 before:left-[7.6rem] before:w-px before:bg-line-strong">
             {promised.map((o) => (
               <li key={o.id}>
-                <Link href={`/orders/${o.id}`} className="flex gap-4 px-5 py-3.5 text-sm hover:bg-sunken">
-                  <span className={`w-24 shrink-0 font-display text-2xl whitespace-nowrap leading-none font-extrabold tabular-nums ${late(o) ? "text-bad" : ""}`}>
+                <Link href={`/orders/${o.id}`} className="group relative grid grid-cols-[6.5rem_1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 rounded-2xl px-2 py-3 text-sm hover:bg-sunken">
+                  <span className={`font-display text-2xl leading-none font-extrabold whitespace-nowrap tabular-nums ${late(o) ? "text-bad" : ""}`}>
                     {o.promised.startsWith(today) ? clock(o.promised.slice(11)) : due(o.promised, today).replace(/,? \d+:\d+ [AP]M$/, "")}
-                    {late(o) && <span className="block font-sans text-xs font-bold">Late</span>}
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{carName(o.vehicle)}</span>
-                    <span className="block text-muted">{who(o)}. {o.tech?.name ?? "No technician"}</span>
+                  <span aria-hidden="true" className={`relative z-10 mx-auto size-3 rounded-full ring-4 ring-surface group-hover:ring-sunken ${late(o) ? "bg-bad" : o.stage === "ready" ? "bg-ok" : "bg-chrome"}`} />
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{carName(o.vehicle)}</span>
+                    <span className="block truncate text-muted">{who(o)}. {o.tech?.name ?? "No technician"}</span>
                   </span>
+                  {late(o) ? <Badge tone="bad">Late</Badge> : <StageBadge stage={o.stage} />}
                 </Link>
               </li>
             ))}
-          </ul>
+          </ol>
         )}
       </Panel>
     ),
@@ -228,8 +230,10 @@ export default async function Dashboard() {
           b.wide ? (
             <div key={b.key}>{nodes[b.key]}</div>
           ) : (
-            <div key={b.keys.join()} className="gap-6 lg:columns-2">
-              {b.keys.map((k) => <div key={k} className="mb-6 break-inside-avoid">{nodes[k]}</div>)}
+            // The first panel in a run is the main column; the rest stack in a narrower rail beside it.
+            <div key={b.keys.join()} className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+              <div>{nodes[b.keys[0]]}</div>
+              {b.keys.length > 1 && <div className="space-y-6">{b.keys.slice(1).map((k) => <div key={k}>{nodes[k]}</div>)}</div>}
             </div>
           ),
         )}

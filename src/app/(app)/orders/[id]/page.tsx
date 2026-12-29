@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FormDialog } from "@/components/form-dialog";
-import { Facts, Panel, Plate, StageBadge, TagHeader } from "@/components/ui";
+import { Facts, Panel, Plate, SectionNav, StageBadge, StageSteps, TagHeader } from "@/components/ui";
 import { due, longDate, miles, stageName } from "@/lib/format";
 import { phoneLink } from "@/lib/phone";
 import { totals } from "@/lib/money";
@@ -67,12 +67,17 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <StageBadge stage={order.stage} />
         {vehicle.plate && <Plate>{vehicle.plate}</Plate>}
         <span>Promised {due(order.promised, today).replace(/^T/, "t")}</span>
+        {customer && <span>for <Link href={`/customers/${customer.id}`} className="link">{customer.name}</Link></span>}
+        <div className="mt-2 w-full min-w-0 basis-full"><StageSteps stage={order.stage} /></div>
       </TagHeader>
+
+      <SectionNav items={[["#jobs", "Jobs"], ["#worklog", "Work log"], ["#notes", "Notes"], ...(desk ? ([["#invoice", "Invoice"]] as [string, string][]) : [])]} />
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="min-w-0 space-y-6">
-          <Jobs parts={parts} orderId={order.id} jobs={work.jobs} rules={shop} desk={desk} closed={order.stage === "closed"} link={work.link} invoiceCount={work.invoices.length} />
-          <WorkLog orderId={order.id} entries={log} stock={stock} jobs={pendingJobs} desk={desk} closed={order.stage === "closed"} unapproved={!work.jobs.some((j) => j.approval === "approved")} />
+          <div id="jobs" className="scroll-mt-32"><Jobs parts={parts} orderId={order.id} jobs={work.jobs} rules={shop} desk={desk} closed={order.stage === "closed"} link={work.link} invoiceCount={work.invoices.length} /></div>
+          <div id="worklog" className="scroll-mt-32"><WorkLog orderId={order.id} entries={log} stock={stock} jobs={pendingJobs} desk={desk} closed={order.stage === "closed"} unapproved={!work.jobs.some((j) => j.approval === "approved")} /></div>
+          <div id="notes" className="scroll-mt-32 space-y-6">
           <Panel title="Customer concern">
             <p className="px-4 py-3">{order.concern}</p>
           </Panel>
@@ -85,6 +90,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             <Facts items={[["Technician", order.tech?.name ?? "Unassigned"], ["Bay", order.bay ?? "None"], ["Opened", longDate(order.openedOn)]]} />
             {order.internalNote && <p className="border-t border-line px-4 py-3 text-sm">{order.internalNote}<span className="mt-1 block text-xs text-muted">Internal. Customers never see this.</span></p>}
           </Panel>
+          </div>
         </div>
 
         <div className="grid items-start gap-6 md:grid-cols-2 lg:grid-cols-1">

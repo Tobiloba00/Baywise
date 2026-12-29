@@ -3,8 +3,8 @@
 export const panelList = [
   { key: "kpis", label: "Totals: open, waiting, ready, late", wide: true, desk: false },
   { key: "bays", label: "The bays", wide: true, desk: true },
-  { key: "attention", label: "Needs your attention", wide: false, desk: false },
   { key: "promised", label: "Promised today", wide: false, desk: false },
+  { key: "attention", label: "Needs your attention", wide: false, desk: false },
   { key: "appointments", label: "Appointments today", wide: false, desk: true },
   { key: "stages", label: "Cars by stage", wide: false, desk: false },
   { key: "lowstock", label: "Parts running low", wide: false, desk: true },

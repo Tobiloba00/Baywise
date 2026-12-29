@@ -28,13 +28,25 @@ async function Figures({ searchParams }: { searchParams: Promise<{ days?: string
     ["Average invoice", money(r.invoices.length ? Math.round(r.sales / r.invoices.length) : 0)],
   ];
   const mix = [["Labor", r.labor], ["Parts", r.parts], ["Fees", r.fees]] as const;
+  // Invoiced per day (or per week over long ranges), with tax, for the bar chart.
+  const span = Number(days);
+  const step = span > 31 ? 7 : 1;
+  const buckets = Array.from({ length: Math.ceil(span / step) }, (_, i) => ({ start: addDays(from, i * step), total: 0 }));
+  for (const inv of r.invoices) {
+    const at = Math.floor((Date.parse(`${inv.sent}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000 / step);
+    if (buckets[at]) buckets[at].total += inv.total;
+  }
+  const peak = Math.max(1, ...buckets.map((b) => b.total));
+  const owed = r.invoices.reduce((sum, i) => sum + Math.max(0, i.total - i.paid), 0);
 
   return (
     <>
       <PageHeader title="Reports" meta={`Invoices sent ${shortDate(from)} to ${shortDate(today)}`}>
-        {ranges.map(([d, label]) => (
-          <Link key={d} href={`/reports?days=${d}`} aria-current={d === days ? "true" : undefined} className="btn btn-secondary aria-[current=true]:bg-chrome aria-[current=true]:text-surface">{label}</Link>
-        ))}
+        <nav aria-label="Period" className="inline-flex rounded-full bg-sunken p-1 ring-1 ring-line ring-inset">
+          {ranges.map(([d, label]) => (
+            <Link key={d} href={`/reports?days=${d}`} aria-current={d === days ? "true" : undefined} className="inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-ink-2 hover:text-ink aria-[current=true]:bg-surface aria-[current=true]:text-ink aria-[current=true]:shadow-[0_1px_3px_rgb(28_27_25/0.15)]">{label}</Link>
+          ))}
+        </nav>
       </PageHeader>
       {r.invoices.length === 0 ? (
         <div className="panel"><EmptyState art="chart" title="No invoices sent in this period">Reports fill in as invoices go out. Try a longer range.</EmptyState></div>
@@ -49,12 +61,24 @@ async function Figures({ searchParams }: { searchParams: Promise<{ days?: string
             ))}
           </dl>
           <div className="grid items-start gap-6 lg:grid-cols-2">
+            <Panel title={step === 7 ? "Invoiced each week" : "Invoiced each day"} className="lg:col-span-2" action={owed > 0 ? <span className="text-sm text-muted">Still owed <strong className="text-bad-strong tabular-nums">{money(owed)}</strong></span> : <span className="text-sm text-muted">Everything is paid</span>}>
+              <figure className="px-5 pt-6 pb-4">
+                <div className="flex h-44 items-end gap-[3px]" role="img" aria-label={`${step === 7 ? "Weekly" : "Daily"} invoiced totals, highest ${money(peak)}`}>
+                  {buckets.map((b) => (
+                    <span key={b.start} title={`${shortDate(b.start)}: ${money(b.total)}`} className="group relative flex h-full flex-1 items-end">
+                      <span className={`block w-full rounded-t-md transition-colors ${b.total ? "bg-chrome group-hover:bg-brand" : "bg-line"}`} style={{ height: b.total ? `${Math.max(4, (b.total / peak) * 100)}%` : "3px" }} />
+                    </span>
+                  ))}
+                </div>
+                <figcaption className="mt-2 flex justify-between text-xs text-muted"><span>{shortDate(from)}</span><span>Highest {money(peak)}</span><span>{shortDate(today)}</span></figcaption>
+              </figure>
+            </Panel>
             <Panel title="Sales by type">
               <ul className="space-y-3 px-4 py-4">
                 {mix.map(([label, value]) => (
                   <li key={label}>
                     <span className="flex justify-between text-sm"><span>{label}</span><span className="tabular-nums">{money(value)}</span></span>
-                    <span className="mt-1.5 block h-3 rounded-sm bg-sunken ring-1 ring-line ring-inset"><span className="block h-3 rounded-sm bg-chrome" style={{ width: `${r.sales ? (value / r.sales) * 100 : 0}%` }} /></span>
+                    <span className="mt-1.5 block h-3 rounded-full bg-sunken ring-1 ring-line ring-inset"><span className="block h-3 rounded-full bg-chrome" style={{ width: `${r.sales ? (value / r.sales) * 100 : 0}%` }} /></span>
                   </li>
                 ))}
               </ul>

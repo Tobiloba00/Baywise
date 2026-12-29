@@ -58,10 +58,10 @@ async function Parts() {
         <div className="panel"><EmptyState art="shelf" title="The shelves are empty">Add the parts you stock to see what is running low.</EmptyState></div>
       ) : (
         <>
-          <dl className="figures mb-6 grid-cols-3">
-            {([["Parts", parts.length, false], ["Low stock", low, true], ["Out of stock", out, true]] as const).map(([label, value, warn], i) => (
-              <div key={label} className={`figure ${i ? "border-l" : ""}`}>
-                <dd className={warn && value > 0 ? "text-accent-strong" : ""}>{value}</dd>
+          <dl className="figures mb-6 grid-cols-2 lg:grid-cols-4">
+            {([["Parts", String(parts.length), false], ["Low stock", String(low), low > 0], ["Out of stock", String(out), out > 0], ["Shelf value at cost", money(parts.reduce((sum, p) => sum + p.onHand * p.costCents, 0)), false]] as const).map(([label, value, warn], i) => (
+              <div key={label} className={`figure border-line ${i % 2 ? "border-l" : ""} ${i > 1 ? "border-t lg:border-t-0" : ""} ${i > 0 ? "lg:border-l" : ""}`}>
+                <dd className={warn ? "text-accent-strong" : ""}>{value}</dd>
                 <dt>{label}</dt>
               </div>
             ))}

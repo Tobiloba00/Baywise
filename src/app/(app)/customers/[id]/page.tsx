@@ -28,28 +28,40 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
         <FormDialog trigger="Add vehicle" title="Add vehicle" variant="primary" action={addVehicle.bind(null, customer.id)} fields={vehicleFields()} />
       </PageHeader>
 
+      {/* The customer at a glance. */}
+      <dl className="figures mb-6 grid-cols-2 lg:grid-cols-4">
+        {([["Visits", String(history.length)], ["Open now", String(history.filter((o) => o.stage !== "closed").length)], ["Cars they own", String(customer.cars.filter((v) => !v.past).length)], ["Prefers", customer.contact]] as const).map(([label, value], i) => (
+          <div key={label} className={`figure border-line ${i % 2 ? "border-l" : ""} ${i > 1 ? "border-t lg:border-t-0" : ""} ${i > 0 ? "lg:border-l" : ""}`}>
+            <dd>{value}</dd>
+            <dt>{label}</dt>
+          </div>
+        ))}
+      </dl>
+
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-6">
           <Panel title="Vehicles">
             {customer.cars.length === 0 ? (
               <EmptyState title="No vehicles yet">Add one before opening a repair order.</EmptyState>
             ) : (
-              <ul className="divide-y divide-line">
+              // Their garage: one tile per car, sold cars dimmed.
+              <ul className="grid gap-3 p-4 sm:grid-cols-2">
                 {customer.cars.map((v, i) => (
                   <li key={`${v.id}-${i}`}>
-                    <Link href={`/vehicles/${v.id}`} className="flex justify-between gap-3 px-4 py-3 hover:bg-sunken">
-                      <span>
-                        <span className="block font-display text-lg font-bold tracking-tight">{carName(v)}</span>
-                        <span className="mt-1 flex items-center gap-2 text-sm text-muted"><Plate>{v.plate}</Plate>{miles(v.mileage)}</span>
+                    <Link href={`/vehicles/${v.id}`} className={`block h-full rounded-2xl border p-4 transition-colors hover:border-chrome ${v.past ? "border-dashed border-line-strong opacity-75" : "border-line-strong bg-paper/40"}`}>
+                      <span className="flex items-start justify-between gap-2">
+                        <span className="font-display text-2xl leading-none font-extrabold">{carName(v)}</span>
+                        <span className="shrink-0 text-xs text-muted">{v.past ? "Sold or passed on" : "Theirs now"}</span>
                       </span>
-                      <span className="text-sm text-muted">{v.past ? "Previous owner" : "Current owner"}</span>
+                      <span className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted"><Plate>{v.plate}</Plate>{miles(v.mileage)}</span>
+                      <span className="mt-3 block text-sm font-medium text-ink-2">Service history</span>
                     </Link>
                   </li>
                 ))}
               </ul>
             )}
           </Panel>
-          <Panel title="Repair orders">
+          <Panel title="Visit history">
             {history.length === 0 ? (
               <EmptyState title="No repair orders yet">They will appear here after the first visit.</EmptyState>
             ) : (
@@ -78,7 +90,8 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
           </Panel>
         </div>
         <Panel title="Contact">
-          <Facts items={[["Phone", customer.phone || "None"], ["Email", customer.email || "None"], ["Prefers", customer.contact]]} />
+          <Facts items={[["Phone", customer.phone || "None"], ["Email", customer.email ? <a key="e" href={`mailto:${customer.email}`} className="link">{customer.email}</a> : "None"], ["Prefers", customer.contact], ["Customer since", longDate(customer.since)]]} />
+          {customer.phone && <div className="flex flex-wrap gap-2 border-t border-line px-5 py-4"><PhoneActions phone={customer.phone} contact={customer.contact} /></div>}
         </Panel>
       </div>
     </>
