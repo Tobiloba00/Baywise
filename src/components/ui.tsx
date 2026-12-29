@@ -49,12 +49,14 @@ export function PageHeader({ title, meta, back, children }: {
 }
 
 /** A record's title as a hang tag: the punched hole, a mono kicker, the name, and what is attached to it. */
-export function TagHeader({ back, kicker, title, children, actions }: {
+export function TagHeader({ back, kicker, title, children, actions, media }: {
   back: { href: string; label: string };
   kicker: string;
   title: string;
   children?: React.ReactNode;
   actions?: React.ReactNode;
+  /** A photo of the car, shown on the right on a laptop and on top on a phone. */
+  media?: React.ReactNode;
 }) {
   return (
     <>
@@ -62,7 +64,8 @@ export function TagHeader({ back, kicker, title, children, actions }: {
         <span aria-hidden="true" className="mr-1.5">&larr;</span>
         {back.label}
       </Link>
-      <header className="panel mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 p-6 lg:p-8">
+      <header className={`panel mb-8 gap-x-8 gap-y-5 p-6 lg:p-8 ${media ? "grid grid-cols-[minmax(0,1fr)] items-center lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]" : "flex flex-wrap items-end justify-between"}`}>
+        {media && <div className="lg:order-2">{media}</div>}
         <div className="min-w-0">
           <p className="flex items-center gap-2 font-mono text-sm font-medium text-ink-2">
             <span aria-hidden="true" className="size-2.5 bg-chrome" />
@@ -70,8 +73,9 @@ export function TagHeader({ back, kicker, title, children, actions }: {
           </p>
           <h1 className="mt-3 text-[3rem] leading-[0.92] lg:text-[4.5rem]">{title}</h1>
           {children && <div className="mt-4 flex flex-wrap items-center gap-3 text-muted">{children}</div>}
+          {media && actions && <div className="mt-6 flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        {!media && actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </header>
     </>
   );
@@ -296,8 +300,8 @@ export function StageSteps({ stage }: { stage: Stage }) {
 /** Jump links to the sections of a long record page. Sticks under the top bar on a laptop. */
 export function SectionNav({ items }: { items: [string, string][] }) {
   return (
-    <nav aria-label="On this page" className="no-print sticky top-0 z-10 -mx-1 mb-5 flex gap-1 overflow-x-auto bg-paper/95 px-1 py-2 lg:top-16">
-      {items.map(([href, label]) => <a key={href} href={href} className="inline-flex min-h-9 shrink-0 items-center rounded-full px-3.5 text-sm font-medium text-ink-2 ring-1 ring-line-strong ring-inset hover:bg-surface hover:text-ink">{label}</a>)}
+    <nav aria-label="On this page" className="no-print sticky top-16 z-10 mb-6 flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-surface/90 p-1 shadow-[var(--shadow-card)] backdrop-blur-md lg:top-24">
+      {items.map(([href, label]) => <a key={href} href={href} className="inline-flex min-h-9 shrink-0 items-center rounded-full px-4 text-sm font-semibold text-ink-2 transition-colors hover:bg-chrome hover:text-surface">{label}</a>)}
     </nav>
   );
 }

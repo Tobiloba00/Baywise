@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
-/* Painted floor: putty ground, cream cards, ink, yellow for main actions, and red, green and orange that each mean one thing. See DESIGN.md. */
+/* Daylight bay: a warm, airy ground, near-white cards that float on soft shadows, ink type, yellow for the main action, and red, green and orange that each mean one thing. See DESIGN.md. */
 @theme {
-  --color-paper: #e8e4da; /* the floor behind everything */
-  --color-surface: #f4f1ea; /* a card */
-  --color-sunken: #ece7db;
-  --color-line: #d3cdbe; /* dividers inside a card */
-  --color-line-strong: #bdb6a6; /* card and field borders */
+  --color-paper: #f1ede6; /* the ground behind everything */
+  --color-surface: #fbfaf7; /* a card */
+  --color-sunken: #f4f1eb;
+  --color-line: #e8e3d9; /* dividers inside a card */
+  --color-line-strong: #d7d0c2; /* card and field borders */
   --color-chrome: #1c1b19; /* ink */
   --color-chrome-2: #34322d;
   --color-ink: #1c1b19;
@@ -33,8 +33,9 @@
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
-  /* Only things that float get a shadow: dialogs, menus, popovers, tour cards. Cards lie flat. */
-  --shadow-float: 0 0 0 1px rgb(28 27 25 / 0.07), 0 8px 40px rgb(28 27 25 / 0.16);
+  /* Cards float a little; dialogs, menus and popovers float more. */
+  --shadow-card: 0 1px 2px rgb(28 27 25 / 0.04), 0 10px 30px -14px rgb(60 45 20 / 0.18);
+  --shadow-float: 0 0 0 1px rgb(28 27 25 / 0.06), 0 18px 50px -12px rgb(60 45 20 / 0.28);
   --shadow-pop: 0 0 0 1px rgb(28 27 25 / 0.07), 0 4px 24px rgb(28 27 25 / 0.12);
   --radius-2xl: 20px;
   --radius-3xl: 24px;
@@ -51,7 +52,11 @@
     -webkit-text-size-adjust: 100%;
   }
   body {
-    background: var(--color-paper);
+    background:
+      radial-gradient(1100px 620px at 88% -8%, rgb(242 183 5 / 0.13), transparent 62%),
+      radial-gradient(900px 560px at -8% 108%, rgb(217 115 31 / 0.09), transparent 60%),
+      var(--color-paper);
+    background-attachment: fixed;
     color: var(--color-ink);
     font-size: 1rem;
     line-height: 1.5;
@@ -92,73 +97,44 @@
 
 @layer components {
   .btn {
-    @apply relative inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[0.9375rem] font-semibold whitespace-nowrap transition-[transform,box-shadow,filter,background-color] duration-200 ease-out active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 lg:min-h-10;
+    @apply relative inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[0.9375rem] font-semibold whitespace-nowrap transition-[transform,box-shadow,background-color,color] duration-200 ease-out active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 lg:min-h-10;
   }
-  /*
-   * The main action: smoked ink glass with the shop's own lights drifting inside it
-   * (yellow, orange and a small cream glint near the top), a thick curved rim, and a
-   * highlight that follows the cursor (set by ButtonLight). One per screen.
-   */
+  /* The main action: solid yellow, dark text, a soft glow underneath. It lifts on hover and presses in. One per screen. */
   .btn-primary,
   .btn-brand {
-    --mx: 50%;
-    --my: 0%;
-    --hl: 0;
-    color: var(--color-surface);
-    text-shadow: 0 1px 8px rgb(28 27 25 / 0.55);
-    background:
-      radial-gradient(70px 40px at var(--mx) var(--my), rgb(244 241 234 / calc(var(--hl) * 0.35)), transparent 70%),
-      radial-gradient(38% 60% at 50% -12%, rgb(253 246 220 / 0.75), transparent 72%),
-      radial-gradient(70% 170% at 22% 110%, rgb(242 183 5 / 1), transparent 64%),
-      radial-gradient(55% 150% at 85% 105%, rgb(217 115 31 / 0.95), transparent 66%),
-      radial-gradient(90% 110% at 50% 140%, rgb(242 183 5 / 0.6), transparent 70%),
-      rgb(30 28 24);
-    background-size: 100% 100%, 100% 100%, 170% 100%, 170% 100%, 100% 100%, auto;
-    background-position: 0 0, 0 0, 0% 0, 100% 0, 0 0, 0 0;
-    box-shadow:
-      inset 0 1px 0 rgb(244 241 234 / 0.5),
-      inset 0 0 0 1px rgb(244 241 234 / 0.14),
-      inset 0 -9px 14px rgb(0 0 0 / 0.32),
-      0 6px 22px rgb(242 183 5 / 0.28),
-      0 1px 2px rgb(28 27 25 / 0.3);
-    animation: btn-lights 7.5s ease-in-out infinite alternate;
+    color: var(--color-chrome);
+    background: var(--color-brand);
+    box-shadow: inset 0 1px 0 rgb(255 248 220 / 0.6), inset 0 -2px 0 rgb(120 85 0 / 0.18), 0 6px 18px -6px rgb(214 150 0 / 0.55);
   }
   .btn-primary:hover,
   .btn-brand:hover {
-    filter: brightness(1.08) saturate(1.05);
-    box-shadow:
-      inset 0 1px 0 rgb(244 241 234 / 0.6),
-      inset 0 0 0 1px rgb(244 241 234 / 0.2),
-      inset 0 -9px 14px rgb(0 0 0 / 0.28),
-      0 8px 30px rgb(242 183 5 / 0.42),
-      0 1px 2px rgb(28 27 25 / 0.3);
+    background: #f5c11f;
+    transform: translateY(-1px);
+    box-shadow: inset 0 1px 0 rgb(255 248 220 / 0.7), inset 0 -2px 0 rgb(120 85 0 / 0.18), 0 10px 24px -8px rgb(214 150 0 / 0.6);
   }
-  /* The partner: frosted cream glass with a bright top edge and a hairline rim. */
+  .btn-primary:active,
+  .btn-brand:active { transform: translateY(0) scale(0.97); }
+  /* The partner: a near-white pill with a fine edge. */
   .btn-secondary {
     color: var(--color-ink);
-    background: rgb(244 241 234 / 0.85);
-    box-shadow:
-      inset 0 1px 0 rgb(253 251 246 / 0.95),
-      inset 0 0 0 1px var(--color-line-strong),
-      inset 0 -3px 6px rgb(28 27 25 / 0.05),
-      0 1px 2px rgb(28 27 25 / 0.08);
-  }
-  .btn-secondary:hover {
     background: var(--color-surface);
-    box-shadow:
-      inset 0 1px 0 rgb(253 251 246 / 1),
-      inset 0 0 0 1px rgb(28 27 25 / 0.5),
-      inset 0 -3px 6px rgb(28 27 25 / 0.05),
-      0 4px 14px rgb(28 27 25 / 0.12);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong), 0 1px 2px rgb(28 27 25 / 0.05);
   }
+  .btn-secondary:hover { box-shadow: inset 0 0 0 1px var(--color-chrome), 0 4px 12px -4px rgb(28 27 25 / 0.15); }
   .btn-secondary:active { background: var(--color-sunken); }
-  /* Row actions: plain ink glass, no lights, so the one lit button on a screen stays the main action. */
+  /* Row actions: ink, so the one yellow button on a screen stays the main action. */
   .btn-ink {
     color: var(--color-surface);
     background: var(--color-chrome);
-    box-shadow: inset 0 1px 0 rgb(244 241 234 / 0.28), inset 0 0 0 1px rgb(244 241 234 / 0.08), inset 0 -6px 10px rgb(0 0 0 / 0.3);
+    box-shadow: 0 4px 12px -6px rgb(28 27 25 / 0.5);
   }
   .btn-ink:hover { background: var(--color-chrome-2); }
+  /* Round icon buttons for the top bar and toolbars. */
+  .btn-icon {
+    @apply grid size-11 shrink-0 place-items-center rounded-full bg-surface text-ink-2 transition-[box-shadow,color,transform] duration-200 hover:text-ink active:scale-95;
+    box-shadow: inset 0 0 0 1px var(--color-line), 0 1px 2px rgb(28 27 25 / 0.05);
+  }
+  .btn-icon:hover { box-shadow: inset 0 0 0 1px var(--color-line-strong), 0 6px 16px -8px rgb(28 27 25 / 0.25); }
   .btn-quiet {
     @apply px-3 text-ink-2 hover:bg-black/5 hover:text-ink;
   }
@@ -200,7 +176,7 @@
     @apply whitespace-nowrap;
   }
   .panel {
-    @apply rounded-3xl border border-line bg-surface;
+    @apply rounded-3xl border border-line bg-surface shadow-[var(--shadow-card)];
   }
   .data-table {
     @apply w-full border-collapse text-sm;
@@ -235,7 +211,7 @@
   }
   /* A row of big numbers divided by hairlines: the shop's gauges. */
   .figures {
-    @apply grid overflow-hidden rounded-3xl border border-line bg-surface;
+    @apply grid overflow-hidden rounded-3xl border border-line bg-surface shadow-[var(--shadow-card)];
   }
   .figure {
     @apply relative block border-line px-5 py-5 transition-colors hover:bg-sunken lg:px-6;
@@ -305,11 +281,10 @@
 
 dialog { box-shadow: var(--shadow-float); }
 
-@keyframes btn-lights {
-  0% { background-position: 0 0, 0 0, 0% 0, 100% 0, 0 0, 0 0; }
-  50% { background-position: 0 0, 0 0, 75% 0, 25% 0, 0 0, 0 0; }
-  100% { background-position: 0 0, 0 0, 100% 0, 0% 0, 0 0, 0 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .btn-primary, .btn-brand { animation: none; }
-}
+
+/* Today's greeting: rises in, then steps aside for the day's title. */
+@keyframes rise-in { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes lift-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-14px); filter: blur(4px); } }
+.rise-in { animation: rise-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.lift-out { animation: lift-out 500ms cubic-bezier(0.55, 0, 0.75, 0.2) both; }
+@media (prefers-reduced-motion: reduce) { .rise-in, .lift-out { animation: none; } }

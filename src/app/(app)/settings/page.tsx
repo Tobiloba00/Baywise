@@ -31,7 +31,7 @@ export default async function SettingsPage() {
       {/* A short contents list on the left; the settings themselves on the right. */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[11rem_minmax(0,1fr)]">
         <nav aria-label="Settings sections" className="hidden lg:block">
-          <ul className="sticky top-24 space-y-1 text-sm">
+          <ul className="sticky top-28 space-y-1 text-sm">
             {[["#shop", "Shop details"], ["#staff", "Staff"], ["#add", "Add someone"], ...(invites.data.length ? [["#invites", "Pending invites"]] : [])].map(([href, label]) => (
               <li key={href}><a href={href} className="flex min-h-10 items-center rounded-xl px-3 font-medium text-ink-2 hover:bg-surface hover:text-ink">{label}</a></li>
             ))}

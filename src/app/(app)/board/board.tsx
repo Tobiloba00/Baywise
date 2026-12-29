@@ -4,6 +4,7 @@ import { ChevronDown, Ellipsis } from "lucide-react";
 import Link from "next/link";
 import { useOptimistic, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { BayMap } from "@/components/bays";
+import { CarPhoto } from "@/components/car-photo";
 import { Badge, EmptyState, Plate } from "@/components/ui";
 import { clock, dayName, due } from "@/lib/format";
 import { phoneLink } from "@/lib/phone";
@@ -20,6 +21,7 @@ export type Job = {
   number: number;
   stage: OpenStage;
   vehicle: string;
+  car: { make: string; model: string; year: number };
   plate: string;
   customer: string | null; // hidden from technicians
   phone: string | null;
@@ -144,8 +146,8 @@ export function Board({ jobs: saved, now, desk }: { jobs: Job[]; now: string; de
 
       {/* Columns: one per stage, drag a card to move it. Laptop only; phones get the list. */}
       {view === "columns" && jobs.length > 0 && (
-        <div className="relative -mx-1 mb-6 hidden overflow-x-auto pb-3 [mask-image:linear-gradient(to_right,black_92%,transparent)] lg:block">
-          <div className="grid min-w-max auto-cols-[15rem] grid-flow-col gap-3 pr-20 pl-1">
+        <div className="relative -mx-1 mb-6 hidden overflow-x-auto pb-3 lg:block">
+          <div className="grid min-w-max auto-cols-[minmax(13.5rem,1fr)] grid-flow-col gap-3 px-1 xl:min-w-0">
             {(Object.keys(stageLabel) as OpenStage[]).map((stage) => {
               const list = jobs.filter((j) => j.stage === stage);
               const lane = lanes.find((l) => l.has.includes(stage))!.key;
@@ -182,7 +184,8 @@ export function Board({ jobs: saved, now, desk }: { jobs: Job[]; now: string; de
                             <span className="ro">#{job.number}</span>
                             {late ? <Badge tone="bad">Late {clock(job.promised.slice(11))}</Badge> : <span className="font-medium text-ink-2">{due(job.promised, today).replace(/,? \d+:\d+ [AP]M$/, "")} {clock(job.promised.slice(11))}</span>}
                           </p>
-                          <Link href={`/orders/${job.id}`} title={job.vehicle} className="mt-2 block truncate font-display text-[1.375rem] leading-tight font-extrabold hover:underline hover:decoration-brand hover:decoration-2 hover:underline-offset-4">{job.vehicle}</Link>
+                          <Link href={`/orders/${job.id}`} tabIndex={-1} aria-hidden="true" className="mt-2.5 block"><CarPhoto car={job.car} className="aspect-[16/9] w-full" rounded="rounded-xl" /></Link>
+                          <Link href={`/orders/${job.id}`} title={job.vehicle} className="mt-2.5 block truncate font-display text-[1.375rem] leading-tight font-extrabold hover:underline hover:decoration-brand hover:decoration-2 hover:underline-offset-4">{job.vehicle}</Link>
                           <p className="mt-1.5 flex min-w-0 items-center gap-2 text-xs text-muted"><Plate>{job.plate}</Plate><span className="truncate">{job.customer ?? job.concern}</span></p>
                           <p className="mt-2 line-clamp-2 text-xs text-pretty text-ink-2">{job.note || holding[job.stage]}</p>
                           <p className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-2.5 text-xs">
@@ -269,7 +272,10 @@ export function Board({ jobs: saved, now, desk }: { jobs: Job[]; now: string; de
                       {late && <span className={s.flag}>Late</span>}
                     </p>
                     <div className={s.who}>
-                      <Link href={`/orders/${job.id}`} title={job.vehicle}>{job.vehicle}</Link>
+                      <span className="flex min-w-0 items-center gap-3">
+                        <CarPhoto car={job.car} className="hidden h-12 w-20 shrink-0 sm:block" rounded="rounded-lg" />
+                        <Link href={`/orders/${job.id}`} title={job.vehicle} className="min-w-0">{job.vehicle}</Link>
+                      </span>
                       <span className={s.tags}>
                         <span className="ro">#{job.number}</span>
                         <Plate>{job.plate}</Plate>

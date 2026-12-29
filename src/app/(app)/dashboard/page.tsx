@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Bays } from "@/components/bays";
+import { CarPhoto } from "@/components/car-photo";
 import { missingSetup, SetupBanner } from "@/components/setup-banner";
 import { GettingStarted } from "@/components/getting-started";
 import { SampleShopButton } from "@/components/sample-shop-button";
-import { Badge, EmptyState, PageHeader, Panel, Plate, StageBadge } from "@/components/ui";
+import { Badge, EmptyState, Panel, Plate, StageBadge } from "@/components/ui";
 import { boardStages, clock, dayName, due, stageName } from "@/lib/format";
 import { isLate, promisedList } from "@/lib/schedule";
 import { carName, listCustomers, listOrders, listParts, listVisits, shopContext, type Order } from "@/lib/records";
 import { NewOrder } from "../new-order";
 import { TodayCustomize } from "./customize";
+import { Greeting } from "./greeting";
 import { todayPanels } from "./panels";
 
 export const metadata: Metadata = { title: "Today" };
@@ -17,7 +19,6 @@ export const metadata: Metadata = { title: "Today" };
 export default async function Dashboard() {
   const { desk, role, now, today, name, prefs, shop } = await shopContext();
   const hour = Number(now.slice(11, 13));
-  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
   const [orders, visits, parts] = await Promise.all([
     listOrders({ open: true }),
@@ -86,7 +87,8 @@ export default async function Dashboard() {
             {attention.map((o) => (
               <li key={o.id}>
                 <Link href={`/orders/${o.id}`} className="flex items-start justify-between gap-4 px-5 py-3.5 hover:bg-sunken">
-                  <span className="min-w-0">
+                  <CarPhoto car={o.vehicle} className="h-14 w-24 shrink-0" rounded="rounded-xl" />
+                  <span className="min-w-0 flex-1">
                     <span className="block font-display text-2xl leading-none font-extrabold">{carName(o.vehicle)}</span>
                     <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
                       <span className="ro">#{o.number}</span>
@@ -132,9 +134,12 @@ export default async function Dashboard() {
                     {o.promised.startsWith(today) ? clock(o.promised.slice(11)) : due(o.promised, today).replace(/,? \d+:\d+ [AP]M$/, "")}
                   </span>
                   <span aria-hidden="true" className={`relative z-10 mx-auto size-3 rounded-full ring-4 ring-surface group-hover:ring-sunken ${late(o) ? "bg-bad" : o.stage === "ready" ? "bg-ok" : "bg-chrome"}`} />
-                  <span className="min-w-0">
-                    <span className="block truncate font-semibold">{carName(o.vehicle)}</span>
-                    <span className="block truncate text-muted">{who(o)}. {o.tech?.name ?? "No technician"}</span>
+                  <span className="flex min-w-0 items-center gap-3">
+                    <CarPhoto car={o.vehicle} className="h-11 w-[4.5rem] shrink-0" rounded="rounded-lg" />
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold">{carName(o.vehicle)}</span>
+                      <span className="block truncate text-muted">{who(o)}. {o.tech?.name ?? "No technician"}</span>
+                    </span>
                   </span>
                   {late(o) ? <Badge tone="bad">Late</Badge> : <StageBadge stage={o.stage} />}
                 </Link>
@@ -194,10 +199,10 @@ export default async function Dashboard() {
 
   return (
     <>
-      <PageHeader title={`${greeting}, ${name.split(" ")[0]}`} meta={`${dayName(today)}. ${open.length} ${open.length === 1 ? "car" : "cars"} open.`}>
+      <Greeting name={name} hour={hour} day="Today" meta={`${dayName(today)}. ${open.length} ${open.length === 1 ? "car" : "cars"} open${lateCount ? `, ${lateCount} late` : ""}.`}>
         {desk && !starting && <NewOrder today={today} />}
         <TodayCustomize all={panels.all} hidden={panels.hiddenKeys} />
-      </PageHeader>
+      </Greeting>
 
       {desk && <SetupBanner todo={missingSetup(shop)} owner={role === "owner"} zeroLabor={shop.laborRateCents <= 0} />}
 

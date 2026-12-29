@@ -13,7 +13,8 @@ async function Form({ searchParams }: { searchParams: Promise<{ next?: string }>
 export default function SignIn({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   return (
     <>
-      <h1 className="font-display text-4xl font-bold tracking-[-0.03em]">Sign in</h1>
+      <p className="text-sm font-semibold text-muted">Welcome back</p>
+      <h1 className="mt-1 text-[3.25rem] leading-[0.92]">Sign in to your shop</h1>
       <p className="mt-2 mb-7 text-muted">New here? <Link href="/sign-up" className="link">Create a shop</Link></p>
       <Suspense fallback={<Skeleton rows={3} />}>
         <Form searchParams={searchParams} />

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Act } from "@/components/act";
 import { FormDialog } from "@/components/form-dialog";
-import { Badge, PageHeader, Panel } from "@/components/ui";
+import { Badge, Logo, PageHeader, Panel } from "@/components/ui";
 import { hours, shortDate } from "@/lib/format";
 import { money } from "@/lib/money";
 import type { PaymentRecord } from "@/lib/records";
@@ -102,41 +102,70 @@ export function InvoiceView({ draft, billing, unbilled, back, invoiceId, number,
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_18rem]">
-        <article className="panel p-5 sm:p-8">
-          <header className="flex flex-wrap justify-between gap-4 border-b border-ink pb-5">
-            <div>
-              <p className="text-xl font-semibold">{shop.name}</p>
-              <p className="text-sm text-muted">{shop.address}<br />{shop.city}<br />{shop.phone}</p>
+        {/* The invoice as the customer gets it: a sheet of paper, the shop at the top, the balance where the eye lands. */}
+        <article className="relative overflow-hidden rounded-3xl border border-line bg-surface shadow-[var(--shadow-float)]">
+          <div className="h-2 bg-brand" aria-hidden="true" />
+          <div className="p-6 sm:p-10">
+            <header className="flex flex-wrap items-start justify-between gap-6">
+              <div>
+                <Logo className="text-[1.5rem]" />
+                <p className="mt-4 text-lg font-semibold">{shop.name}</p>
+                <p className="text-sm leading-relaxed text-muted">{shop.address}<br />{shop.city}<br />{shop.phone}</p>
+              </div>
+              <div className="sm:text-right">
+                <p className="font-display text-[3rem] leading-none font-extrabold">{draft ? `${label} draft` : label}</p>
+                <p className="mt-2 font-mono text-sm text-ink-2">#{number}</p>
+              </div>
+            </header>
+
+            <dl className="mt-8 grid gap-4 rounded-2xl bg-sunken p-5 text-sm sm:grid-cols-4">
+              <div><dt className="text-xs text-muted">Billed to</dt><dd className="mt-1 font-semibold">{customer?.name}</dd><dd className="text-muted">{customer?.phone}</dd></div>
+              <div><dt className="text-xs text-muted">Vehicle</dt><dd className="mt-1 font-semibold">{vehicle}</dd></div>
+              <div><dt className="text-xs text-muted">{draft ? "Date" : "Sent"}</dt><dd className="mt-1 font-semibold">{shortDate(sentOn)}</dd></div>
+              <div><dt className="text-xs text-muted">Repair order</dt><dd className="mt-1 font-semibold">#{orderNumber}</dd></div>
+            </dl>
+
+            <table className="mt-8 w-full text-sm">
+              <thead>
+                <tr className="border-b border-chrome text-left text-xs text-muted">
+                  <th className="pb-2 font-medium">Description</th>
+                  <th className="pb-2 text-right font-medium">Qty</th>
+                  <th className="hidden pb-2 text-right font-medium sm:table-cell">Rate</th>
+                  <th className="pb-2 text-right font-medium">Amount</th>
+                </tr>
+              </thead>
+              {jobs.map((job) => (
+                <tbody key={job.title}>
+                  <tr><th colSpan={4} className="pt-5 pb-1.5 text-left font-display text-xl font-extrabold">{job.title}</th></tr>
+                  {job.lines.map((l) => (
+                    <tr key={l.id} className="border-b border-line">
+                      <td className="py-2.5 pr-4">{l.description}</td>
+                      <td className="py-2.5 text-right tabular-nums">{hours(l.qtyHundredths)}</td>
+                      <td className="hidden py-2.5 text-right tabular-nums sm:table-cell">{money(l.unitPriceCents)}</td>
+                      <td className="py-2.5 text-right font-medium tabular-nums">{money(l.amount)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              ))}
+            </table>
+
+            <div className="mt-8 flex flex-wrap items-end justify-between gap-8">
+              <p className="max-w-xs text-sm text-muted">Thank you for your business. Payments are recorded by the shop; ask us for a receipt any time.</p>
+              <dl className="w-full max-w-xs space-y-1.5 text-sm tabular-nums">
+                <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd>{money(sums.subtotal)}</dd></div>
+                <div className="flex justify-between"><dt className="text-muted">Tax ({sums.taxRateBps / 100}%)</dt><dd>{money(sums.tax)}</dd></div>
+                <div className="flex justify-between font-semibold"><dt>Total</dt><dd>{money(sums.total)}</dd></div>
+                {!draft && <div className="flex justify-between"><dt className="text-muted">Paid</dt><dd>{money(paid)}</dd></div>}
+                <div className="mt-3 flex items-end justify-between rounded-2xl bg-chrome px-4 py-3 text-surface print:border-2 print:border-ink print:bg-transparent print:text-ink">
+                  <dt className="text-sm">{draft ? "Total due" : "Balance due"}</dt>
+                  <dd className="font-display text-[2rem] leading-none font-extrabold">{money(draft ? sums.total : due)}</dd>
+                </div>
+              </dl>
             </div>
-            <div className="sm:text-right">
-              <p className="font-semibold">{label} #{number}</p>
-              <p className="text-sm text-muted">{shortDate(sentOn)}<br />Repair order #{orderNumber}</p>
-            </div>
-          </header>
-          <div className="grid gap-4 py-5 text-sm sm:grid-cols-2">
-            <p><span className="block text-muted">Billed to</span>{customer?.name}<br />{customer?.phone}</p>
-            <p><span className="block text-muted">Vehicle</span>{vehicle}</p>
           </div>
-          {jobs.map((job) => (
-            <section key={job.title} className="mb-4">
-              <h2 className="border-b border-line-strong pb-1 text-sm font-semibold">{job.title}</h2>
-              <ul className="divide-y divide-line">
-                {job.lines.map((l) => (
-                  <li key={l.id} className="flex justify-between gap-4 py-2 text-sm">
-                    <span>{l.description}<span className="block text-xs text-muted">{hours(l.qtyHundredths)} × {money(l.unitPriceCents)}</span></span>
-                    <span className="tabular-nums">{money(l.amount)}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-          <dl className="ml-auto max-w-xs space-y-1 border-t border-ink pt-3 text-sm tabular-nums">
-            <div className="flex justify-between"><dt>Subtotal</dt><dd>{money(sums.subtotal)}</dd></div>
-            <div className="flex justify-between"><dt>Tax ({sums.taxRateBps / 100}%)</dt><dd>{money(sums.tax)}</dd></div>
-            <div className="flex justify-between font-semibold"><dt>Total</dt><dd>{money(sums.total)}</dd></div>
-            <div className="flex justify-between"><dt>Paid</dt><dd>{money(paid)}</dd></div>
-            <div className="flex justify-between text-base font-semibold"><dt>Balance due</dt><dd>{money(due)}</dd></div>
-          </dl>
+          {!draft && due <= 0 && (
+            <span aria-hidden="true" className="pointer-events-none absolute right-[23rem] bottom-12 hidden rotate-[-12deg] rounded-xl border-4 border-ok px-4 py-1 font-display text-4xl font-extrabold text-ok opacity-70 md:block">PAID</span>
+          )}
         </article>
 
         <div className="no-print space-y-6">

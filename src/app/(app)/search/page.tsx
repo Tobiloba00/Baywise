@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CarPhoto } from "@/components/car-photo";
 import { EmptyState, PageHeader, Plate, StageBadge } from "@/components/ui";
 import { due } from "@/lib/format";
 import { carName, listCustomers, listOrders, shopContext } from "@/lib/records";
@@ -35,7 +36,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                 {foundOrders.map((o) => (
                   <li key={o.id}>
                     <Link href={`/orders/${o.id}`} className="flex items-start justify-between gap-4 px-6 py-4 hover:bg-sunken">
-                      <span className="min-w-0">
+                      <CarPhoto car={o.vehicle} className="h-14 w-24 shrink-0" rounded="rounded-xl" />
+                      <span className="min-w-0 flex-1">
                         <span className="block font-display text-2xl leading-none font-extrabold">{carName(o.vehicle)}</span>
                         <span className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted"><span className="ro">#{o.number}</span><Plate>{o.vehicle.plate}</Plate>{o.customer?.name}</span>
                       </span>

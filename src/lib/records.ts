@@ -303,3 +303,30 @@ export async function listInvoiceNumbers(orderIds: string[]): Promise<Record<str
   for (const row of data as { order_id: string; number: number; kind: string }[]) (byOrder[row.order_id] ??= []).push({ number: row.number, kind: row.kind });
   return byOrder;
 }
+
+export type FileJob = { id: string; orderId: string; title: string; note: string; approval: string; lines: { id: string; kind: string; description: string; qtyHundredths: number; unitPriceCents: number }[] };
+export type FileInvoice = { id: string; orderId: string; number: number; kind: "invoice" | "supplement"; sentOn: string; total: number; paid: number };
+
+/** Everything done to one car across its repair orders: the jobs with their lines, and (for the desk) the invoices. */
+export async function getVehicleFile(orderIds: string[]): Promise<{ jobs: FileJob[]; invoices: FileInvoice[] }> {
+  const { supabase, shop, role } = await requireMember();
+  const ids = orderIds.filter(isId);
+  if (ids.length === 0) return { jobs: [], invoices: [] };
+  const [jobs, invoices] = await Promise.all([
+    supabase.from("jobs").select("id, order_id, title, note, approval, position, line_items!line_items_job_fkey (id, kind, description, qty_hundredths, unit_price_cents, position)").in("order_id", ids).order("position"),
+    role !== "technician"
+      ? supabase.from("invoices").select("id, order_id, number, kind, sent_at, total_cents, payments!payments_invoice_fkey (amount_cents, voided_at)").in("order_id", ids).order("number")
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (jobs.error || invoices.error) throw failed();
+  return {
+    jobs: (jobs.data as any[]).map((j) => ({
+      id: j.id, orderId: j.order_id, title: j.title, note: j.note, approval: j.approval,
+      lines: [...j.line_items].sort((a: any, b: any) => a.position - b.position).map((l: any) => ({ id: l.id, kind: l.kind, description: l.description, qtyHundredths: l.qty_hundredths, unitPriceCents: l.unit_price_cents })),
+    })),
+    invoices: (invoices.data as any[]).map((i) => ({
+      id: i.id, orderId: i.order_id, number: i.number, kind: i.kind, sentOn: wallClock(i.sent_at, shop.timezone).slice(0, 10), total: i.total_cents,
+      paid: (i.payments as any[]).filter((p) => !p.voided_at).reduce((sum: number, p: any) => sum + p.amount_cents, 0),
+    })),
+  };
+}

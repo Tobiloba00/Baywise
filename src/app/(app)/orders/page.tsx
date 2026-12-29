@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CarPhoto } from "@/components/car-photo";
 import { SearchList } from "@/components/search-list";
 import { EmptyState, PageHeader, Plate, StageBadge } from "@/components/ui";
 import { due, stageName } from "@/lib/format";
@@ -20,7 +21,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       href: `/orders/${o.id}`,
       group: o.stage === "closed" ? "Closed" : "Open",
       search: `${o.number} ${who} ${vehicle} ${o.vehicle.plate} ${stageName[o.stage]}`,
-      cells: [<span key="n" className="font-mono text-[0.8125rem] font-semibold">#{o.number}</span>, who, <span key="v" className="flex flex-wrap items-center gap-x-2.5 gap-y-1">{vehicle}<Plate>{o.vehicle.plate}</Plate></span>, <StageBadge key="s" stage={o.stage} />, due(o.promised, today), o.tech?.name ?? "Unassigned"],
+      cells: [<span key="n" className="font-mono text-[0.8125rem] font-semibold">#{o.number}</span>, who, <span key="v" className="flex items-center gap-3"><CarPhoto car={o.vehicle} className="h-10 w-16 shrink-0" rounded="rounded-lg" /><span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">{vehicle}<Plate>{o.vehicle.plate}</Plate></span></span>, <StageBadge key="s" stage={o.stage} />, due(o.promised, today), o.tech?.name ?? "Unassigned"],
     };
   });
 

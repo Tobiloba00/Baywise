@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CarPhoto } from "@/components/car-photo";
 import { PhoneActions } from "@/components/phone-actions";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -48,13 +49,14 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
               <ul className="grid gap-3 p-4 sm:grid-cols-2">
                 {customer.cars.map((v, i) => (
                   <li key={`${v.id}-${i}`}>
-                    <Link href={`/vehicles/${v.id}`} className={`block h-full rounded-2xl border p-4 transition-colors hover:border-chrome ${v.past ? "border-dashed border-line-strong opacity-75" : "border-line-strong bg-paper/40"}`}>
-                      <span className="flex items-start justify-between gap-2">
+                    <Link href={`/vehicles/${v.id}`} className={`block h-full rounded-2xl border p-3 transition-[border-color,box-shadow] hover:border-chrome hover:shadow-[var(--shadow-card)] ${v.past ? "border-dashed border-line-strong opacity-75" : "border-line bg-surface"}`}>
+                      <CarPhoto car={v} className="mb-3 aspect-[16/9] w-full" rounded="rounded-xl" />
+                      <span className="flex items-start justify-between gap-2 px-1">
                         <span className="font-display text-2xl leading-none font-extrabold">{carName(v)}</span>
                         <span className="shrink-0 text-xs text-muted">{v.past ? "Sold or passed on" : "Theirs now"}</span>
                       </span>
-                      <span className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted"><Plate>{v.plate}</Plate>{miles(v.mileage)}</span>
-                      <span className="mt-3 block text-sm font-medium text-ink-2">Service history</span>
+                      <span className="mt-2 flex flex-wrap items-center gap-2 px-1 text-sm text-muted"><Plate>{v.plate}</Plate>{miles(v.mileage)}</span>
+                      <span className="mt-2 block px-1 pb-1 text-sm font-semibold text-ink-2">Open the car&rsquo;s file</span>
                     </Link>
                   </li>
                 ))}

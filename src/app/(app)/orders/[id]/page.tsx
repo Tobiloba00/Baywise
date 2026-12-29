@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CarPhoto } from "@/components/car-photo";
 import { FormDialog } from "@/components/form-dialog";
 import { Facts, Panel, Plate, SectionNav, StageBadge, StageSteps, TagHeader } from "@/components/ui";
 import { due, longDate, miles, stageName } from "@/lib/format";
@@ -37,6 +38,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         back={{ href: "/orders", label: "Repair orders" }}
         kicker={`Repair order #${order.number}`}
         title={carName(vehicle)}
+        media={<Link href={`/vehicles/${vehicle.id}`} aria-label={`Open the file for this ${carName(vehicle)}`} className="group block"><CarPhoto car={vehicle} priority className="aspect-[16/10] w-full transition-transform duration-500 group-hover:scale-[1.01]" /></Link>}
         actions={
           <>
             {desk && (ready > 0
