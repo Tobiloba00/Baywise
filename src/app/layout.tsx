@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Big_Shoulders, Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Source_Serif_4 } from "next/font/google";
 import { FieldErrors } from "@/components/field-errors";
 import "./globals.css";
 
-// Condensed signage type for titles and the big numbers, a clean sans for the interface, mono for plates and order numbers.
-const display = Big_Shoulders({ subsets: ["latin"], variable: "--nf-display", weight: "variable" });
+// A text serif at regular weight for titles and the big numbers, a clean sans for the interface, mono for plates and order numbers.
+const display = Source_Serif_4({ subsets: ["latin"], variable: "--nf-display", axes: ["opsz"] });
 const sans = Geist({ subsets: ["latin"], variable: "--nf-ui" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--nf-plate" });
 

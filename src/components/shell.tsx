@@ -37,12 +37,12 @@ export function Shell({ shopName, user, role, baseRole, children }: { shopName: 
       <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line-strong bg-surface lg:flex">
         <div className="px-6 pt-6 pb-5">
           <Link href="/dashboard"><Logo /></Link>
-          <p className="mt-4 truncate rounded-lg bg-sunken px-3 py-2 text-sm font-medium text-ink-2" title={shopName}>{shopName}</p>
+          <p className="mt-5 truncate rounded-full border border-line px-4 py-2 text-sm text-ink-2" title={shopName}>{shopName}</p>
         </div>
         <nav aria-label="Main" className="flex-1 overflow-y-auto px-4 pb-4">
           {groups.map(([title, list]) => list.length > 0 && (
             <div key={title} className="mb-6">
-              <p className="mb-2 px-3 text-xs font-semibold text-muted">{title}</p>
+              <p className="mb-2 px-4 text-[0.8125rem] text-muted">{title}</p>
               <ul className="space-y-1">
                 {list.map(({ href, label, icon: Icon }) => (
                   <li key={href}>
@@ -50,7 +50,7 @@ export function Shell({ shopName, user, role, baseRole, children }: { shopName: 
                       href={href}
                       data-tour={`nav-${href.slice(1)}`}
                       aria-current={active(href) ? "page" : undefined}
-                      className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-[0.9375rem] font-medium text-ink-2 transition-colors hover:bg-sunken aria-[current=page]:bg-chrome aria-[current=page]:text-surface"
+                      className="flex min-h-11 items-center gap-3 rounded-full px-4 text-[0.9375rem] text-ink-2 transition-colors hover:bg-sunken hover:text-ink aria-[current=page]:bg-chrome aria-[current=page]:text-surface"
                     >
                       <Icon size={18} strokeWidth={1.9} aria-hidden="true" />
                       {label}
@@ -64,25 +64,25 @@ export function Shell({ shopName, user, role, baseRole, children }: { shopName: 
         <div className="relative border-t border-line p-3">
           {menu && <button type="button" aria-label="Close menu" tabIndex={-1} className="fixed inset-0 z-40 cursor-default" onClick={() => setMenu(false)} />}
           {menu && (
-            <div role="menu" className="absolute inset-x-3 bottom-full z-50 mb-2 overflow-hidden rounded-xl border border-line-strong bg-surface p-1 shadow-float">
+            <div role="menu" className="absolute inset-x-3 bottom-full z-50 mb-2 overflow-hidden rounded-2xl bg-surface p-1.5 shadow-float">
               <p className="truncate px-3 py-2 text-xs text-muted">{user} &middot; {roleName[baseRole]}</p>
-              <Link role="menuitem" href="/profile" onClick={() => setMenu(false)} className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm font-medium hover:bg-sunken">
+              <Link role="menuitem" href="/profile" onClick={() => setMenu(false)} className="flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-medium hover:bg-sunken">
                 <User size={16} aria-hidden="true" />Your profile
               </Link>
               {role === "owner" && (
-                <Link role="menuitem" href="/settings" onClick={() => setMenu(false)} className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm font-medium hover:bg-sunken">
+                <Link role="menuitem" href="/settings" onClick={() => setMenu(false)} className="flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-medium hover:bg-sunken">
                   <Settings size={16} aria-hidden="true" />Shop and staff settings
                 </Link>
               )}
-              <button type="button" role="menuitem" onClick={() => { setMenu(false); void replayTours().then(() => router.refresh()); }} className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm font-medium hover:bg-sunken">
+              <button type="button" role="menuitem" onClick={() => { setMenu(false); void replayTours().then(() => router.refresh()); }} className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium hover:bg-sunken">
                 <Compass size={16} aria-hidden="true" />Take the tour again
               </button>
-              <button type="button" role="menuitem" onClick={() => signOut()} className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm font-medium hover:bg-sunken">
+              <button type="button" role="menuitem" onClick={() => signOut()} className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium hover:bg-sunken">
                 <LogOut size={16} aria-hidden="true" />Sign out
               </button>
             </div>
           )}
-          <button type="button" data-tour="account" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} onKeyDown={(e) => e.key === "Escape" && setMenu(false)} className="relative z-50 flex w-full min-h-11 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-sunken aria-expanded:bg-sunken">
+          <button type="button" data-tour="account" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} onKeyDown={(e) => e.key === "Escape" && setMenu(false)} className="relative z-50 flex w-full min-h-11 items-center gap-2.5 rounded-full px-2 py-1.5 text-left hover:bg-sunken aria-expanded:bg-sunken">
             <span className="grid size-8 shrink-0 place-items-center rounded-full bg-chrome text-sm font-semibold text-surface">{user.trim().charAt(0).toUpperCase()}</span>
             <span className="min-w-0 flex-1 leading-tight">
               <span className="block truncate text-[0.8125rem] font-semibold">{user}</span>
@@ -104,7 +104,7 @@ export function Shell({ shopName, user, role, baseRole, children }: { shopName: 
         {more && (
           <div className="grid grid-cols-2 gap-1 border-b border-line p-2">
             {nav.slice(4).map(({ href, label, icon: Icon }) => (
-              <Link key={href} href={href} onClick={() => setMore(false)} className="flex min-h-12 items-center gap-3 rounded-lg px-3 text-sm font-medium hover:bg-sunken">
+              <Link key={href} href={href} onClick={() => setMore(false)} className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-sunken">
                 <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
                 {label}
               </Link>

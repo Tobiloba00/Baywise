@@ -33,12 +33,16 @@
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
-  --shadow-float: 0 24px 64px -12px rgb(28 27 25 / 0.4), 0 0 0 1px rgb(28 27 25 / 0.12);
+  /* Only things that float get a shadow: dialogs, menus, popovers, tour cards. Cards lie flat. */
+  --shadow-float: 0 0 0 1px rgb(28 27 25 / 0.07), 0 8px 40px rgb(28 27 25 / 0.16);
+  --shadow-pop: 0 0 0 1px rgb(28 27 25 / 0.07), 0 4px 24px rgb(28 27 25 / 0.12);
+  --radius-2xl: 20px;
+  --radius-3xl: 24px;
 }
 
 @theme inline {
   --font-sans: var(--nf-ui), "Segoe UI", system-ui, sans-serif;
-  --font-display: var(--nf-display), "Segoe UI", system-ui, sans-serif;
+  --font-display: var(--nf-display), "Source Serif 4", Georgia, serif;
   --font-mono: var(--nf-plate), ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 
@@ -71,9 +75,9 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    font-weight: 800;
-    letter-spacing: 0;
-    line-height: 1;
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    line-height: 1.08;
     text-wrap: balance;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -88,28 +92,28 @@
 
 @layer components {
   .btn {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-[0.9375rem] font-semibold whitespace-nowrap transition-[background-color,transform,box-shadow] duration-150 active:translate-y-px active:scale-[0.98] disabled:opacity-50 lg:min-h-10;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[0.9375rem] font-medium whitespace-nowrap transition-[background-color,transform,box-shadow,color] duration-200 active:scale-[0.97] disabled:opacity-50 lg:min-h-10;
   }
-  /* The main action is yellow with dark text, like a hazard tag. */
+  /* The main action: a flat yellow pill with dark text. One per screen. */
   .btn-primary {
-    @apply bg-brand text-chrome shadow-[inset_0_-2px_0_rgb(28_27_25/0.2)] hover:bg-brand-strong;
+    @apply bg-brand text-chrome hover:bg-brand-strong;
   }
-  /* Same yellow as the main action. */
   .btn-brand {
-    @apply bg-brand text-chrome shadow-[inset_0_-2px_0_rgb(28_27_25/0.2)] hover:bg-brand-strong;
+    @apply bg-brand text-chrome hover:bg-brand-strong;
   }
+  /* Its partner: a ghost pill with a fine ink outline, on the same baseline. */
   .btn-secondary {
-    @apply bg-surface text-ink shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:bg-sunken hover:shadow-[inset_0_0_0_1px_var(--color-chrome)] active:bg-line;
+    @apply bg-transparent text-ink shadow-[inset_0_0_0_1px_rgb(28_27_25/0.45)] hover:bg-surface hover:shadow-[inset_0_0_0_1px_var(--color-chrome)] active:bg-sunken;
   }
   /* Row actions: ink, so the one yellow button on a screen stays the main action. */
   .btn-ink {
     @apply bg-chrome text-surface hover:bg-chrome-2;
   }
   .btn-quiet {
-    @apply text-ink-2 hover:bg-black/5 hover:text-ink;
+    @apply px-3 text-ink-2 hover:bg-black/5 hover:text-ink;
   }
   .input {
-    @apply block min-h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-base text-ink transition-shadow placeholder:text-muted focus:border-chrome focus:ring-4 focus:ring-brand/40 focus:outline-none lg:min-h-10 lg:text-sm;
+    @apply block min-h-11 w-full rounded-2xl border border-line-strong bg-surface px-4 text-base text-ink transition-[border-color,box-shadow] duration-200 placeholder:text-muted hover:border-chrome/50 focus:border-chrome focus:ring-4 focus:ring-brand/35 focus:outline-none lg:min-h-10 lg:text-sm;
   }
   /* Every dropdown: no native arrow, one chevron with room on the right, same height as an input. */
   select.input {
@@ -118,7 +122,7 @@
     text-overflow: ellipsis;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%231C1B19' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
-    background-position: right 0.875rem center;
+    background-position: right 1rem center;
     background-size: 1rem;
   }
   select.input:disabled {
@@ -132,7 +136,7 @@
     @apply border-bad;
   }
   textarea.input {
-    @apply min-h-24 py-2.5 leading-normal;
+    @apply min-h-24 py-3 leading-normal;
   }
   /* A control and the button that saves it, kept side by side. */
   .pair {
@@ -146,13 +150,13 @@
     @apply whitespace-nowrap;
   }
   .panel {
-    @apply rounded-xl border border-line-strong bg-surface;
+    @apply rounded-3xl border border-line bg-surface;
   }
   .data-table {
     @apply w-full border-collapse text-sm;
   }
   .data-table th {
-    @apply border-b border-line px-4 py-3 text-left text-xs font-medium text-muted;
+    @apply border-b border-line px-4 py-3 text-left text-[0.8125rem] font-normal whitespace-nowrap text-muted;
   }
   .data-table td {
     @apply border-b border-line px-4 py-4 align-middle;
@@ -174,23 +178,23 @@
   }
   /* Plate-style identifier: mono, boxed, like the thing bolted to the car. */
   .plate {
-    @apply inline-flex items-center rounded-[5px] border border-chrome bg-surface px-1.5 py-px font-mono text-[0.75rem] leading-5 font-semibold tracking-[0.08em] whitespace-nowrap text-chrome uppercase;
+    @apply inline-flex items-center rounded-md border border-chrome bg-surface px-1.5 py-px font-mono text-[0.75rem] leading-5 font-semibold tracking-[0.08em] whitespace-nowrap text-chrome uppercase;
   }
   .ro {
     @apply font-mono text-[0.8125rem] font-medium tracking-tight text-muted;
   }
   /* A row of big numbers divided by hairlines: the shop's gauges. */
   .figures {
-    @apply grid overflow-hidden rounded-xl border border-line-strong bg-surface;
+    @apply grid overflow-hidden rounded-3xl border border-line bg-surface;
   }
   .figure {
     @apply relative block border-line px-5 py-5 transition-colors hover:bg-sunken lg:px-6;
   }
   .figure dd, .figure .fig {
-    @apply font-display text-[3rem] leading-[0.9] font-bold tabular-nums lg:text-[3.25rem];
+    @apply font-display text-[3rem] leading-none tracking-[-0.03em] tabular-nums lg:text-[3.5rem];
   }
   .figure dt, .figure .cap {
-    @apply mt-2 text-sm font-medium text-muted;
+    @apply mt-3 text-sm text-muted;
   }
 }
 
@@ -202,3 +206,61 @@
     display: none !important;
   }
 }
+
+/* Glass glow button (see components/glow-button.tsx). The label stays white and above everything. */
+.glow-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 2.25rem;
+  border-radius: 9999px;
+  color: #fff;
+  font-size: 1.125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  background: rgb(30 25 45 / 0.85);
+  box-shadow: 0 8px calc(40px * var(--glow, 1)) color-mix(in srgb, var(--g1) calc(45% * var(--glow, 1)), transparent);
+  transition: box-shadow 220ms ease, transform 150ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.glow-button:hover { box-shadow: 0 10px calc(52px * var(--glow, 1)) color-mix(in srgb, var(--g1) calc(62% * var(--glow, 1)), transparent); }
+.glow-button:active { transform: scale(0.97); }
+.glow-button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 6px rgb(10 10 16), 0 8px 40px rgb(110 90 255 / 0.35); }
+.glow-clip { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+.glow-canvas { display: block; width: 100%; height: 100%; }
+/* A 1px rim, brightest at the top, with inner shadows so the pill looks thick and curved. */
+.glow-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 0 0 1px rgb(255 255 255 / 0.18), inset 0 -10px 18px rgb(0 0 0 / 0.28), inset 0 10px 16px rgb(255 255 255 / 0.08);
+}
+.glow-label { position: relative; z-index: 1; text-shadow: 0 1px 10px rgb(10 10 16 / 0.5); }
+/* No WebGL2: the same lights as three blurred gradients, drifting on different timings. */
+.glow-fallback .glow-clip {
+  background:
+    radial-gradient(60% 90% at 25% 60%, var(--g1), transparent 70%),
+    radial-gradient(55% 90% at 75% 80%, var(--g2), transparent 70%),
+    radial-gradient(30% 45% at 50% 10%, var(--g3), transparent 75%),
+    rgb(30 25 45);
+  background-size: 140% 140%, 130% 130%, 100% 100%, auto;
+  animation: glow-drift 7s ease-in-out infinite alternate;
+}
+.glow-fallback .glow-canvas { display: none; }
+@keyframes glow-drift { 0% { background-position: 0% 40%, 100% 60%, 40% 0%, 0 0; } 100% { background-position: 100% 60%, 0% 40%, 60% 0%, 0 0; } }
+@media (prefers-reduced-motion: reduce) { .glow-fallback .glow-clip { animation: none; } }
+
+/* Display serif stays at regular weight at every size; tighter tracking as it grows. Unlayered, so it wins over weight utilities. */
+.font-display,
+h1,
+h2:not(.text-sm),
+h3:not(.text-sm) {
+  font-weight: 400;
+  font-optical-sizing: auto;
+}
+.font-display { letter-spacing: -0.02em; }
+h1 { letter-spacing: -0.025em; }
+dialog { box-shadow: var(--shadow-float); }

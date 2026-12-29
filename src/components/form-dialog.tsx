@@ -70,7 +70,7 @@ export function FormDialog({ trigger, title, submit = "Save", fields, onSave, ac
         ref={ref}
         aria-labelledby={titleId}
         onClose={() => { setMessage(null); setTyped({}); setAdded({}); }}
-        className="m-auto max-h-[90dvh] w-[min(30rem,calc(100vw-2rem))] rounded-[20px] bg-surface p-0 text-left text-ink shadow-float backdrop:bg-black/30"
+        className="m-auto max-h-[90dvh] w-[min(30rem,calc(100vw-2rem))] rounded-3xl bg-surface p-0 text-left text-ink shadow-float backdrop:bg-black/30"
       >
         <form
           // Fresh values after a save.

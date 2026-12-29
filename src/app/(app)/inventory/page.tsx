@@ -66,7 +66,7 @@ async function Parts() {
               </div>
             ))}
           </dl>
-          <SearchList rows={rows} groups={["All", "Low stock", "In stock"]} columns={["Part", "Number", "Location", "On hand", "Low at", "Cost", "Price", "Margin", ""]} numeric={[3, 4, 5, 6, 7]} phone={{ title: 0, subtitle: 1, aside: 6, badge: 3, footer: 8 }} placeholder="Search part, number or location" noun="parts" />
+          <SearchList rows={rows} groups={["All", "Low stock", "In stock"]} columns={["Part", "Number", "Location", "On hand", "Reorder", "Cost", "Price", "Margin", ""]} numeric={[3, 4, 5, 6, 7]} phone={{ title: 0, subtitle: 1, aside: 6, badge: 3, footer: 8 }} placeholder="Search part, number or location" noun="parts" />
         </>
       )}
     </>

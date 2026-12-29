@@ -34,7 +34,7 @@ export function BookDialog({ cars, staff, reasons, today, booked }: { cars: Choi
   return (
     <>
       <button type="button" className="btn btn-primary" onClick={() => ref.current?.showModal()}>Book appointment</button>
-      <dialog ref={ref} aria-labelledby={titleId} onClose={reset} className="m-auto max-h-[90dvh] w-[min(30rem,calc(100vw-2rem))] rounded-[20px] bg-surface p-0 text-left text-ink shadow-float backdrop:bg-black/30">
+      <dialog ref={ref} aria-labelledby={titleId} onClose={reset} className="m-auto max-h-[90dvh] w-[min(30rem,calc(100vw-2rem))] rounded-3xl bg-surface p-0 text-left text-ink shadow-float backdrop:bg-black/30">
         <form
           onSubmit={(e) => {
             e.preventDefault();

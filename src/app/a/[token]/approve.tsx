@@ -30,7 +30,7 @@ export function Approve({ token, view }: { token: string; view: CustomerView }) 
   return (
     <div className="mx-auto max-w-xl pb-44 sm:px-4 sm:pt-6">
       {/* The shop, in ink: the one dark band on this page. */}
-      <header className="bg-chrome px-5 pt-6 pb-5 text-surface sm:rounded-t-2xl">
+      <header className="bg-chrome px-5 pt-6 pb-5 text-surface sm:rounded-3xl">
         <p className="font-display text-[2rem] leading-none font-extrabold">{view.shop.name}</p>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
           <div className="space-y-1 text-sm text-surface/80">

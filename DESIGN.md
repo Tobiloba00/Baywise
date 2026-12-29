@@ -18,13 +18,16 @@ A shop's records laid out like paint on a concrete floor: warm putty ground, cre
 
 ## Type
 
-- Display: Big Shoulders (variable), 800, line-height about 0.9. Page titles, panel titles, car names, big numbers.
-- Interface: Geist, 16px body. Plates and order numbers: Geist Mono. Tabular numerals wherever numbers are compared.
+- Display: Source Serif 4 at weight 400 only, never bold, tracking tightening as it grows (-0.015em panels, -0.025em page titles). Page titles, panel titles, car names, big numbers. An unlayered rule in `globals.css` holds the weight at 400 whatever utility an element carries.
+- Interface: Geist, 16px body, weights 400 and 500 (600 only for labels and small emphasis). Plates and order numbers: Geist Mono. Tabular numerals wherever numbers are compared.
 
 ## Shape
 
-- Radius 8 on controls, 12 to 14 on cards. Cards have a hairline border, not a shadow.
-- Secondary buttons are a hairline outline. Motion answers an action. Nothing animates on load. `prefers-reduced-motion` is respected.
+- Buttons are full pills. The yellow pill is the main action; its partner is a ghost pill with a fine ink outline; row actions are ink pills.
+- Cards 24px (`.panel`, `.figures`, board groups, bay map), stalls and menus 20px, inputs and selects 16px, plates 6px.
+- Cards lie flat with a hairline `line` border. Only floating things (dialogs, menus, popovers, tour cards) get `--shadow-float`.
+- Status chips are pills with an icon and a word. Motion answers an action. Nothing animates on load. `prefers-reduced-motion` is respected.
+- `GlowButton` (`components/glow-button.tsx`, demo at `/design/glow`) is a dark-ground showpiece only; it is not used inside the app, where yellow stays the main action.
 
 ## Keep
 

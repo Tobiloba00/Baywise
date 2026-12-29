@@ -60,7 +60,7 @@ export function WeekGrid({ days, visits, today }: { days: string[]; visits: Visi
                     <span className="block font-semibold tabular-nums">{clock(v.startsAt.slice(11))} {v.customer}</span>
                     <span className="block truncate text-muted">{carName(v.car)}</span>
                   </summary>
-                  <div className="absolute top-full left-0 z-30 mt-1 w-60 space-y-1.5 rounded-lg border border-line-strong bg-surface p-3 text-sm shadow-float">
+                  <div className="absolute top-full left-0 z-30 mt-1 hidden w-60 space-y-1.5 rounded-2xl bg-surface p-3 text-sm shadow-float group-open:block">
                     <p className="font-semibold">{v.customer}</p>
                     <p className="flex flex-wrap items-center gap-2 text-muted">{carName(v.car)}<Plate>{v.car.plate}</Plate></p>
                     <p>{v.reason}</p>

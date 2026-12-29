@@ -38,7 +38,7 @@ export function TodayCustomize({ all, hidden }: { all: readonly Item[]; hidden: 
       >
         <SlidersHorizontal size={16} aria-hidden="true" />Customize
       </button>
-      <dialog ref={ref} aria-label="Customize Today" className="m-auto max-h-[90dvh] w-[min(28rem,calc(100vw-2rem))] rounded-[20px] bg-surface p-0 text-left text-ink shadow-float backdrop:bg-black/30">
+      <dialog ref={ref} aria-label="Customize Today" className="m-auto max-h-[90dvh] w-[min(28rem,calc(100vw-2rem))] rounded-3xl bg-surface p-0 text-left text-ink shadow-float backdrop:bg-black/30">
         <h2 className="px-6 pt-6 pb-1 font-display text-2xl font-bold tracking-tight">Customize Today</h2>
         <p className="px-6 pb-3 text-sm text-ink-2">Tick what you want to see, and move the most important to the top.</p>
         <ul className="divide-y divide-line border-y border-line">

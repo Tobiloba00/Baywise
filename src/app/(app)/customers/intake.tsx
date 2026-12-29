@@ -50,7 +50,7 @@ export function IntakeDialog({ today, label = "New customer", variant = "primary
         ref={ref}
         aria-labelledby={titleId}
         onClose={reset}
-        className="m-auto max-h-[90dvh] w-[min(30rem,calc(100vw-2rem))] rounded-[20px] bg-surface p-0 text-left text-ink shadow-float backdrop:bg-black/30"
+        className="m-auto max-h-[90dvh] w-[min(30rem,calc(100vw-2rem))] rounded-3xl bg-surface p-0 text-left text-ink shadow-float backdrop:bg-black/30"
       >
         {step === "customer" && (
           <form
