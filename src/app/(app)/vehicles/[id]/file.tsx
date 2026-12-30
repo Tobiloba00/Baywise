@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, ClipboardList, FileText, History, Package, Users, Wrench, Droplets } from "lucide-react";
+import { FormDialog } from "@/components/form-dialog";
 import { Badge, StageBadge } from "@/components/ui";
+import { addJob, startVisit } from "../../actions";
 import { hours, longDate, miles, shortDate } from "@/lib/format";
 import { money } from "@/lib/money";
 import type { Stage } from "@/lib/types";
@@ -15,6 +17,53 @@ export type FileInvoiceView = { id: string; orderId: string; number: number; kin
 export type FileOwner = { id: string; from: string; to: string | null; customer: { id: string; name: string } };
 
 type Tab = "overview" | "repairs" | "maintenance" | "parts" | "invoices" | "owners";
+
+const maintenanceJobs = ["Oil and filter change", "Tire rotation", "Multi-point inspection", "Brake fluid flush", "Coolant flush", "Transmission fluid service", "Engine air filter", "Cabin air filter", "Wheel alignment", "Battery test", "Wiper blades", "Spark plugs service"];
+const repairJobs = ["Brake pads and rotors", "Check engine light diagnosis", "Battery replacement", "Alternator replacement", "Starter replacement", "Water pump", "A/C repair", "Suspension repair", "Spark plugs and ignition coils", "Exhaust repair", "Leak repair"];
+
+export type Logging = { vehicleId: string; mileage: number; today: string; open: { id: string; number: number } | null };
+
+/** Same as LogWork, as the quieter partner button. */
+function LogWorkSecondary(props: { kind: "repair" | "maintenance"; logging: Logging }) {
+  return <LogWork {...props} variant="secondary" />;
+}
+
+/** Log maintenance or a repair from the car's file: onto the open repair order, or on a new one. */
+function LogWork({ kind, logging, variant = "primary" }: { kind: "repair" | "maintenance"; logging: Logging; variant?: "primary" | "secondary" }) {
+  const label = kind === "maintenance" ? "Log maintenance" : "Log a repair";
+  const suggest = kind === "maintenance" ? maintenanceJobs : repairJobs;
+  if (logging.open) {
+    return (
+      <FormDialog
+        trigger={label}
+        title={`${label} on order #${logging.open.number}`}
+        submit="Add job"
+        variant={variant}
+        action={addJob.bind(null, logging.open.id)}
+        fields={[
+          { name: "title", label: kind === "maintenance" ? "Maintenance" : "Repair", suggest, placeholder: suggest[0] },
+          { name: "note", label: "Note", type: "textarea", optional: true, placeholder: kind === "maintenance" ? "For example: 5W-30 synthetic, next due at 88,000 mi" : "What you found" },
+        ]}
+      />
+    );
+  }
+  return (
+    <FormDialog
+      trigger={label}
+      title={kind === "maintenance" ? "Log maintenance on a new repair order" : "Log a repair on a new repair order"}
+      submit="Open repair order"
+      variant={variant}
+      action={startVisit.bind(null, logging.vehicleId)}
+      fields={[
+        { name: "title", label: kind === "maintenance" ? "Maintenance" : "Repair", suggest, placeholder: suggest[0] },
+        { name: "note", label: "Note", type: "textarea", optional: true, placeholder: "What the customer asked for, or what you found" },
+        { name: "mileage", label: "Mileage in", type: "number", value: String(logging.mileage) },
+        { name: "date", label: "Promised date", type: "date", value: logging.today },
+        { name: "time", label: "Promised time", type: "time", value: "17:00" },
+      ]}
+    />
+  );
+}
 
 /** A card that opens in place to show what is inside it. */
 function Fold({ title, meta, aside, children, open: start = false }: { title: React.ReactNode; meta?: React.ReactNode; aside?: React.ReactNode; children: React.ReactNode; open?: boolean }) {
@@ -55,7 +104,7 @@ function Lines({ lines, prices }: { lines: FileLine[]; prices: boolean }) {
 const approvalBadge = (a: string) => (a === "approved" ? <Badge tone="ok">Approved</Badge> : a === "declined" ? <Badge tone="neutral">Declined</Badge> : <Badge tone="accent">Waiting</Badge>);
 
 /** The car's file: one tab for each kind of history, every entry a card that opens. */
-export function VehicleFile({ visits, jobs, invoices, owners, desk }: { visits: FileVisit[]; jobs: FileJobView[]; invoices: FileInvoiceView[]; owners: FileOwner[]; desk: boolean }) {
+export function VehicleFile({ visits, jobs, invoices, owners, desk, logging }: { visits: FileVisit[]; jobs: FileJobView[]; invoices: FileInvoiceView[]; owners: FileOwner[]; desk: boolean; logging: Logging }) {
   const [tab, setTab] = useState<Tab>("overview");
   const byOrder = new Map(visits.map((v) => [v.id, v]));
   const parts = jobs.flatMap((j) => j.approval === "approved" ? j.lines.filter((l) => l.kind === "part").map((l) => ({ ...l, job: j.title, visit: byOrder.get(j.orderId) })) : []);
@@ -70,8 +119,16 @@ export function VehicleFile({ visits, jobs, invoices, owners, desk }: { visits: 
   const visitMeta = (orderId: string) => { const v = byOrder.get(orderId); return v ? `#${v.number}, ${longDate(v.openedOn)}, ${miles(v.mileageIn)}` : ""; };
   const jobList = (type: "repair" | "maintenance") => {
     const list = jobs.filter((j) => j.type === type);
-    if (list.length === 0) return <Empty>{type === "repair" ? "No repairs on file for this car yet." : "No maintenance on file for this car yet."}</Empty>;
+    const bar = desk && (
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-5 py-3 shadow-[var(--shadow-card)]">
+        <p className="text-sm text-muted">{logging.open ? <>Adds a job to repair order <Link href={`/orders/${logging.open.id}`} className="link">#{logging.open.number}</Link>, which is open now. Add parts and labor there.</> : "Opens a new repair order for this car with the job on it."}</p>
+        <LogWork kind={type} logging={logging} />
+      </div>
+    );
+    if (list.length === 0) return <>{bar}<Empty>{type === "repair" ? "No repairs on file for this car yet." : "No maintenance on file for this car yet."}</Empty></>;
     return (
+      <>
+      {bar}
       <ul className="space-y-3">
         {list.map((j) => (
           <Fold key={j.id} title={j.title} meta={visitMeta(j.orderId)} aside={<span className="flex items-center gap-3">{desk && <span className="hidden text-sm font-semibold tabular-nums sm:inline">{money(j.total)}</span>}{approvalBadge(j.approval)}</span>}>
@@ -81,6 +138,7 @@ export function VehicleFile({ visits, jobs, invoices, owners, desk }: { visits: 
           </Fold>
         ))}
       </ul>
+      </>
     );
   };
 
@@ -96,6 +154,12 @@ export function VehicleFile({ visits, jobs, invoices, owners, desk }: { visits: 
       </div>
 
       <div role="tabpanel" className="rise-in" key={tab}>
+        {tab === "overview" && desk && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-5 py-3 shadow-[var(--shadow-card)]">
+            <p className="text-sm text-muted">{logging.open ? <>Repair order <Link href={`/orders/${logging.open.id}`} className="link">#{logging.open.number}</Link> is open. New work goes on it.</> : "Log work and it starts a new repair order for this car."}</p>
+            <span className="flex flex-wrap gap-2"><LogWorkSecondary kind="maintenance" logging={logging} /><LogWork kind="repair" logging={logging} /></span>
+          </div>
+        )}
         {tab === "overview" && (visits.length === 0 ? <Empty>Every repair order for this car will be listed here, whoever owned it at the time.</Empty> : (
           <ul className="space-y-3">
             {visits.map((v, i) => {

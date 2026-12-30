@@ -337,3 +337,21 @@ export async function saveTodayLayout(layout: { order: string[]; hidden: string[
   const { error } = await supabase.rpc("save_prefs", { new_prefs: next });
   return error ? friendly(error) : done();
 }
+
+/** From a car's file: open a repair order for it with the first job already on it, then go to the order. */
+export async function startVisit(vehicleId: string, form: FormData): Promise<Saved> {
+  const { supabase } = await desk();
+  const mileage = whole(form, "mileage");
+  if (mileage === null) return { error: "Enter the mileage as a number." };
+  const title = text(form, "title");
+  if (!title) return { error: "Say what the work is, like Oil and filter change." };
+  const { data, error } = await supabase.rpc("create_order", {
+    car_id: vehicleId,
+    concern_text: text(form, "note") || title,
+    mileage,
+    promised: `${text(form, "date")} ${text(form, "time")}`,
+  });
+  if (error) return friendly(error);
+  const job = await supabase.rpc("add_job", { target_order: data, job_title: title, job_note: text(form, "note") });
+  return job.error ? friendly(job.error) : done(`/orders/${data}#jobs`);
+}

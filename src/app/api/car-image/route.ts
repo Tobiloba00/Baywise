@@ -6,12 +6,25 @@ import { NextResponse, type NextRequest } from "next/server";
 // Only the make, model and year leave the server; nothing about the customer or the shop.
 
 const found = new Map<string, string | null>();
+const provisional = new Map<string, number>(); // keys answered from Wikipedia while Commons was busy, with when to ask again
 const pending = new Map<string, Promise<string | null>>(); // one lookup per model, however many photos ask at once
 const WIKI = "https://en.wikipedia.org/w/api.php";
-const headers = { "User-Agent": "Baywise/1.0 (vehicle photos for a repair shop app)", Accept: "application/json" };
+// Wikimedia asks automated clients to say who they are. Set CAR_PHOTO_CONTACT to the shop's website or email to get more generous limits.
+const headers = { "User-Agent": `Baywise/1.0 (vehicle photos for a repair shop app${process.env.CAR_PHOTO_CONTACT ? `; ${process.env.CAR_PHOTO_CONTACT}` : ""})`, Accept: "application/json" };
+
+// One Wikimedia request at a time, a little apart, so a board full of cars does not look like a burst.
+let queue: Promise<unknown> = Promise.resolve();
+const paced = <T,>(work: () => Promise<T>) => {
+  const run = queue.then(work, work);
+  queue = run.then(() => new Promise((r) => setTimeout(r, 120)), () => new Promise((r) => setTimeout(r, 120)));
+  return run;
+};
 
 /** One retry after a short pause: Wikipedia sometimes answers a burst of requests with 429 or 503. */
-async function get(url: string) {
+async function get(url: string): Promise<Response> {
+  return paced(() => fetchOnce(url));
+}
+async function fetchOnce(url: string) {
   const first = await fetch(url, { headers, cache: "no-store" });
   if (first.ok || ![429, 503, 502].includes(first.status)) return first;
   await new Promise((r) => setTimeout(r, 600));
@@ -46,6 +59,74 @@ async function thumbFor(titles: string[]) {
   return pages.find((p) => !p.missing && usable(p.thumbnail?.source))?.thumbnail?.source ?? null;
 }
 
+const COMMONS = "https://commons.wikimedia.org/w/api.php";
+const notTheCar = /interior|dashboard|\bdash\b|engine|motor|seat|trunk|boot|wheel|rim|tyre|tire|badge|logo|emblem|detail|cockpit|steering|instrument|light|lamp|grille|console|gauge|key|door|mirror|hood|bonnet|exhaust|vin|plate|sticker|model\b|toy|scale|diecast|crash|wreck|police|taxi|race|rally|trofeo|gt3|gt4|safety car|cup car|hot rod|lowrider|limo/i;
+
+class Busy extends Error {}
+
+type FileInfo = { name: string; width: number; height: number; mime: string };
+
+/**
+ * Every file on Commons whose name starts with "{year} {Make} ", in one cheap name listing
+ * (not a full-text search). Throws Busy when Wikimedia is rate limiting us.
+ */
+async function commonsYearMake(year: number, make: string): Promise<FileInfo[]> {
+  const url = `${COMMONS}?action=query&format=json&formatversion=2&list=allimages&ailimit=500&aiprop=size|mime&aiprefix=${encodeURIComponent(`${year}_${make.replace(/ /g, "_")}_`)}`;
+  const res = await get(url);
+  const text = await res.text();
+  if (!res.ok || !text.startsWith("{")) throw new Busy(`Commons answered ${res.status}`);
+  const data = JSON.parse(text) as { error?: { code: string }; query?: { allimages?: FileInfo[] } };
+  if (data.error) throw new Busy(data.error.code);
+  return data.query?.allimages ?? [];
+}
+
+async function commonsThumb(name: string) {
+  const res = await get(`${COMMONS}?action=query&format=json&formatversion=2&prop=imageinfo&iiprop=url&iiurlwidth=1280&titles=${encodeURIComponent(`File:${name}`)}`);
+  const text = await res.text();
+  if (!res.ok || !text.startsWith("{")) throw new Busy(`Commons answered ${res.status}`);
+  const data = JSON.parse(text) as { query?: { pages?: { imageinfo?: { thumburl?: string }[] }[] } };
+  return data.query?.pages?.[0]?.imageinfo?.[0]?.thumburl ?? null;
+}
+
+/** How a name is written in file titles: "mercedes-benz" is "Mercedes-Benz", "gle" is "GLE", "cr-v" is "CR-V". */
+const titled = (v: string) => v.split(/(\s|-)/).map((w) => (/^[a-z]{1,3}\d*$/i.test(w) && !/^(of|and)$/i.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1))).join("");
+
+/**
+ * A photo of this model year from Wikimedia Commons, where photographers name files like
+ * "2016 Mercedes-Benz GLE 350 front.jpg". The exact year first, then the nearest years,
+ * so a 2027 car shows a 2026 photo until someone uploads a 2027 one. One or two requests per year tried.
+ */
+async function commons(make: string, model: string, year: number) {
+  const brand = titled(make);
+  const squash = (v: string) => v.toLowerCase().replace(/[\s_-]+/g, "");
+  const want = squash(model);
+  const wantShort = squash(model.replace(/^([A-Za-z]{1,4})[\s-]?\d{2,3}[a-z]{0,2}$/i, "$1")); // IS350 also matches "IS 300" files of the same body
+  for (const y of [year, year - 1, year + 1, year - 2]) {
+    const files = await commonsYearMake(y, brand);
+    let best: { name: string; score: number } | null = null;
+    for (const f of files) {
+      const title = f.name.replace(/_/g, " ").replace(/\.[a-z]+$/i, "");
+      if (f.mime !== "image/jpeg" || f.width < 900 || f.width < f.height * 1.2) continue;
+      const rest = title.slice(`${y} ${brand} `.length);
+      const restSquash = squash(rest);
+      let score = 0;
+      if (restSquash.startsWith(want)) score += 10;
+      else if (wantShort !== want && squash(rest.split(" ")[0]) === wantShort) score += 6;
+      else continue;
+      const after = rest.replace(new RegExp(`^${model.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/[\s-]+/g, "[\\s-]?")}`, "i"), "");
+      if (/^[a-z0-9]/i.test(after) && score >= 10) continue; // "Corolla" must not match "Corollas"
+      if (/^\s*(cross|coupe|coupé|cabrio|convertible|roadster|wagon|van|chassis|concept)\b/i.test(after) && !/cross|coup|cabrio|convertible|roadster|wagon|van/i.test(model)) continue;
+      if (notTheCar.test(after)) continue;
+      if (/front|\bfl\b|\bfr\b|vorne|avant/i.test(after)) score += 3;
+      if (/rear|\brl\b|\brr\b|heck|back/i.test(after)) score -= 3;
+      if (/side|profile/i.test(after)) score -= 1;
+      if (!best || score > best.score) best = { name: f.name, score };
+    }
+    if (best) return commonsThumb(best.name);
+  }
+  return null;
+}
+
 async function wikipedia(make: string, model: string) {
   const direct = await thumbFor(candidates(make, model));
   if (direct) return direct;
@@ -71,10 +152,24 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`https://cdn.imagin.studio/getImage?${params}`, { status: 302, headers: { "Cache-Control": "public, max-age=604800, immutable" } });
   }
 
-  const key = `${make}|${model}`.toLowerCase();
+  const key = `${make}|${model}|${year}`.toLowerCase();
+  if ((provisional.get(key) ?? Infinity) < Date.now()) { found.delete(key); provisional.delete(key); }
   if (!found.has(key)) {
     try {
-      if (!pending.has(key)) pending.set(key, wikipedia(make, model).finally(() => pending.delete(key)));
+      // The model year first, from Commons; then the model's lead photo from Wikipedia.
+      const look = async () => {
+        if (year) {
+          try {
+            const exact = await commons(make, model, Number(year));
+            if (exact) return exact;
+          } catch (e) {
+            if (!(e instanceof Busy)) throw e;
+            provisional.set(key, Date.now() + 10 * 60_000); // try the model year again in ten minutes
+          }
+        }
+        return wikipedia(make, model);
+      };
+      if (!pending.has(key)) pending.set(key, look().finally(() => pending.delete(key)));
       found.set(key, await pending.get(key)!);
     } catch {
       return new NextResponse(null, { status: 503, headers: { "Cache-Control": "no-store" } });
@@ -82,5 +177,7 @@ export async function GET(request: NextRequest) {
   }
   const src = found.get(key);
   if (!src) return new NextResponse(null, { status: 404, headers: { "Cache-Control": "public, max-age=86400" } });
-  return NextResponse.redirect(src, { status: 302, headers: { "Cache-Control": "public, max-age=604800" } });
+  // Browsers and Vercel's edge keep the answer for a week, then look again (so new model-year photos appear by themselves).
+  const keep = provisional.has(key) ? "public, max-age=3600" : "public, max-age=604800, s-maxage=604800, stale-while-revalidate=2592000";
+  return NextResponse.redirect(src, { status: 302, headers: { "Cache-Control": keep } });
 }

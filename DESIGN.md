@@ -28,7 +28,8 @@ A warm, airy ground with near-white cards that float on soft shadows, real photo
 
 ## Car photos
 
-- Every car shows a real photo of its make and model: `CarPhoto` (`components/car-photo.tsx`) through `/api/car-image`. With `IMAGIN_CUSTOMER` set in the environment the route uses imagin.studio studio cut-outs; without it, the lead photo of the model's Wikipedia article. Only make, model and year are sent. A line drawing stands in while it loads or if none is found.
+- Every car shows a real photo of its make, model and year. The route first looks on Wikimedia Commons for files named "{year} {Make} {Model} ..." (exact year, then the nearest years, so new model years appear on their own as photos are uploaded), then falls back to the model's Wikipedia photo. Answers are cached in memory and for a week by browsers and Vercel; nothing is stored in the database. Set `CAR_PHOTO_CONTACT` (a shop website or email) for kinder Wikimedia rate limits.
+- Every car shows a real photo: `CarPhoto` (`components/car-photo.tsx`) through `/api/car-image`. With `IMAGIN_CUSTOMER` set in the environment the route uses imagin.studio studio cut-outs; without it, the lead photo of the model's Wikipedia article. Only make, model and year are sent. A line drawing stands in while it loads or if none is found.
 - Used on board cards, Today, the orders list, the order header, the customer's garage, search, appointments, the customer link and the vehicle file.
 
 ## Buttons
@@ -42,7 +43,7 @@ A warm, airy ground with near-white cards that float on soft shadows, real photo
 
 ## Screens
 
-- Vehicle file: the car's photo in the middle, mileage and visits on the left, in-the-shop, billed and owner on the right; tabs for visits, repairs, maintenance, parts used, invoices and owners, each entry a card that opens in place.
+- Vehicle file (reached from the order header's "Car history, repairs and maintenance" button, the customer's garage and search): Log maintenance and Log a repair add a job to the open repair order, or open a new order with the job on it (`startVisit`). The car's photo in the middle, mileage and visits on the left, in-the-shop, billed and owner on the right; tabs for visits, repairs, maintenance, parts used, invoices and owners, each entry a card that opens in place.
 - Today: the greeting rises in ("Good morning", "Good evening", or "Welcome back" when they were here earlier today), then steps aside for "Today".
 - Board: Columns (one per stage, with photos; drag a card to move it), Bays (bay map and promised-today timeline) or List (grouped by who we wait on, also the phone view). The choice is remembered on the device.
 - Today: figures, then the promised-today agenda as the main column with attention, appointments and low stock in a rail.

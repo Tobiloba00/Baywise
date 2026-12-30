@@ -38,7 +38,12 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         back={{ href: "/orders", label: "Repair orders" }}
         kicker={`Repair order #${order.number}`}
         title={carName(vehicle)}
-        media={<Link href={`/vehicles/${vehicle.id}`} aria-label={`Open the file for this ${carName(vehicle)}`} className="group block"><CarPhoto car={vehicle} priority className="aspect-[16/10] w-full transition-transform duration-500 group-hover:scale-[1.01]" /></Link>}
+        media={
+          <Link href={`/vehicles/${vehicle.id}`} className="group relative block">
+            <CarPhoto car={vehicle} priority className="aspect-[16/10] w-full transition-transform duration-500 group-hover:scale-[1.01]" />
+            <span className="absolute bottom-3 left-3 inline-flex min-h-9 items-center gap-2 rounded-full bg-surface/95 px-4 text-sm font-semibold text-ink shadow-[var(--shadow-card)] transition-transform group-hover:-translate-y-0.5">Car history, repairs and maintenance <span aria-hidden="true">&rarr;</span></span>
+          </Link>
+        }
         actions={
           <>
             {desk && (ready > 0

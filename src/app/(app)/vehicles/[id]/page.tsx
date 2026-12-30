@@ -15,7 +15,7 @@ import { VehicleFile } from "./file";
 export const metadata: Metadata = { title: "Vehicle" };
 
 // Work that keeps a car healthy rather than fixing a fault. A plain guess from the job's name.
-const maintenance = /oil|filter|rotat|flush|fluid|inspect|tune|align|wiper|coolant|service|maintenance|check|balance|recharge|battery test/i;
+const maintenance = /oil|filter|rotat|flush|fluid|inspect|tune|align|wiper|coolant|service|maintenance|balance|recharge|battery test|tire pressure|belt|hose|plugs service/i;
 
 function Stat({ icon: Icon, label, value, note }: { icon: typeof Gauge; label: string; value: string; note?: string }) {
   return (
@@ -111,6 +111,7 @@ export default async function VehiclePage({ params }: { params: Promise<{ id: st
         invoices={file.invoices}
         owners={desk ? vehicle.owners : []}
         desk={desk}
+        logging={{ vehicleId: vehicle.id, mileage: vehicle.mileage, today, open: open ? { id: open.id, number: open.number } : null }}
       />
     </>
   );
