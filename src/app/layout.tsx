@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Big_Shoulders, Geist, Geist_Mono } from "next/font/google";
+import { DialogDismiss } from "@/components/dialog-dismiss";
 import { FieldErrors } from "@/components/field-errors";
 import "./globals.css";
 
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable} antialiased`}>
-      <body className="font-sans">{children}<FieldErrors /></body>
+      <body className="font-sans">{children}<FieldErrors /><DialogDismiss /></body>
     </html>
   );
 }

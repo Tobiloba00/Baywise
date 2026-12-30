@@ -72,7 +72,7 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
                   const sent = invoices[o.id] ?? [];
                   return (
                     <li key={o.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 hover:bg-sunken">
-                      <Link href={`/orders/${o.id}`} className="flex min-w-0 flex-1 basis-full items-start justify-between gap-3 sm:basis-64">
+                      <Link href={`/orders/${o.id}`} className="flex min-w-0 flex-1 basis-full items-center justify-between gap-3 sm:basis-64">
                         <span className="min-w-0">
                           <span className="block font-semibold"><span className="ro mr-2">#{o.number}</span>{carName(o.vehicle)}</span>
                           <span className="block truncate text-sm text-muted">{longDate(o.openedOn)}. {o.concern}</span>
