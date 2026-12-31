@@ -7,6 +7,7 @@ import { BarChart3, CalendarDays, ClipboardList, Columns3, Compass, House, LogOu
 import { replayTours } from "@/app/(app)/tour-actions";
 import { signOut } from "@/app/(auth)/actions";
 import type { Role } from "@/lib/types";
+import { Glide } from "./motion/glide";
 import { Logo } from "./ui";
 
 const items = [
@@ -38,7 +39,8 @@ export function Shell({ shopName, user, role, baseRole, children }: { shopName: 
             <span className="hidden max-w-40 truncate border-l border-line pl-3 text-sm text-muted xl:block" title={shopName}>{shopName}</span>
           </Link>
           <nav aria-label="Main" className="mx-auto">
-            <ul className="flex items-center gap-1 rounded-full bg-sunken p-1 ring-1 ring-line ring-inset">
+            <Glide tone="ink" className="rounded-full bg-sunken p-1 ring-1 ring-line ring-inset">
+            <ul className="flex items-center gap-1">
               {nav.map(({ href, label, icon: Icon }) => {
                 const on = active(href);
                 return (
@@ -49,7 +51,7 @@ export function Shell({ shopName, user, role, baseRole, children }: { shopName: 
                       aria-current={on ? "page" : undefined}
                       aria-label={label}
                       title={label}
-                      className={`flex h-10 items-center gap-2 rounded-full text-sm font-semibold whitespace-nowrap transition-all duration-300 ease-out ${on ? "bg-chrome px-4 text-surface shadow-[0_6px_16px_-8px_rgb(28_27_25/0.6)]" : "w-10 justify-center text-ink-2 hover:bg-surface hover:text-ink 2xl:w-auto 2xl:px-3.5"}`}
+                      className={`flex h-10 items-center gap-2 rounded-full text-sm font-semibold whitespace-nowrap transition-all duration-300 ease-out ${on ? "px-4 text-surface" : "w-10 justify-center text-ink-2 hover:text-ink 2xl:w-auto 2xl:px-3.5"}`}
                     >
                       <Icon size={18} strokeWidth={1.9} aria-hidden="true" className="shrink-0" />
                       <span className={on ? "" : "hidden 2xl:inline"}>{label}</span>
@@ -58,6 +60,7 @@ export function Shell({ shopName, user, role, baseRole, children }: { shopName: 
                 );
               })}
             </ul>
+            </Glide>
           </nav>
           <div className="flex shrink-0 items-center gap-2">
             <TopSearch />
@@ -169,9 +172,11 @@ function QuickNew() {
       {open && (
         <div role="menu" className="rise-in absolute top-full right-0 z-50 mt-3 w-56 overflow-hidden rounded-2xl bg-surface p-1.5 shadow-float">
           <p className="px-3 pt-1.5 pb-1 text-xs font-semibold text-muted">Start something new</p>
-          {links.map(([label, href]) => (
-            <Link key={href} role="menuitem" href={href} onClick={() => setOpen(false)} className="flex min-h-10 items-center rounded-xl px-3 text-sm font-medium hover:bg-sunken">{label}</Link>
-          ))}
+          <Glide tone="none" radius="0.75rem">
+            {links.map(([label, href]) => (
+              <Link key={href} role="menuitem" href={href} onClick={() => setOpen(false)} className="flex min-h-10 items-center rounded-xl px-3 text-sm font-medium">{label}</Link>
+            ))}
+          </Glide>
         </div>
       )}
     </div>
@@ -191,20 +196,22 @@ function Account({ user, role, baseRole }: { user: string; role: Role; baseRole:
         <div role="menu" className="rise-in absolute top-full right-0 z-50 mt-3 w-64 overflow-hidden rounded-2xl bg-surface p-1.5 text-ink shadow-float">
           <p className="px-3 pt-2 font-semibold">{user}</p>
           <p className="px-3 pb-2 text-xs text-muted">{roleName[baseRole]}{role !== baseRole ? " with front desk tools" : ""}</p>
-          <Link role="menuitem" href="/profile" onClick={() => setMenu(false)} className="flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-medium hover:bg-sunken">
+          <Glide tone="none" radius="0.75rem">
+          <Link role="menuitem" href="/profile" onClick={() => setMenu(false)} className="flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-medium">
             <User size={16} aria-hidden="true" />Your profile
           </Link>
           {role === "owner" && (
-            <Link role="menuitem" href="/settings" onClick={() => setMenu(false)} className="flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-medium hover:bg-sunken">
+            <Link role="menuitem" href="/settings" onClick={() => setMenu(false)} className="flex min-h-10 items-center gap-2.5 rounded-xl px-3 text-sm font-medium">
               <Settings size={16} aria-hidden="true" />Shop and staff settings
             </Link>
           )}
-          <button type="button" role="menuitem" onClick={() => { setMenu(false); void replayTours().then(() => router.refresh()); }} className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium hover:bg-sunken">
+          <button type="button" role="menuitem" onClick={() => { setMenu(false); void replayTours().then(() => router.refresh()); }} className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium">
             <Compass size={16} aria-hidden="true" />Take the tour again
           </button>
-          <button type="button" role="menuitem" onClick={() => signOut()} className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium hover:bg-sunken">
+          <button type="button" role="menuitem" onClick={() => signOut()} className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-sm font-medium">
             <LogOut size={16} aria-hidden="true" />Sign out
           </button>
+          </Glide>
         </div>
       )}
     </div>

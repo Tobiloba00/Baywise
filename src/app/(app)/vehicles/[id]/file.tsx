@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, ClipboardList, FileText, History, Package, Users, Wrench, Droplets } from "lucide-react";
 import { FormDialog } from "@/components/form-dialog";
+import { Glide } from "@/components/motion/glide";
 import { Badge, StageBadge } from "@/components/ui";
 import { addJob, startVisit } from "../../actions";
 import { hours, longDate, miles, shortDate } from "@/lib/format";
@@ -144,14 +145,14 @@ export function VehicleFile({ visits, jobs, invoices, owners, desk, logging }: {
 
   return (
     <section aria-label="History" className="mt-10">
-      <div role="tablist" aria-label="History" className="mb-5 flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-surface p-1 shadow-[var(--shadow-card)]">
+      <Glide tone="ink" role="tablist" label="History" className="mb-5 flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-surface p-1 shadow-[var(--shadow-card)]">
         {tabs.filter((t) => desk || !t.desk).map(({ key, label, icon: Icon, count }) => (
-          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors ${tab === key ? "bg-chrome text-surface" : "text-ink-2 hover:bg-sunken hover:text-ink"}`}>
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors ${tab === key ? "text-surface" : "text-ink-2 hover:text-ink"}`}>
             <Icon size={16} aria-hidden="true" />{label}
             <span className={`rounded-full px-1.5 text-xs tabular-nums ${tab === key ? "bg-surface/20" : "bg-sunken"}`}>{count}</span>
           </button>
         ))}
-      </div>
+      </Glide>
 
       <div role="tabpanel" className="rise-in" key={tab}>
         {tab === "overview" && desk && (

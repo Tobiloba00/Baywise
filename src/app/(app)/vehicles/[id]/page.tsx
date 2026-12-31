@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CountUp } from "@/components/motion/count-up";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarCheck, ClipboardList, Gauge, Receipt } from "lucide-react";
@@ -21,7 +22,7 @@ function Stat({ icon: Icon, label, value, note }: { icon: typeof Gauge; label: s
   return (
     <div className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
       <span className="flex items-center gap-2.5 text-sm text-muted"><span className="grid size-9 place-items-center rounded-full bg-sunken text-ink ring-1 ring-line ring-inset"><Icon size={17} aria-hidden="true" /></span>{label}</span>
-      <span className="mt-3 block font-display text-[2.25rem] leading-none font-extrabold tabular-nums">{value}</span>
+      <span className="mt-3 block font-display text-[2.25rem] leading-none font-extrabold tabular-nums"><CountUp value={value} /></span>
       {note && <span className="mt-1.5 block text-xs text-muted">{note}</span>}
     </div>
   );

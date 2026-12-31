@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { CountUp } from "@/components/motion/count-up";
+import { Glide } from "@/components/motion/glide";
 import { ReportSkeleton } from "@/components/skeletons";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -42,11 +44,11 @@ async function Figures({ searchParams }: { searchParams: Promise<{ days?: string
   return (
     <>
       <PageHeader title="Reports" meta={`Invoices sent ${shortDate(from)} to ${shortDate(today)}`}>
-        <nav aria-label="Period" className="inline-flex rounded-full bg-sunken p-1 ring-1 ring-line ring-inset">
+        <nav aria-label="Period"><Glide className="inline-flex rounded-full bg-sunken p-1 ring-1 ring-line ring-inset">
           {ranges.map(([d, label]) => (
-            <Link key={d} href={`/reports?days=${d}`} aria-current={d === days ? "true" : undefined} className="inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-ink-2 hover:text-ink aria-[current=true]:bg-surface aria-[current=true]:text-ink aria-[current=true]:shadow-[0_1px_3px_rgb(28_27_25/0.15)]">{label}</Link>
+            <Link key={d} href={`/reports?days=${d}`} aria-current={d === days ? "true" : undefined} className="inline-flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-ink-2 hover:text-ink aria-[current=true]:text-ink">{label}</Link>
           ))}
-        </nav>
+        </Glide></nav>
       </PageHeader>
       {r.invoices.length === 0 ? (
         <div className="panel"><EmptyState art="chart" title="No invoices sent in this period">Reports fill in as invoices go out. Try a longer range.</EmptyState></div>
@@ -55,7 +57,7 @@ async function Figures({ searchParams }: { searchParams: Promise<{ days?: string
           <dl className="figures mb-6 grid-cols-2 lg:grid-cols-4">
             {figures.map(([label, value], i) => (
               <div key={label} className={`figure ${i % 2 ? "border-l" : ""} ${i > 1 ? "border-t lg:border-t-0" : ""} ${i ? "lg:border-l" : ""}`}>
-                <dd>{value}</dd>
+                <dd><CountUp value={value} /></dd>
                 <dt>{label}</dt>
               </div>
             ))}

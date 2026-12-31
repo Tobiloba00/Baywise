@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useOptimistic, useState, useSyncExternalStore, useTransition, type ReactNode } from "react";
 import { BayMap } from "@/components/bays";
 import { CarPhoto } from "@/components/car-photo";
+import { Glide } from "@/components/motion/glide";
 import { Badge, EmptyState, Plate } from "@/components/ui";
 import { clock, dayName, due } from "@/lib/format";
 import { phoneLink } from "@/lib/phone";
@@ -136,11 +137,11 @@ export function Board({ jobs: saved, now, desk }: { jobs: Job[]; now: string; de
           <p>{dayName(now)}, {clock(now.slice(11))}. {jobs.length} {jobs.length === 1 ? "car" : "cars"} open{jobs.some(isLate) ? `, ${jobs.filter(isLate).length} late` : ""}.</p>
         </div>
         {jobs.length > 0 && (
-          <div role="radiogroup" aria-label="Board layout" className="inline-flex rounded-full bg-sunken p-1 ring-1 ring-line ring-inset">
+          <Glide role="radiogroup" label="Board layout" className="inline-flex rounded-full bg-sunken p-1 ring-1 ring-line ring-inset">
             {([["columns", "Columns"], ["bays", "Bays"], ["list", "List"]] as const).filter(([v]) => desk || v !== "bays").map(([v, label]) => (
-              <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => choose(v)} className={`min-h-10 rounded-full px-4 text-sm font-semibold transition-colors ${view === v ? "bg-surface text-ink shadow-[0_1px_3px_rgb(28_27_25/0.15)]" : "text-ink-2 hover:text-ink"} ${v === "columns" ? "hidden lg:inline-flex lg:items-center" : ""} ${v === "list" && view === "columns" ? "max-lg:bg-surface max-lg:text-ink max-lg:shadow-[0_1px_3px_rgb(28_27_25/0.15)]" : ""}`}>{label}</button>
+              <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => choose(v)} className={`min-h-10 rounded-full px-4 text-sm font-semibold transition-colors ${view === v ? "text-ink" : "text-ink-2 hover:text-ink"} ${v === "columns" ? "hidden lg:inline-flex lg:items-center" : ""} ${v === "list" && view === "columns" ? "max-lg:bg-surface max-lg:text-ink max-lg:shadow-[0_1px_3px_rgb(28_27_25/0.15)]" : ""}`}>{label}</button>
             ))}
-          </div>
+          </Glide>
         )}
       </header>
 

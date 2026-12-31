@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CountUp } from "@/components/motion/count-up";
 import Link from "next/link";
 import { Bays } from "@/components/bays";
 import { CarPhoto } from "@/components/car-photo";
@@ -57,7 +58,7 @@ export default async function Dashboard() {
         {cards.map((card, i) => (
           <li key={card.label} className={`border-line ${i % 2 ? "border-l" : ""} ${i > 1 ? "border-t lg:border-t-0" : ""} ${i > 0 ? "lg:border-l" : ""}`}>
             <Link href={card.href} className="figure h-full">
-              <span className="fig block">{card.value}</span>
+              <span className="fig block"><CountUp value={String(card.value)} /></span>
               <span className="cap flex flex-wrap items-center gap-x-2 gap-y-1">
                 {card.label}
                 {card.value > 0 && card.tone === "bad" && <Badge tone={card.tone}>{card.word}</Badge>}

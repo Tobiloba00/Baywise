@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { CalendarDays, CarFront, ClipboardList, Columns3, FileText, MessageSquareText, Package, ShieldCheck, Smartphone, Users, Wrench, BarChart3 } from "lucide-react";
+import { Reveal, Spotlight } from "@/components/motion/reveal";
 import { Badge, Logo, Plate } from "@/components/ui";
+import { RotatingWord, ShopFeed } from "./landing-motion";
 
 const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://baywise.app";
 
@@ -121,7 +123,7 @@ export default function Home() {
           </nav>
           <nav aria-label="Account" className="flex items-center gap-2">
             <Link href="/sign-in" className="btn btn-quiet">Sign in</Link>
-            <Link href="/sign-up" className="btn btn-primary">Create your shop</Link>
+            <Link href="/sign-up" className="btn btn-primary"><span className="sm:hidden">Start</span><span className="hidden sm:inline">Create your shop</span></Link>
           </nav>
         </div>
       </header>
@@ -130,8 +132,11 @@ export default function Home() {
         {/* Hero: what it is, in the words shops search for, beside a mechanic at work with the app floating around them. */}
         <section className="mx-auto grid max-w-7xl items-center gap-12 px-4 pt-12 pb-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16 lg:px-10 lg:pt-20">
           <div className="rise-in">
-            <p className="text-sm font-semibold text-muted">Auto repair shop management software</p>
-            <h1 className="mt-4 text-[3.75rem] leading-[0.86] sm:text-[5.5rem] lg:text-[6.75rem]">Run the shop. Not the paperwork.</h1>
+            <h1 className="font-sans text-sm font-semibold text-muted">Auto repair shop management software</h1>
+            <p className="mt-4 font-display text-[3.75rem] leading-[0.86] font-extrabold sm:text-[5.5rem] lg:text-[6.75rem]">
+              <span className="sr-only">Run the shop. Not the paperwork.</span>
+              <span aria-hidden="true">Run the shop. Not the </span><RotatingWord words={["paperwork.", "phone tag.", "whiteboard.", "sticky notes."]} />
+            </p>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-2 lg:text-xl">
               Baywise is <strong className="font-semibold text-ink">auto repair shop software</strong> for independent shops. Write repair orders, send estimates your customers approve from their phone, keep every car moving on the job board, and invoice the work, all in one place.
             </p>
@@ -157,17 +162,10 @@ export default function Home() {
               <p className="mt-1.5 font-display text-xl leading-tight font-extrabold">2019 Toyota Camry</p>
               <p className="mt-1 flex items-center gap-2 text-xs text-muted"><Plate>7KLM284</Plate>Front brakes, fluid flush</p>
             </Float>
-            <Float className="top-[38%] -right-2 w-56 sm:-right-10" delay="1.2s">
-              <p className="text-xs text-muted">Customer answered by text</p>
-              <p className="mt-1 flex items-center justify-between gap-2"><span className="font-semibold">Brake pads and rotors</span></p>
-              <p className="mt-2 flex items-center justify-between"><Badge tone="ok">Approved</Badge><span className="font-semibold tabular-nums">$542.00</span></p>
-            </Float>
-            <Float className="-bottom-6 left-6 flex items-center gap-3 sm:-left-6" delay="2.4s">
-              <span className="grid size-10 place-items-center rounded-full bg-ok-soft font-display text-lg font-extrabold text-ok-strong">$</span>
-              <span><span className="block text-xs text-muted">Invoice #2006</span><span className="block font-semibold">Paid by check</span></span>
-              <Badge tone="ok">Paid</Badge>
-            </Float>
-            <Float className="right-8 -bottom-10 hidden w-48 sm:block" delay="3.2s">
+            <div className="absolute -bottom-8 left-3 w-[19rem] sm:-left-12 sm:w-80">
+              <ShopFeed />
+            </div>
+            <Float className="top-[40%] -right-3 hidden w-48 sm:block sm:-right-10" delay="1.6s">
               <p className="text-xs text-muted">Bay 2</p>
               <p className="mt-1 font-semibold">In progress</p>
               <p className="mt-1 text-xs text-muted">Marcus, promised 4:00 PM</p>
@@ -192,7 +190,7 @@ export default function Home() {
           <p className="mt-5 max-w-2xl text-lg text-ink-2">Every repair order in Baywise follows the way your shop already works, with one screen for each step and nothing to re-type.</p>
           <ol className="mt-12 grid gap-5 md:grid-cols-2">
             {steps.map(([title, body, shot, focus], i) => (
-              <li key={title} className="panel overflow-hidden">
+              <li key={title} className="contents"><Reveal delay={i * 90} className="panel overflow-hidden">
                 <div className="p-6 lg:p-8">
                   <p className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-full bg-chrome font-display text-xl font-extrabold text-surface">{i + 1}</span><span className="font-display text-[1.75rem] leading-none font-extrabold">{title}</span></p>
                   <p className="mt-3 text-ink-2">{body}</p>
@@ -206,7 +204,7 @@ export default function Home() {
                     </div>
                   )}
                 </div>
-              </li>
+              </Reveal></li>
             ))}
           </ol>
         </section>
@@ -285,7 +283,7 @@ export default function Home() {
             <div className="relative mx-auto max-w-7xl px-4 py-20 text-surface lg:px-10 lg:py-28">
               <h2 className="max-w-3xl text-[3rem] leading-[0.9] lg:text-[5rem]">See the whole floor at once.</h2>
               <p className="mt-5 max-w-2xl text-lg text-surface/80">The job board shows every car by stage, with its photo, who has it and when it is promised. Drag a card to move it, and everyone else sees it move.</p>
-              <Screen name="board" alt="The Baywise job board with a column for each stage and a photo on each car" className="mt-12" />
+              <Reveal><Screen name="board" alt="The Baywise job board with a column for each stage and a photo on each car" className="mt-12" /></Reveal>
             </div>
           </div>
         </section>
@@ -295,12 +293,14 @@ export default function Home() {
           <h2 className="max-w-4xl text-[3rem] leading-[0.9] lg:text-[5rem]">Everything a repair shop runs on, in one place.</h2>
           <p className="mt-5 max-w-2xl text-lg text-ink-2">Baywise replaces the whiteboard, the paper repair orders, the spreadsheet of parts and the separate invoicing tool.</p>
           <div className="mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map(({ id, icon: Icon, title, body }) => (
-              <article key={id} id={id} className="scroll-mt-28 border-t border-line-strong pt-6">
+            {features.map(({ id, icon: Icon, title, body }, i) => (
+              <Reveal key={id} delay={(i % 3) * 80}><Spotlight className="h-full rounded-3xl">
+              <article id={id} className="scroll-mt-28 border-t border-line-strong px-1 pt-6 pb-4">
                 <span className="grid size-11 place-items-center rounded-2xl bg-surface text-ink shadow-[var(--shadow-card)] ring-1 ring-line"><Icon size={20} aria-hidden="true" /></span>
                 <h3 className="mt-4 text-[1.625rem] leading-tight">{title}</h3>
                 <p className="mt-2 text-ink-2">{body}</p>
               </article>
+              </Spotlight></Reveal>
             ))}
           </div>
         </section>
