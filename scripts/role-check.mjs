@@ -65,6 +65,7 @@ for (const { role, login, allowed, denied, deskOnly = [] } of roles) {
         check(`technician ${width}px ${path} shows no dollar amounts`, !/\$\s?\d/.test(text));
       }
       // The technician sees each line of approved work, its description and quantity, and never a price or total.
+      await open("/orders");
       const links = await page.locator('a[href^="/orders/"]').evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href")))].slice(0, 8)).catch(() => []);
       let lined = null;
       for (const link of links) {

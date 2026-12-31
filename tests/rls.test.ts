@@ -489,6 +489,8 @@ add("A cannot point its vehicle at B's folder", "ownerA", "select public.set_veh
 add("B cannot set A's vehicle photo", "ownerB", "select public.set_vehicle_photo(':carA', null)", { error: "not found" });
 add("a technician cannot set a vehicle photo", "techA", "select public.set_vehicle_photo(':carA', null)", { error: "Only an owner" });
 add("A clears the photo", "ownerA", "select public.set_vehicle_photo(':carA', null)", { rows: 1 });
+add("the technician cannot delete A's photo", "techA", "delete from storage.objects where bucket_id = 'vehicle-photos' and name like ':A/%'", { rows: 0 });
+add("A can delete its own photo", "ownerA", "delete from storage.objects where bucket_id = 'vehicle-photos' and name = ':A/:carA/front.jpg'", { rows: 1 });
 
 add("an owner removes the technician", "ownerA", `delete from public.memberships where user_id = '${users.techA}'`, { rows: 1 });
 add("their orders become unassigned", "admin", "select 1 from public.repair_orders where id = ':orderA' and tech_id is null and shop_id = ':A'", { rows: 1 });
@@ -523,6 +525,8 @@ begin
     begin
       if actor <> 'admin' then
         perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', case when uid is null then 'anon' else 'authenticated' end)::text, true);
+        -- The Storage API sets this before a delete so its row rules decide; without it every SQL delete is refused.
+        perform set_config('storage.allow_delete_query', 'true', true);
         execute format('set local role %I', case when uid is null then 'anon' else 'authenticated' end);
       end if;
       if item ? 'save' then

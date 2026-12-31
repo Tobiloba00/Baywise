@@ -77,7 +77,7 @@ try {
   await sql(block);
   throw new Error("The block did not end as expected.");
 } catch (error) {
-  const m = /RESULT:(\{.*\})/s.exec(error.message);
+  const m = /RESULT:(\{.*?\})(?:\\n|")/s.exec(error.message);
   if (!m) throw error;
   result = JSON.parse(m[1].replaceAll('\\"', '"'));
 }
