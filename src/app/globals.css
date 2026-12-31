@@ -288,3 +288,10 @@ dialog { box-shadow: var(--shadow-float); }
 .rise-in { animation: rise-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .lift-out { animation: lift-out 500ms cubic-bezier(0.55, 0, 0.75, 0.2) both; }
 @media (prefers-reduced-motion: reduce) { .rise-in, .lift-out { animation: none; } }
+
+/* Landing page: product cards drift gently over the photos, and the keyword band moves slowly. */
+@keyframes float-y { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.float-card { animation: float-y 6s ease-in-out infinite; }
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.marquee { animation: marquee 45s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .float-card, .marquee { animation: none; } }

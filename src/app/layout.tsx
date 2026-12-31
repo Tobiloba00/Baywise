@@ -10,7 +10,8 @@ const sans = Geist({ subsets: ["latin"], variable: "--nf-ui" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--nf-plate" });
 
 export const metadata: Metadata = {
-  title: { default: "Baywise: shop management for auto repair", template: "%s | Baywise" },
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://baywise.app"),
+  title: { default: "Baywise: auto repair shop management software", template: "%s | Baywise" },
   description: "Repair orders, approvals, invoices and scheduling for independent auto repair shops.",
 };
 
