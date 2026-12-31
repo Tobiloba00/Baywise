@@ -101,7 +101,7 @@ async function commons(make: string, model: string, year: number) {
   const squash = (v: string) => v.toLowerCase().replace(/[\s_-]+/g, "");
   const want = squash(model);
   const wantShort = squash(model.replace(/^([A-Za-z]{1,4})[\s-]?\d{2,3}[a-z]{0,2}$/i, "$1")); // IS350 also matches "IS 300" files of the same body
-  for (const y of [year, year - 1, year + 1, year - 2]) {
+  for (const y of [year]) { // the exact model year only: a nearby year can be a different body, so the app shows a drawing instead
     const files = await commonsYearMake(y, brand);
     let best: { name: string; score: number } | null = null;
     for (const f of files) {
@@ -191,18 +191,8 @@ export async function GET(request: NextRequest) {
   if (!found.has(key)) {
     try {
       // The model year first, from Commons; then the model's lead photo from Wikipedia.
-      const look = async () => {
-        if (year) {
-          try {
-            const exact = await commons(make, model, Number(year));
-            if (exact) return exact;
-          } catch (e) {
-            if (!(e instanceof Busy)) throw e;
-            provisional.set(key, Date.now() + 10 * 60_000); // try the model year again in ten minutes
-          }
-        }
-        return wikipedia(make, model);
-      };
+      // With a year: that model year from Commons, or nothing (the app then shows a drawing). Without one: the model's Wikipedia photo.
+      const look = async () => (year ? commons(make, model, Number(year)) : wikipedia(make, model));
       if (!pending.has(key)) pending.set(key, look().finally(() => pending.delete(key)));
       found.set(key, await pending.get(key)!);
     } catch {

@@ -1,0 +1,51 @@
+# Runs on every push: lint, typecheck, unit tests, then the signed-out checks against a production build.
+# The signed-out checks need two repository secrets (Settings > Secrets and variables > Actions):
+# NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY. Both are public values; no secret key is used here.
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+      - name: Check the Supabase secrets are set
+        id: secrets
+        run: |
+          if [ -n "$NEXT_PUBLIC_SUPABASE_URL" ] && [ -n "$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "::warning::Signed-out checks skipped: add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY as repository secrets."; fi
+      - name: Build
+        if: steps.secrets.outputs.ok == 'true'
+        run: npm run build
+      - name: Install the browser
+        if: steps.secrets.outputs.ok == 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Signed-out checks
+        if: steps.secrets.outputs.ok == 'true'
+        run: |
+          npx next start -p 3200 &
+          for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3200/sign-in && break; sleep 1; done
+          BASE_URL=http://localhost:3200 node scripts/check-signed-out.mjs

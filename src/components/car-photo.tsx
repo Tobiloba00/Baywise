@@ -2,9 +2,12 @@
 
 import { useEffect, useState } from "react";
 
-type Car = { make: string; model: string; year?: number | string | null };
+type Car = { make: string; model: string; year?: number | string | null; /** With photo_path, the shop's own photo of this car is shown instead. */ id?: string; photo_path?: string | null };
 
-export const carPhotoUrl = ({ make, model, year }: Car, angle?: string) =>
+/** The shop's own photo, served through our route so only its members can open it. */
+const ownPhotoUrl = (car: Car) => (car.id && car.photo_path ? `/api/vehicle-photo/${car.id}?v=${encodeURIComponent(car.photo_path.split("/").pop() ?? "")}` : null);
+
+export const carPhotoUrl = ({ make, model, year }: Pick<Car, "make" | "model" | "year">, angle?: string) =>
   `/api/car-image?${new URLSearchParams({ make, model, ...(year ? { year: String(year) } : {}), ...(angle ? { angle } : {}) })}`;
 
 /**
@@ -42,7 +45,8 @@ export function PhotoCredit({ car, note, className = "text-muted" }: { car: Car;
 }
 
 export function CarPhoto({ car, className = "", rounded = "rounded-2xl", priority = false, fit = "cover", credit: showCredit = false }: { car: Car; className?: string; rounded?: string; priority?: boolean; fit?: "cover" | "contain"; /** The photographer's name on the photo itself (plain text, safe inside a link). */ credit?: boolean }) {
-  const credit = useCredit(car, showCredit);
+  const own = ownPhotoUrl(car);
+  const credit = useCredit(car, showCredit && !own);
   // One quiet retry: the photo service sometimes refuses a burst of requests.
   const [tries, setTries] = useState(0);
   const missing = tries > 1;
@@ -61,7 +65,7 @@ export function CarPhoto({ car, className = "", rounded = "rounded-2xl", priorit
         // eslint-disable-next-line @next/next/no-img-element
         <img
           key={tries}
-          src={carPhotoUrl(car) + (tries ? "&retry=1" : "")}
+          src={own ?? carPhotoUrl(car) + (tries ? "&retry=1" : "")}
           alt={alt}
           loading={priority ? "eager" : "lazy"}
           decoding="async"
@@ -69,8 +73,8 @@ export function CarPhoto({ car, className = "", rounded = "rounded-2xl", priorit
           className={`absolute inset-0 size-full ${fit === "cover" ? "object-cover" : "object-contain"}`}
         />
       )}
-      {missing && <span className="sr-only">{alt}</span>}
-      {showCredit && !missing && credit && <span className="absolute right-1.5 bottom-1.5 max-w-[85%] truncate rounded-full bg-chrome/70 px-2 py-0.5 text-[10px] leading-4 text-surface" title={`Photo: ${credit.author}, ${credit.license}, via ${credit.source}`}>© {credit.author}, {credit.license}</span>}
+      {missing && <span className="absolute inset-x-0 bottom-0 truncate px-2 pb-1.5 text-center text-[11px] leading-4 text-muted"><span className="sr-only">{alt}. </span>Photo may differ from your car</span>}
+      {showCredit && !own && !missing && credit && <span className="absolute right-1.5 bottom-1.5 max-w-[85%] truncate rounded-full bg-chrome/70 px-2 py-0.5 text-[10px] leading-4 text-surface" title={`Photo: ${credit.author}, ${credit.license}, via ${credit.source}`}>© {credit.author}, {credit.license}</span>}
     </span>
   );
 }

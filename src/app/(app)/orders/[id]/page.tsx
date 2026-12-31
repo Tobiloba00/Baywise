@@ -44,7 +44,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             <CarPhoto car={vehicle} priority className="aspect-[16/10] w-full transition-transform duration-500 group-hover:scale-[1.01]" />
             <span className="absolute bottom-3 left-3 inline-flex min-h-9 items-center gap-2 rounded-full bg-surface/95 px-4 text-sm font-semibold text-ink shadow-[var(--shadow-card)] transition-transform group-hover:-translate-y-0.5">Car history, repairs and maintenance <span aria-hidden="true">&rarr;</span></span>
           </Link>
-          <PhotoCredit car={vehicle} className="mt-2 text-muted" />
+          {!vehicle.photo_path && <PhotoCredit car={vehicle} className="mt-2 text-muted" />}
           </div>
         }
         actions={

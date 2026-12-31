@@ -355,3 +355,10 @@ export async function startVisit(vehicleId: string, form: FormData): Promise<Sav
   const job = await supabase.rpc("add_job", { target_order: data, job_title: title, job_note: text(form, "note") });
   return job.error ? friendly(job.error) : done(`/orders/${data}#jobs`);
 }
+
+/** Points the car at a photo the shop uploaded into its own folder, or back to the stock photo with null. */
+export async function setVehiclePhoto(id: string, path: string | null): Promise<Saved> {
+  const { supabase } = await desk();
+  const { error } = await supabase.rpc("set_vehicle_photo", { target_vehicle: id, photo: path });
+  return error ? friendly(error) : done();
+}

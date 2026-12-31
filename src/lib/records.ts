@@ -4,7 +4,7 @@ import { getSession, requireMember } from "./session";
 import { wallClock, wallClockToUtc } from "./time";
 import type { Customer, Job, PaymentMethod, Stage } from "./types";
 
-export type CarRecord = { id: string; year: number; make: string; model: string; trim: string; vin: string; plate: string; mileage: number };
+export type CarRecord = { id: string; year: number; make: string; model: string; trim: string; vin: string; plate: string; mileage: number; /** The shop's own photo of this car, if it uploaded one. */ photo_path?: string | null };
 
 export type Order = {
   id: string;
@@ -25,7 +25,8 @@ export type Order = {
 export const isId = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 export const carName = (v: Pick<CarRecord, "year" | "make" | "model">) => `${v.year} ${v.make} ${v.model}`;
 
-const CAR = "id, year, make, model, trim, vin, plate, mileage";
+// All columns, so the shop's own photo path comes along once that column exists. Vehicles hold no money.
+const CAR = "*";
 const ORDER = `id, number, stage, bay, opened_on, promised_at, concern, internal_note, hold_note, mileage_in, tech_id,
   vehicles!orders_vehicle_fkey (${CAR}),
   customers!orders_customer_fkey (id, name, phone, email, contact),
@@ -175,6 +176,13 @@ export async function getWork(orderId: string) {
   ]);
   if (jobs.error || invoices.error || links.error) throw failed();
 
+  // Technicians cannot read line_items; a database function gives them each line's description and quantity, never money.
+  const workLines = new Map<string, { id: string; kind: any; description: string; qtyHundredths: number }[]>();
+  if (!desk) {
+    const { data, error } = await supabase.rpc("job_lines_for_work", { target_order: orderId });
+    if (!error) for (const l of data as any[]) (workLines.get(l.job_id) ?? workLines.set(l.job_id, []).get(l.job_id)!).push({ id: l.id, kind: l.kind, description: l.description, qtyHundredths: l.qty_hundredths });
+  }
+
   const byPosition = (a: any, b: any) => a.position - b.position;
   const link = (links.data as any[])[0];
   return {
@@ -185,7 +193,9 @@ export async function getWork(orderId: string) {
       approval: j.approval,
       decidedBy: j.decided_by,
       invoiceId: j.invoice_id,
-      lines: [...j.line_items].sort(byPosition).map((l: any) => ({ id: l.id, kind: l.kind, description: l.description, qtyHundredths: l.qty_hundredths, unitCostCents: l.unit_cost_cents, unitPriceCents: l.unit_price_cents })),
+      lines: desk
+        ? [...j.line_items].sort(byPosition).map((l: any) => ({ id: l.id, kind: l.kind, description: l.description, qtyHundredths: l.qty_hundredths, unitCostCents: l.unit_cost_cents, unitPriceCents: l.unit_price_cents }))
+        : (workLines.get(j.id) ?? []).map((l) => ({ ...l, unitCostCents: 0, unitPriceCents: 0 })), // no money for technicians
     })),
     invoices: (invoices.data as any[]).map<InvoiceRecord>((i) => {
       const payments: PaymentRecord[] = [...i.payments]
@@ -319,10 +329,16 @@ export async function getVehicleFile(orderIds: string[]): Promise<{ jobs: FileJo
       : Promise.resolve({ data: [], error: null }),
   ]);
   if (jobs.error || invoices.error) throw failed();
+  // Technicians get each line's description and quantity from a function, never money.
+  const workLines = new Map<string, { id: string; kind: string; description: string; qtyHundredths: number; unitPriceCents: number }[]>();
+  if (role === "technician") {
+    const lists = await Promise.all(ids.map((id) => supabase.rpc("job_lines_for_work", { target_order: id })));
+    for (const { data, error } of lists) if (!error) for (const l of data as any[]) (workLines.get(l.job_id) ?? workLines.set(l.job_id, []).get(l.job_id)!).push({ id: l.id, kind: l.kind, description: l.description, qtyHundredths: l.qty_hundredths, unitPriceCents: 0 });
+  }
   return {
     jobs: (jobs.data as any[]).map((j) => ({
       id: j.id, orderId: j.order_id, title: j.title, note: j.note, approval: j.approval,
-      lines: [...j.line_items].sort((a: any, b: any) => a.position - b.position).map((l: any) => ({ id: l.id, kind: l.kind, description: l.description, qtyHundredths: l.qty_hundredths, unitPriceCents: l.unit_price_cents })),
+      lines: role === "technician" ? workLines.get(j.id) ?? [] : [...j.line_items].sort((a: any, b: any) => a.position - b.position).map((l: any) => ({ id: l.id, kind: l.kind, description: l.description, qtyHundredths: l.qty_hundredths, unitPriceCents: l.unit_price_cents })),
     })),
     invoices: (invoices.data as any[]).map((i) => ({
       id: i.id, orderId: i.order_id, number: i.number, kind: i.kind, sentOn: wallClock(i.sent_at, shop.timezone).slice(0, 10), total: i.total_cents,

@@ -1,13 +1,20 @@
 // Supabase Management API helpers for local scripts and tests. The access token
 // is read from .env.local and never printed. Not imported by the app.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
-export const env = Object.fromEntries(
-  readFileSync(new URL("../.env.local", import.meta.url), "utf8")
-    .split(/\r?\n/)
-    .filter((l) => l && !l.startsWith("#") && l.includes("="))
-    .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]),
-);
+// .env.local on this machine; in CI there is no file and the public values come from the environment.
+const file = new URL("../.env.local", import.meta.url);
+export const env = {
+  ...process.env,
+  ...(existsSync(file)
+    ? Object.fromEntries(
+        readFileSync(file, "utf8")
+          .split(/\r?\n/)
+          .filter((l) => l && !l.startsWith("#") && l.includes("="))
+          .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]),
+      )
+    : {}),
+};
 export const ref = new URL(env.NEXT_PUBLIC_SUPABASE_URL).hostname.split(".")[0];
 
 export async function management(path, init = {}) {

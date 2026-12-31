@@ -465,6 +465,31 @@ for (const table of ["work_log"]) {
 }
 add("a log entry cannot point at another shop's order", "admin", "insert into public.work_log (shop_id, order_id, author_name, kind, body) values (':A', ':orderB', 'x', 'note', 'x')", { error: "foreign key" });
 
+// Technicians see each line's description and quantity through a function, never cost, price or totals.
+add("the technician sees what to do on their order", "techA", "select 1 where exists (select 1 from public.job_lines_for_work(':orderA'))", { rows: 1 });
+add("the technician's lines carry no money", "admin", "select 1 from pg_proc where proname = 'job_lines_for_work' and array_to_string(proargnames, ',') !~ '(cost|price|amount|total|tax|subtotal)'", { rows: 1 });
+add("the technician still cannot read line items", "techA", "select id from public.line_items", { rows: 0 });
+add("a technician cannot see lines on another shop's order", "techA", "select * from public.job_lines_for_work(':orderB')", { error: "not found" });
+add("a stranger cannot see the lines", "outsider", "select * from public.job_lines_for_work(':orderA')", { error: "not found" });
+add("a signed-out visitor cannot see the lines", "anon", "select * from public.job_lines_for_work(':orderA')", { error: denied });
+
+// A shop's own vehicle photos: private storage, one folder per shop, desk roles upload.
+add("A uploads a photo into its own folder", "ownerA", "insert into storage.objects (bucket_id, name, owner) values ('vehicle-photos', ':A/:carA/front.jpg', auth.uid()) returning id", { rows: 1 });
+add("A cannot upload into B's folder", "ownerA", "insert into storage.objects (bucket_id, name, owner) values ('vehicle-photos', ':B/:carA/front.jpg', auth.uid())", { error: denied });
+add("A cannot upload a path outside the folders", "ownerA", "insert into storage.objects (bucket_id, name, owner) values ('vehicle-photos', 'loose.jpg', auth.uid())", { error: denied });
+add("the technician cannot upload a photo", "techA", "insert into storage.objects (bucket_id, name, owner) values ('vehicle-photos', ':A/:carA/tech.jpg', auth.uid())", { error: denied });
+add("A sees its own photo", "ownerA", "select id from storage.objects where bucket_id = 'vehicle-photos' and name = ':A/:carA/front.jpg'", { rows: 1 });
+add("B cannot see A's photo", "ownerB", "select id from storage.objects where bucket_id = 'vehicle-photos' and name like ':A/%'", { rows: 0 });
+add("a stranger cannot see A's photo", "outsider", "select id from storage.objects where bucket_id = 'vehicle-photos'", { rows: 0 });
+add("B cannot delete A's photo", "ownerB", "delete from storage.objects where bucket_id = 'vehicle-photos' and name like ':A/%'", { rows: 0 });
+add("B cannot rename A's photo into its folder", "ownerB", "update storage.objects set name = ':B/:carA/front.jpg' where bucket_id = 'vehicle-photos' and name like ':A/%'", { rows: 0 });
+add("A points the vehicle at its photo", "ownerA", "select public.set_vehicle_photo(':carA', ':A/:carA/front.jpg')", { rows: 1 });
+add("the vehicle keeps the photo", "admin", "select 1 from public.vehicles where id = ':carA' and photo_path = ':A/:carA/front.jpg'", { rows: 1 });
+add("A cannot point its vehicle at B's folder", "ownerA", "select public.set_vehicle_photo(':carA', ':B/:carA/front.jpg')", { error: "does not belong" });
+add("B cannot set A's vehicle photo", "ownerB", "select public.set_vehicle_photo(':carA', null)", { error: "not found" });
+add("a technician cannot set a vehicle photo", "techA", "select public.set_vehicle_photo(':carA', null)", { error: "Only an owner" });
+add("A clears the photo", "ownerA", "select public.set_vehicle_photo(':carA', null)", { rows: 1 });
+
 add("an owner removes the technician", "ownerA", `delete from public.memberships where user_id = '${users.techA}'`, { rows: 1 });
 add("their orders become unassigned", "admin", "select 1 from public.repair_orders where id = ':orderA' and tech_id is null and shop_id = ':A'", { rows: 1 });
 

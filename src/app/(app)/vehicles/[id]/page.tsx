@@ -12,6 +12,7 @@ import { carName, getVehicle, getVehicleFile, listCustomers, listOrders, shopCon
 import { transferVehicle, updateVehicle } from "../../actions";
 import { vehicleFields } from "../fields";
 import { VehicleFile } from "./file";
+import { OwnPhoto } from "./own-photo";
 
 export const metadata: Metadata = { title: "Vehicle" };
 
@@ -29,7 +30,7 @@ function Stat({ icon: Icon, label, value, note }: { icon: typeof Gauge; label: s
 }
 
 export default async function VehiclePage({ params }: { params: Promise<{ id: string }> }) {
-  const { desk, today } = await shopContext();
+  const { desk, today, shop } = await shopContext();
   const vehicle = await getVehicle((await params).id);
   if (!vehicle) notFound();
   const [history, customers] = await Promise.all([listOrders({ vehicleId: vehicle.id }), desk ? listCustomers() : []]);
@@ -83,7 +84,8 @@ export default async function VehiclePage({ params }: { params: Promise<{ id: st
         <div className="relative order-1 lg:order-2">
           <div aria-hidden="true" className="absolute inset-x-[8%] -bottom-3 h-10 rounded-[50%] bg-chrome/25 blur-2xl" />
           <CarPhoto car={vehicle} priority className="relative aspect-[16/10] w-full shadow-[var(--shadow-float)]" rounded="rounded-[2rem]" />
-          <PhotoCredit car={vehicle} note="A photo of the model, not this exact car." className="mt-3 text-center text-muted" />
+          {vehicle.photo_path ? <p className="mt-3 text-center text-xs text-muted">Our own photo of this car.</p> : <PhotoCredit car={vehicle} note="A photo of the model, not this exact car." className="mt-3 text-center text-muted" />}
+          {desk && <OwnPhoto shopId={shop.id} vehicleId={vehicle.id} current={vehicle.photo_path ?? null} />}
         </div>
         <div className="order-3 grid grid-cols-2 gap-3 lg:grid-cols-1">
           {open ? (

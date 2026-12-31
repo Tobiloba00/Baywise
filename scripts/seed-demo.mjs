@@ -1,5 +1,5 @@
 // Fills the demo shop with believable records so every screen has something to show.
-//   npm run seed:demo
+//   npm run seed:demo     (or npm run reset:demo: the same thing, named for wiping the demo back to a fresh start)
 // Safe to run again: it only touches the shop named "Demo Auto" that belongs to the demo owner, and
 // refuses to run on anything else. Your own shops are never read or changed.
 // Everything is made through the same database functions the app uses, then dated back so the
@@ -25,6 +25,15 @@ const admin = async (path, init = {}) => {
   const body = await response.json().catch(() => ({}));
   return { ok: response.ok, status: response.status, body };
 };
+
+/** Deletes every car photo the demo shop uploaded (its folder in the vehicle-photos bucket). */
+async function removePhotos(shop) {
+  const store = (path, body) => fetch(`${url}/storage/v1/object/${path}`, { method: body.prefixes ? "DELETE" : "POST", headers: { apikey: service, Authorization: `Bearer ${service}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const list = async (prefix) => { const r = await store("list/vehicle-photos", { prefix, limit: 1000 }); return r.ok ? r.json() : []; };
+  const files = [];
+  for (const car of await list(shop)) for (const f of await list(`${shop}/${car.name}`)) files.push(`${shop}/${car.name}/${f.name}`);
+  if (files.length) await store("vehicle-photos", { prefixes: files });
+}
 
 /** Finds the auth user for an email, creating it (or resetting its password) so the demo can always be opened. */
 async function ensureUser(email, name) {
@@ -161,8 +170,9 @@ async function main() {
     idOf[person.key] = id;
   }
 
-  // Start clean, then set the shop up the way a real shop would.
-  const tables = ["work_log", "payments", "invoice_lines", "invoices", "approval_links", "line_items", "jobs", "appointments", "repair_orders", "vehicle_ownership", "vehicles", "customers", "parts", "invites"];
+  // Start clean, then set the shop up the way a real shop would. Uploaded car photos go first, through the storage API.
+  await removePhotos(shop);
+  const tables = ["stock_moves", "work_log", "payments", "invoice_lines", "invoices", "approval_links", "line_items", "jobs", "appointments", "repair_orders", "vehicle_ownership", "vehicles", "customers", "parts", "invites"];
   await sql(`begin; set local session_replication_role = replica; ${tables.map((t) => `delete from public.${t} where shop_id = ${q(shop)};`).join(" ")} commit;`);
   await sql(`update public.shops set name = ${q(DEMO_SHOP)}, phone = '(512) 555-0100', address = '1840 Burnet Road', city = 'Austin, TX 78757', timezone = ${q(zone)}, labor_rate_cents = 12500, tax_rate_bps = 825, tax_parts = true, tax_labor = false where id = ${q(shop)}`);
 

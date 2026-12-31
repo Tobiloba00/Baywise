@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { Act } from "@/components/act";
 import { FormDialog, type FieldSpec } from "@/components/form-dialog";
 import { ApprovalBadge, EmptyState, Panel } from "@/components/ui";
-import { longDate } from "@/lib/format";
+import { longDate, hours } from "@/lib/format";
 import { lossNotice, money, totals } from "@/lib/money";
 import type { WorkJob } from "@/lib/records";
 import type { Shop } from "@/lib/types";
@@ -95,6 +95,16 @@ export function Jobs({ orderId, jobs, rules, desk, closed, link, invoiceCount, p
               <li key={j.id} className="px-4 py-3">
                 <p className="font-semibold">{j.title}</p>
                 {j.note && <p className="text-sm text-muted">{j.note}</p>}
+                {j.lines.length > 0 && (
+                  <ul className="mt-2 divide-y divide-line rounded-2xl border border-line text-sm">
+                    {j.lines.map((l) => (
+                      <li key={l.id} data-work-line className="flex items-baseline justify-between gap-3 px-3 py-2">
+                        <span>{l.description} <span className="text-xs text-muted capitalize">{l.kind}</span></span>
+                        <span className="shrink-0 tabular-nums text-ink-2">{hours(l.qtyHundredths)}{l.kind === "labor" ? " h" : ""}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </li>
             ))}
           </ul>

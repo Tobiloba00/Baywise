@@ -77,7 +77,7 @@ Live updates (Supabase Realtime, `Live` in the app layout; call `realtime.setAut
 - The service role key is `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`, used only by `src/lib/supabase/admin.ts` (server-only) to create staff logins.
 - If `supabase db push` cannot reach the database, apply a migration through the Management API (`scripts/sb.mjs`) and record it in `supabase_migrations.schema_migrations`.
 - Port 3100 on this machine belongs to another project; use 3200 for production-build checks.
-- Demo data: `npm run seed:demo` (re-runnable; only touches the shop named exactly "Demo Auto"). It prints the demo owner login; the password changes each run unless `DEMO_PASSWORD` is set. `scripts/phase-shots.mjs <label>` writes screenshots to `screenshots/phase1/<label>/` at 390, 768 and 1440.
+- Demo data: `npm run seed:demo`, or `npm run reset:demo` to wipe it back to a fresh start (same script; re-runnable; only touches the shop named exactly "Demo Auto"; dates are relative to the day it runs, so re-run it to freshen them; uploaded car photos are removed too). It prints the demo owner login; the password changes each run unless `DEMO_PASSWORD` is set. `scripts/phase-shots.mjs <label>` writes screenshots to `screenshots/phase1/<label>/` at 390, 768 and 1440.
 - Stock changes always carry a reason and are kept in `stock_moves` (`adjust_stock(part, change, reason)`). Payment methods include Other. `customer_estimate` also returns `promisedPassed` and a totals-only `invoices` list.
 - One definition of late and promised-today lives in `src/lib/schedule.ts`; Today and the board both use it. Phones are stored as (555) 123-4567 via `src/lib/phone.ts`. Browser validation bubbles are replaced by `FieldErrors` in the root layout.
 
@@ -101,5 +101,15 @@ Live updates (Supabase Realtime, `Live` in the app layout; call `realtime.setAut
 
 ## Before launch
 
-- Email confirmation is off for the demo, so anyone can sign up with an address they don't own. Set up SMTP, then turn it back on.
-- Password reset and the 8 character server minimum are done. Add the production URL to Supabase Auth's redirect allow list (now only localhost).
+- [ ] **Email confirmation** is off for the demo, so anyone can sign up with an address they don't own. Turn it on only after SMTP works:
+  1. Supabase Dashboard > Project Settings > Authentication > SMTP Settings: enable custom SMTP; enter the provider's host, port 587, user and password, sender name "Baywise" and a sender address on the real domain. Send a test email.
+  2. Authentication > URL Configuration: set Site URL to the production URL and add `https://<domain>/**` to Redirect URLs (now only localhost).
+  3. Authentication > Sign In / Providers > Email: turn on "Confirm email". Keep "Secure email change" on.
+  4. On production, sign up with a fresh address: the link must land on `/onboarding`, and an unconfirmed account must not be able to sign in.
+- [ ] **SMS or email provider.** Baywise sends nothing today: it copies the approval link or opens the phone's own text or mail app. Pick a provider (e.g. Postmark or Resend for email; Twilio for SMS, which needs A2P 10DLC registration in the US), keep its keys server-only, then build sending.
+- [ ] **Vercel region**: Project > Settings > Functions > Function Region = Washington, D.C. (iad1), next to the database in US East. Redeploy and time a few pages.
+- [ ] **Supabase password rule**: `node scripts/auth-config.mjs --apply` sets the server minimum to 8 (the app forms already require 8); `node scripts/auth-config.mjs` shows it. Optionally require letters and digits under Authentication > Sign In / Providers > Email.
+- [ ] **Backups**: the Free plan has no restorable backups. Pro keeps daily backups for 7 days; add Point-in-Time Recovery for minute-level restores. Until then, run a nightly `supabase db dump --linked` (schema, then `--data-only`) to storage you own, and test a restore once.
+- [ ] **Production URL**: set `NEXT_PUBLIC_SITE_URL` in Vercel and turn off Deployment Protection for production.
+- [ ] **CI secrets**: add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` under GitHub > Settings > Secrets and variables > Actions, or CI skips the signed-out checks.
+- [x] Password reset, and the 8 character minimum in the app's forms.
