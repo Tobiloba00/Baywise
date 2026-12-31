@@ -105,6 +105,14 @@ Live updates (Supabase Realtime, `Live` in the app layout; call `realtime.setAut
 - Online booking: `/book/<slug>`, `booking_settings` and `booking_requests`; anon may call only `booking_page`, `booking_slots`, `request_booking` (plus the two customer-link functions and `customer_inspection`). Requests show at the top of Appointments; `confirm_booking` makes the customer, car and appointment without duplicates.
 - Checks: `DEMO_PASSWORD=... node scripts/phase2-check.mjs` (screenshots in `screenshots/verify/phase2`), `node scripts/cross-shop.mjs "Demo Auto" "Best Way"`, `node scripts/apply-migration.mjs <version>_<name>`. A booking run counts against the 5 requests an hour per visitor address.
 
+### Phase 3: links, missed charges, voice notes, explainer, reminders, car file
+- Customer links can be shown again: the token is HMAC(LINK_SECRET, link id), the database still keeps only its hash (`src/lib/link-token.ts`, `customerLink`, `live_link`, `create_derived_link`). Without `LINK_SECRET` every link is random and a live one cannot be shown again; the desk is then asked before a new link replaces it.
+- "Did you forget anything?" (`src/lib/missed.ts`, rules only): lines billed on most of the shop's last 10 jobs of the same kind, diagnostic fees, unbilled stock parts, logged hours (`log_hours`) above billed labor, Needs work items on no estimate. `add_missed_charge` adds a $0 draft line (labor rate for hours, shelf price for stock parts) to the job if it still waits for an answer, else a new job. `charge_log` keeps accepts and dismissals; `missed_money` is the Reports figure.
+- Voice notes use the browser's speech typing in the work log; no audio is stored.
+- "What does this mean?" (`src/lib/explain.ts`, model `claude-opus-5-6`): server only, sends the job title and note only, cached in `explanations`, 10 a day per link and 200 per shop (`customer_explain`), owner switch in `ai_settings`. No `ANTHROPIC_API_KEY`, no button.
+- Due soon (`/due`, `src/lib/due.ts`, `service_intervals`, `service_reminders`, `mark_reminded`). Customer car file at `/a/<token>/car` (`customer_car`), with a print view.
+- `DEMO_PASSWORD=... node scripts/phase3-check.mjs` (screenshots in `screenshots/verify/phase3`).
+
 ## Before launch
 
 - [ ] **Email confirmation** is off for the demo, so anyone can sign up with an address they don't own. Turn it on only after SMTP works:
@@ -117,5 +125,7 @@ Live updates (Supabase Realtime, `Live` in the app layout; call `realtime.setAut
 - [ ] **Supabase password rule**: `node scripts/auth-config.mjs --apply` sets the server minimum to 8 (the app forms already require 8); `node scripts/auth-config.mjs` shows it. Optionally require letters and digits under Authentication > Sign In / Providers > Email.
 - [ ] **Backups**: the Free plan has no restorable backups. Pro keeps daily backups for 7 days; add Point-in-Time Recovery for minute-level restores. Until then, run a nightly `supabase db dump --linked` (schema, then `--data-only`) to storage you own, and test a restore once.
 - [ ] **Production URL**: set `NEXT_PUBLIC_SITE_URL` in Vercel and turn off Deployment Protection for production.
+- [ ] **LINK_SECRET** in Vercel (server only, 64 random hex characters; a copy is in `.env.local`). Changing it makes every derived link unrecoverable for the desk (customers' links keep working).
+- [ ] **ANTHROPIC_API_KEY** in Vercel (server only) if the owner wants "What does this mean?". Opus 5.6 needs the organization's 30-day data retention.
 - [ ] **CI secrets**: add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` under GitHub > Settings > Secrets and variables > Actions, or CI skips the signed-out checks.
 - [x] Password reset, and the 8 character minimum in the app's forms.

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { MessageSquareText, Phone } from "lucide-react";
 import { fillMessage, isIos, messageName, smsHref, type MessageKind, type MessageValues } from "@/lib/messages";
 import { phoneLink, tidyPhone } from "@/lib/phone";
-import { logMessageOpened, makeLink } from "@/app/(app)/actions";
+import { customerLink, logMessageOpened } from "@/app/(app)/actions";
 
 type Choice = MessageKind | "blank";
 
@@ -23,7 +23,7 @@ export function CallButton({ phone, className = "btn btn-secondary", label = "Ca
  * or copy them. Baywise cannot send texts and cannot tell whether one was sent; on an order it notes that the
  * messages app was opened.
  */
-export function TextCustomer({ phone, name, kinds, templates, values, orderId, start, label = "Text customer", className = "btn btn-secondary", draft, autoOpen = false }: {
+export function TextCustomer({ phone, name, kinds, templates, values, orderId, start, label = "Text customer", className = "btn btn-secondary", draft, autoOpen = false, onOpened }: {
   phone: string;
   name: string;
   kinds: Choice[];
@@ -38,6 +38,8 @@ export function TextCustomer({ phone, name, kinds, templates, values, orderId, s
   draft?: string;
   /** Open as soon as it appears, for example right after confirming a booking. */
   autoOpen?: boolean;
+  /** Called when the messages app was opened or the words copied, for example to mark a reminder. */
+  onOpened?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [choice, setChoice] = useState<Choice>(start ?? kinds[0]);
@@ -46,6 +48,7 @@ export function TextCustomer({ phone, name, kinds, templates, values, orderId, s
   const [body, setBody] = useState(() => (autoOpen ? (first === "blank" ? draft ?? "" : fillMessage(templates[first] ?? "", values)) : ""));
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  const [replace, setReplace] = useState(false);
   const [busy, run] = useTransition();
 
   const compose = (c: Choice, url = link) => (c === "blank" ? draft ?? `Hi ${values.firstName || ""}, ` : fillMessage(templates[c] ?? "", { ...values, link: url || undefined }));
@@ -66,7 +69,7 @@ export function TextCustomer({ phone, name, kinds, templates, values, orderId, s
     ref.current?.showModal();
   };
   const pick = (c: Choice) => { setChoice(c); setBody(compose(c)); setNote(""); };
-  const record = (what: string) => { if (orderId) run(async () => { await logMessageOpened(orderId, what); }); };
+  const record = (what: string) => { onOpened?.(); if (orderId) run(async () => { await logMessageOpened(orderId, what); }); };
   const title = choice === "blank" ? "Message" : messageName[choice];
 
   return (
@@ -95,20 +98,26 @@ export function TextCustomer({ phone, name, kinds, templates, values, orderId, s
           </label>
           {needsLink && orderId && (
             <div className="rounded-2xl bg-sunken p-3 text-sm">
-              <p>This message needs the customer link. Making one turns off any older link for this order.</p>
+              {replace ? (
+                <p>This order already has a live link that Baywise can&rsquo;t show again. A new link works the same, but <strong>the old one stops working</strong>.</p>
+              ) : (
+                <p>This message needs the customer link.</p>
+              )}
               <button
                 type="button"
                 className="btn btn-secondary mt-2"
                 disabled={busy}
                 onClick={() => run(async () => {
-                  const made = await makeLink(orderId);
+                  const made = await customerLink(orderId, replace);
+                  if (made.replaceable) return setReplace(true);
                   if (made.error || !made.path) return setError(made.error ?? "The link could not be made.");
                   const url = `${window.location.origin}${made.path}`;
                   setLink(url);
+                  setReplace(false);
                   setBody((b) => b.replaceAll("{link}", url));
                 })}
               >
-                {busy ? "Making link" : "Make link and fill it in"}
+                {busy ? "Getting link" : replace ? "New link" : "Add the customer link"}
               </button>
             </div>
           )}

@@ -9,6 +9,8 @@ import { tidyPhone } from "@/lib/phone";
 import { firstName } from "@/lib/messages";
 import { CallButton, TextCustomer } from "@/components/text-customer";
 import { totals } from "@/lib/money";
+import { getMissedCharges } from "@/lib/records";
+import { MissedCharges } from "./missed-charges";
 import { carName, getInspection, listInspectionTemplates, getOrder, getOrderEvents, getTemplates, getWork, getWorkLog, listStaff, listStock, shopContext } from "@/lib/records";
 import type { Stage } from "@/lib/types";
 import { updateOrder } from "../../actions";
@@ -26,6 +28,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const order = await getOrder((await params).id);
   if (!order) notFound();
   const [staff, work, stock, log, templates, history, inspection, checklists] = await Promise.all([desk ? listStaff() : [], getWork(order.id), listStock(), getWorkLog(order.id), desk ? getTemplates() : null, desk ? getOrderEvents(order.id) : [], getInspection(order.id), listInspectionTemplates()]);
+  const missed = desk && order.stage !== "closed" ? await getMissedCharges(order.id, work.jobs) : [];
   const tally = (s: string) => inspection?.items.filter((i) => i.status === s).length ?? 0;
   const inspected = inspection && { needsWork: tally("needs_work"), watch: tally("watch"), good: tally("good"), open: inspection.items.filter((i) => !i.status).length };
   const parts = stock.filter((p) => p.onHand > 0).map((p) => ({ value: p.id, label: `${p.name}${p.sku ? ` (${p.sku})` : ""}, ${p.onHand} on hand` }));
@@ -104,6 +107,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="min-w-0 space-y-6">
+          {missed.length > 0 && <MissedCharges orderId={order.id} suggestions={missed} />}
           <div id="inspection" className="scroll-mt-32"><InspectionPanel orderId={order.id} templates={checklists.map((t) => ({ id: t.id, name: t.name }))} summary={inspected} closed={order.stage === "closed"} /></div>
           <div id="jobs" className="scroll-mt-32"><Jobs parts={parts} orderId={order.id} jobs={work.jobs} rules={shop} desk={desk} closed={order.stage === "closed"} link={work.link} invoiceCount={work.invoices.length} /></div>
           <div id="worklog" className="scroll-mt-32"><WorkLog orderId={order.id} entries={log} stock={stock} jobs={pendingJobs} desk={desk} closed={order.stage === "closed"} unapproved={!work.jobs.some((j) => j.approval === "approved")} /></div>

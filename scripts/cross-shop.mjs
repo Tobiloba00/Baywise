@@ -9,7 +9,7 @@ const [a, b] = process.argv.slice(2);
 if (!a || !b) throw new Error('Usage: node scripts/cross-shop.mjs "Shop A" "Shop B"');
 const q = (s) => `'${String(s).replaceAll("'", "''")}'`;
 
-// Database functions a member of X tries on Y's records; every one must refuse. $1 to $5 are one of Y's
+// Database functions a member of X tries on Y's records; every one must refuse (or show nothing). $1 to $5 are one of Y's
 // orders, inspection items, inspection templates, jobs and vehicles; $6 is one of Y's booking requests.
 const calls = [
   "select * from public.job_lines_for_work($1)",
@@ -21,6 +21,13 @@ const calls = [
   "select public.link_inspection_job($2, $4)",
   "select public.save_inspection_template($3, 'x', '[{\"name\": \"x\", \"items\": [\"x\"]}]')",
   "select public.remove_inspection_template($3)",
+  "select public.create_derived_link($1, gen_random_uuid(), sha256('x'::bytea))",
+  // A function that answers with rows passes only if it shows nothing: an empty answer is turned into an error here.
+  "select case when count(*) = 0 then 1 / 0 end from public.live_link($1)",
+  "select public.log_hours($1, 100, 'x')",
+  "select public.add_missed_charge($1, $4, 'fee', 'x', 100, 'other', 'usual_line', null)",
+  "select public.dismiss_missed_charge($1, 'other', 'usual_line', 'x', null)",
+  "select public.mark_reminded($5, 'x', current_date)",
   "select public.confirm_booking($6, null)",
   "select public.decline_booking($6)",
   "select public.suggest_booking_time($6, now()::timestamp)",

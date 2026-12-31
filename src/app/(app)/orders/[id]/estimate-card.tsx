@@ -55,7 +55,7 @@ export function EstimateCard({ list, rules, showProfit }: { list: Job[]; rules: 
           <dl className="space-y-1 self-start">
             <p className="mb-1 font-semibold">Profit, before tax</p>
             <ProfitRow label="On approved work" group={approved} bold />
-            <ProfitRow label="On work waiting for an answer" group={waiting} />
+            <ProfitRow label="On work not yet answered" group={waiting} />
             <div className="my-2 border-t border-line" />
             <p className="mb-1 font-semibold">If everything waiting is approved</p>
             <div className="flex justify-between"><dt className="text-muted">Estimate total</dt><dd>{money(ifAll.total)}</dd></div>

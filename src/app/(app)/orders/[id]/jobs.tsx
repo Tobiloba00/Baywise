@@ -10,7 +10,7 @@ import type { WorkJob } from "@/lib/records";
 import type { Shop } from "@/lib/types";
 import { jobTitles } from "@/lib/suggest";
 import { LineCard, LineRow } from "./line-edit";
-import { addJob, addLine, addPartLine, decideJob, makeLink, revokeLink } from "../../actions";
+import { addJob, addLine, addPartLine, customerLink, decideJob, revokeLink } from "../../actions";
 
 const lineFields: FieldSpec[] = [
   { name: "kind", label: "Type", options: ["Labor", "Part", "Fee"] },
@@ -25,34 +25,38 @@ function LinkTool({ orderId, link }: { orderId: string; link: { expiresAt: strin
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+  const [replace, setReplace] = useState(false);
   const [busy, start] = useTransition();
+  const get = (fresh: boolean) => start(async () => {
+    const result = await customerLink(orderId, fresh);
+    if (result.replaceable) { setError(""); return setReplace(true); }
+    if (result.error || !result.path) return setError(result.error ?? "The link could not be made.");
+    setError("");
+    setReplace(false);
+    setCopied(false);
+    setUrl(`${window.location.origin}${result.path}`);
+    ref.current?.showModal();
+  });
   return (
     <>
-      <button
-        type="button"
-        className="btn btn-secondary"
-        disabled={busy}
-        onClick={() =>
-          start(async () => {
-            const result = await makeLink(orderId);
-            if (result.error) return setError(result.error);
-            setError("");
-            setCopied(false);
-            setUrl(`${window.location.origin}${result.path}`);
-            ref.current?.showModal();
-          })
-        }
-      >
-        {link?.active ? "New customer link" : "Get customer link"}
+      <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => get(false)}>
+        {link?.active ? "Show customer link" : "Get customer link"}
       </button>
+      {replace && (
+        <span role="alert" className="flex basis-full flex-wrap items-center gap-2 text-sm">
+          This link was made before links could be shown again. A new one turns the old one off.
+          <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => get(true)}>New link</button>
+        </span>
+      )}
       {link?.active && <Act run={() => revokeLink(orderId)}>Turn link off</Act>}
       {error && <span role="alert" className="basis-full text-sm text-bad">{error}</span>}
       <dialog ref={ref} aria-label="Customer link" className="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-3xl bg-surface p-0 text-ink shadow-float backdrop:bg-black/30">
         <div className="space-y-4 p-6">
           <h2 className="font-display text-2xl font-bold tracking-tight">Customer link</h2>
-          <p className="text-sm text-muted">Send this to the customer by text or email. It opens only this estimate, works for 7 days, and any older link for this order stops working. It is shown once, so copy it now.</p>
+          <p className="text-sm text-muted">Send this to the customer by text or email. It opens only this estimate and works for 7 days. Open this again any time to copy the same link.</p>
           <input readOnly value={url} className="input font-mono text-sm" onFocus={(e) => e.currentTarget.select()} aria-label="Link" />
           <div className="flex justify-end gap-2">
+            <button type="button" className="btn btn-quiet mr-auto" disabled={busy} title="The link above stops working" onClick={() => { if (window.confirm("Make a new link? The link above stops working.")) get(true); }}>New link</button>
             <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>Close</button>
             <button type="button" className="btn btn-primary" onClick={async () => { await navigator.clipboard.writeText(url); setCopied(true); }}>{copied ? "Copied" : "Copy link"}</button>
           </div>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { BarChart3, CalendarDays, ClipboardList, Columns3, Compass, House, LogOut, Menu, Package, Plus, Search, Settings, User, Users, X } from "lucide-react";
+import { BarChart3, BellRing, CalendarDays, ClipboardList, Columns3, Compass, House, LogOut, Menu, Package, Plus, Search, Settings, User, Users, X } from "lucide-react";
 import { replayTours } from "@/app/(app)/tour-actions";
 import { signOut } from "@/app/(auth)/actions";
 import type { Role } from "@/lib/types";
@@ -16,6 +16,7 @@ const items = [
   { href: "/orders", label: "Orders", icon: ClipboardList },
   { href: "/customers", label: "Customers", icon: Users, deskOnly: true },
   { href: "/appointments", label: "Appointments", icon: CalendarDays, deskOnly: true },
+  { href: "/due", label: "Due soon", icon: BellRing, deskOnly: true },
   { href: "/inventory", label: "Inventory", icon: Package, deskOnly: true },
   { href: "/reports", label: "Reports", icon: BarChart3, ownerOnly: true },
   { href: "/settings", label: "Settings", icon: Settings, ownerOnly: true },

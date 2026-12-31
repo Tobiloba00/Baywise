@@ -13,9 +13,9 @@ const results = [];
 const check = (name, ok, shot = "") => results.push(`${ok ? "PASS" : "FAIL"}  ${name}${shot ? `  [${shot}]` : ""}`);
 
 const roles = [
-  { role: "owner", login: "demo-owner@example.com", allowed: ["/dashboard", "/board", "/orders", "/customers", "/appointments", "/inventory", "/reports", "/settings", "/profile"], denied: [] },
-  { role: "writer", login: "jordan@demo-auto", allowed: ["/dashboard", "/board", "/orders", "/customers", "/appointments", "/inventory", "/profile"], denied: ["/reports", "/settings"] },
-  { role: "technician", login: "marcus@demo-auto", allowed: ["/dashboard", "/board", "/orders", "/profile"], denied: ["/reports", "/settings"], deskOnly: ["/customers", "/appointments", "/inventory"] },
+  { role: "owner", login: "demo-owner@example.com", allowed: ["/dashboard", "/board", "/orders", "/customers", "/appointments", "/due", "/inventory", "/reports", "/settings", "/profile"], denied: [] },
+  { role: "writer", login: "jordan@demo-auto", allowed: ["/dashboard", "/board", "/orders", "/customers", "/appointments", "/due", "/inventory", "/profile"], denied: ["/reports", "/settings"] },
+  { role: "technician", login: "marcus@demo-auto", allowed: ["/dashboard", "/board", "/orders", "/profile"], denied: ["/reports", "/settings"], deskOnly: ["/customers", "/appointments", "/due", "/inventory"] },
 ];
 const browser = await chromium.launch();
 for (const { role, login, allowed, denied, deskOnly = [] } of roles) {

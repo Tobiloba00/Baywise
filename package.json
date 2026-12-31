@@ -10,12 +10,13 @@
     "typecheck": "next typegen && tsc --noEmit",
     "seed:demo": "node scripts/seed-demo.mjs",
     "reset:demo": "node scripts/seed-demo.mjs",
-    "test": "node --test tests/money.test.ts tests/time.test.ts tests/schedule.test.ts tests/messages.test.ts",
+    "test": "node --test tests/money.test.ts tests/time.test.ts tests/schedule.test.ts tests/messages.test.ts tests/missed.test.ts tests/due.test.ts",
     "test:rls": "node --test tests/rls.test.ts",
     "shots": "node scripts/shots.mjs",
     "shots:product": "node scripts/product-shots.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "lucide-react": "^1.91.0",

@@ -6,7 +6,7 @@ import { useSubmit } from "@/components/use-submit";
 import { roleName } from "@/lib/data";
 import { formatPhone } from "@/lib/phone";
 import type { Role, Shop } from "@/lib/types";
-import { changeRole, createStaff, inviteStaff, removeChecklist, removeStaff, resetStaffPassword, revokeInvite, saveBooking, saveChecklist, saveTemplate, setDeskAccess, updateShop, type Result } from "./actions";
+import { changeRole, createStaff, inviteStaff, removeChecklist, removeStaff, resetStaffPassword, revokeInvite, saveBooking, saveChecklist, saveExplainer, saveIntervals, saveTemplate, setDeskAccess, updateShop, type Result } from "./actions";
 
 const zones = [["America/New_York", "Eastern"], ["America/Chicago", "Central"], ["America/Denver", "Mountain"], ["America/Phoenix", "Arizona"], ["America/Los_Angeles", "Pacific"], ["America/Anchorage", "Alaska"], ["Pacific/Honolulu", "Hawaii"]];
 const roleOptions = Object.entries(roleName).map(([value, label]) => <option key={value} value={value}>{label}</option>);
@@ -316,6 +316,56 @@ export function BookingSettingsForm({ settings, origin }: { settings: BookingFor
 
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={pending} className="btn btn-primary">{pending ? "Saving" : "Save booking settings"}</button>
+        <Notice state={state} />
+      </div>
+    </form>
+  );
+}
+
+type IntervalRow = { key: number; name: string; match: string; months: number | null; miles: number | null };
+
+/** Service intervals: when each service comes due again after it was last done here. */
+export function IntervalsForm({ intervals }: { intervals: { name: string; match: string; months: number | null; miles: number | null }[] }) {
+  const [state, onSubmit, pending] = useSubmit<Result>(saveIntervals, {});
+  const [rows, setRows] = useState<IntervalRow[]>(intervals.map((r, i) => ({ key: i, ...r })));
+  const [next, setNext] = useState(intervals.length);
+  return (
+    <form className="space-y-3 p-4" onSubmit={onSubmit}>
+      <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_5.5rem_7rem_2.75rem] gap-2 px-1 text-xs font-semibold text-muted md:grid">
+        <span>Service</span><span>Job titles that count</span><span>Months</span><span>Miles</span><span />
+      </div>
+      {rows.map((r) => (
+        <div key={r.key} className="grid grid-cols-2 gap-2 rounded-2xl border border-line p-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_5.5rem_7rem_2.75rem] md:border-0 md:p-0">
+          <input className="input col-span-2 md:col-span-1" name="iName" defaultValue={r.name} maxLength={60} aria-label="Service" placeholder="Oil change" />
+          <input className="input col-span-2 md:col-span-1" name="iMatch" defaultValue={r.match} maxLength={200} aria-label="Job titles that count, comma separated" placeholder="oil, lube" />
+          <input className="input" name="iMonths" inputMode="numeric" defaultValue={r.months ?? ""} aria-label="Months" placeholder="6" />
+          <input className="input" name="iMiles" inputMode="numeric" defaultValue={r.miles ?? ""} aria-label="Miles" placeholder="5000" />
+          <button type="button" className="btn btn-icon col-span-2 justify-self-end md:col-span-1" aria-label={`Remove ${r.name || "service"}`} onClick={() => setRows(rows.filter((x) => x.key !== r.key))}>×</button>
+        </div>
+      ))}
+      <button type="button" className="btn btn-quiet -ml-3" onClick={() => { setRows([...rows, { key: next, name: "", match: "", months: 12, miles: null }]); setNext(next + 1); }}>Add a service</button>
+      <p className="text-xs text-muted">A past job counts when its title contains one of the words. A service is due after the months or the miles, whichever comes first; leave one empty to use only the other.</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" disabled={pending} className="btn btn-secondary">{pending ? "Saving" : "Save intervals"}</button>
+        <Notice state={state} />
+      </div>
+    </form>
+  );
+}
+
+/** The owner's switch for "What does this mean?" on customer links. */
+export function ExplainerForm({ on, configured }: { on: boolean; configured: boolean }) {
+  const [state, onSubmit, pending] = useSubmit<Result>(saveExplainer, {});
+  return (
+    <form className="space-y-3 p-4" onSubmit={onSubmit}>
+      <label className="flex min-h-11 items-center gap-3 font-semibold">
+        <input type="checkbox" name="explainer" defaultChecked={on} className="size-5 accent-ink" />
+        Show &ldquo;What does this mean?&rdquo; on customer links
+      </label>
+      <p className="text-sm text-muted">Each job on the estimate gets a button that explains it in two or three plain sentences and says whether it&rsquo;s urgent. It is written by AI from the job title and the technician&rsquo;s note only, never names, phone numbers, plates or prices, and labeled &ldquo;Written by AI, ask the shop if unsure&rdquo;. Answers are kept, and each link gets at most 10 new ones a day.</p>
+      {!configured && <p className="rounded-2xl bg-sunken px-3 py-2 text-sm">Not set up on this server yet: it needs an Anthropic API key. Until then the button doesn&rsquo;t appear, whatever this switch says.</p>}
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" disabled={pending} className="btn btn-secondary">{pending ? "Saving" : "Save"}</button>
         <Notice state={state} />
       </div>
     </form>

@@ -3,7 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PageHeader, Skeleton } from "@/components/ui";
 import { totals } from "@/lib/money";
-import { carName, getOrder, getTemplates, getWork, shopContext } from "@/lib/records";
+import { carName, getMissedCharges, getOrder, getTemplates, getWork, shopContext } from "@/lib/records";
+import { MissedCharges } from "../missed-charges";
 import { InvoiceView } from "./invoice-view";
 
 export const metadata: Metadata = { title: "Invoice" };
@@ -25,7 +26,10 @@ async function Invoice({ params, searchParams }: { params: Promise<{ id: string 
   if (wantsDraft) {
     if (unbilled.length === 0) redirect(`/orders/${order.id}`);
     const t = totals(unbilled, shop);
+    const missed = await getMissedCharges(order.id, jobs);
     return (
+      <>
+      {missed.length > 0 && <div className="no-print mb-6"><MissedCharges orderId={order.id} suggestions={missed} /></div>}
       <InvoiceView
         back={`/orders/${order.id}`}
         draft={{ orderId: order.id, first: invoices.length === 0 }}
@@ -48,6 +52,7 @@ async function Invoice({ params, searchParams }: { params: Promise<{ id: string 
         unbilled={false}
         texting={texting}
       />
+      </>
     );
   }
 

@@ -1,15 +1,16 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { Mic, Square } from "lucide-react";
 import { Act } from "@/components/act";
 import { Badge, EmptyState, Panel } from "@/components/ui";
 import { clock, shortDate } from "@/lib/format";
 import { money } from "@/lib/money";
-import { billLogPart, logNote, logPart, waiveLogPart } from "../../actions";
+import { billLogPart, logHours, logNote, logPart, waiveLogPart } from "../../actions";
 
 export type LogEntry = {
   id: string;
-  kind: "note" | "part";
+  kind: "note" | "part" | "hours";
   body: string;
   partName: string | null;
   qty: number | null;
@@ -20,31 +21,97 @@ export type LogEntry = {
 };
 export type StockItem = { id: string; name: string; sku: string; onHand: number };
 
+// The browser's own speech typing (Chrome, Edge, Safari). No audio is kept by Baywise; only the words you save.
+type Recognizer = { lang: string; continuous: boolean; interimResults: boolean; start(): void; stop(): void; onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null; onend: (() => void) | null; onerror: ((e: { error: string }) => void) | null };
+const speechApi = () => (typeof window === "undefined" ? null : ((window as unknown as Record<string, unknown>).SpeechRecognition ?? (window as unknown as Record<string, unknown>).webkitSpeechRecognition) as (new () => Recognizer) | null ?? null);
+const noop = () => () => {};
+
 function NoteForm({ orderId }: { orderId: string }) {
+  const [note, setNote] = useState("");
+  const [heard, setHeard] = useState("");
+  const [listening, setListening] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, start] = useTransition();
+  const rec = useRef<Recognizer | null>(null);
+  const supported = useSyncExternalStore(noop, () => speechApi() !== null, () => true);
+
+  const listen = () => {
+    const Api = speechApi();
+    if (!Api) return;
+    if (listening) { rec.current?.stop(); return; }
+    const r = new Api();
+    r.lang = "en-US";
+    r.continuous = true;
+    r.interimResults = true;
+    r.onresult = (e) => {
+      let done = "";
+      let partial = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) done += t; else partial += t;
+      }
+      if (done) setNote((n) => `${n}${n && !/\s$/.test(n) ? " " : ""}${done.trim()}`);
+      setHeard(partial);
+    };
+    r.onerror = (e) => setError(e.error === "not-allowed" ? "Allow the microphone for this site to dictate." : "Voice typing stopped. Tap the mic to try again.");
+    r.onend = () => { setListening(false); setHeard(""); };
+    rec.current = r;
+    setError("");
+    setListening(true);
+    r.start();
+  };
+
+  return (
+    <form
+      className="space-y-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        rec.current?.stop();
+        const form = new FormData(e.currentTarget);
+        start(async () => {
+          const result = await logNote(orderId, form);
+          setError(result.error ?? "");
+          if (!result.error) setNote("");
+        });
+      }}
+    >
+      <label className="block text-sm font-semibold" htmlFor={`note-${orderId}`}>What did you do?</label>
+      <div className="relative">
+        <textarea id={`note-${orderId}`} name="note" rows={3} maxLength={1000} required className="input pr-16" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Replaced the left front tire and balanced it" />
+        {supported && (
+          <button type="button" onClick={listen} aria-pressed={listening} aria-label={listening ? "Stop dictating" : "Dictate a note"} className={`absolute right-2 bottom-2 grid size-11 place-items-center rounded-full ring-1 ring-inset transition-colors ${listening ? "bg-bad text-surface ring-bad" : "bg-surface text-ink ring-line-strong hover:ring-chrome"}`}>
+            {listening ? <Square size={16} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
+          </button>
+        )}
+      </div>
+      {listening && <p role="status" className="text-sm text-muted">Listening… {heard && <span className="text-ink-2">{heard}</span>}</p>}
+      <p className="text-xs text-muted">{supported ? "Tap the mic and talk; check the words before you save. Uses your browser's own speech typing; Baywise keeps only the text." : "Voice typing isn't available in this browser. The mic on your phone's keyboard works too."}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" disabled={busy} className="btn btn-secondary">{busy ? "Saving" : "Log note"}</button>
+        {error && <span role="alert" className="text-sm text-bad">{error}</span>}
+      </div>
+    </form>
+  );
+}
+
+function HoursForm({ orderId }: { orderId: string }) {
   const ref = useRef<HTMLFormElement>(null);
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
   return (
     <form
       ref={ref}
-      className="space-y-2"
+      className="flex flex-wrap items-end gap-2"
       onSubmit={(e) => {
         e.preventDefault();
         const form = new FormData(e.currentTarget);
-        start(async () => {
-          const result = await logNote(orderId, form);
-          setError(result.error ?? "");
-          if (!result.error) ref.current?.reset();
-        });
+        start(async () => { const r = await logHours(orderId, form); setError(r.error ?? ""); if (!r.error) ref.current?.reset(); });
       }}
     >
-      <label className="block text-sm font-semibold">What did you do?
-        <textarea name="note" rows={3} maxLength={1000} required className="input mt-1.5" placeholder="Replaced the left front tire and balanced it" />
-      </label>
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={busy} className="btn btn-secondary">{busy ? "Saving" : "Log note"}</button>
-        {error && <span role="alert" className="text-sm text-bad">{error}</span>}
-      </div>
+      <label className="block w-24 text-sm font-semibold">Time (h)<input name="hours" inputMode="decimal" required className="input mt-1.5 font-normal" placeholder="1.5" /></label>
+      <label className="block min-w-0 flex-1 text-sm font-semibold">On what <span className="font-normal text-muted">(optional)</span><input name="what" maxLength={200} className="input mt-1.5 font-normal" placeholder="Front brakes" /></label>
+      <button type="submit" disabled={busy} className="btn btn-secondary">{busy ? "Saving" : "Log time"}</button>
+      {error && <span role="alert" className="basis-full text-sm text-bad">{error}</span>}
     </form>
   );
 }
@@ -108,7 +175,7 @@ function Entry({ entry, desk, jobs }: { entry: LogEntry; desk: boolean; jobs: { 
     <li className="px-4 py-3 text-sm">
       <p className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="font-medium">{entry.kind === "part" ? `Used ${entry.qty} × ${entry.partName}` : entry.body}</span>
-        <span className="text-xs text-muted">{entry.author} &middot; {shortDate(entry.at)} {clock(entry.at.slice(11))}</span>
+        <span className="text-xs text-muted">{entry.author}, {shortDate(entry.at)} {clock(entry.at.slice(11))}</span>
       </p>
       {desk && entry.kind === "part" && (
         <p className="mt-2 flex flex-wrap items-center gap-2">
@@ -149,6 +216,8 @@ export function WorkLog({ orderId, entries, stock, jobs, desk, closed, unapprove
         {!closed && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-5 border-t border-line bg-sunken p-4 sm:p-5">
             <NoteForm orderId={orderId} />
+            <div className="border-t border-line pt-5" />
+            <HoursForm orderId={orderId} />
             <div className="border-t border-line pt-5" />
             <PartForm orderId={orderId} stock={stock} unapproved={unapproved} />
           </div>

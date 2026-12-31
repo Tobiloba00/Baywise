@@ -126,6 +126,10 @@ const orders = [
       { title: "Front struts", note: "Both struts are leaking.", state: "approved", wave: 0, lines: [lab("Replace front struts", 3.0), prt("Strut assembly, front pair", 1, 19800, 34900)] },
       { title: "Four wheel alignment", note: "Needed after the struts.", state: "approved", wave: 1, lines: [lab("Four wheel alignment", 1.0, 5500, 11000)] },
     ], invoices: [{ ago: 21, pay: [{ part: 1, method: "Bank transfer" }] }, { ago: 20, pay: [{ part: 1, method: "Cash" }] }] },
+  // An oil change about six months back, so Due soon has a car to remind.
+  { who: ["Marisol Vega", "(512) 555-0158", "Text"], car: [2018, "Toyota", "RAV4", "XLE", "MVG4410", 52310], concern: "Oil change.", stage: "closed", promised: stamp(-171, 12 * 60), bay: null, tech: "dana",
+    jobs: [{ title: "Oil and filter change", note: "", state: "approved", wave: 0, lines: [lab("Oil and filter change", 0.5), prt("Synthetic 0W-20, 5 qt", 1, 3200, 5900), prt("Oil filter", 1, 600, 1300)] }],
+    invoices: [{ ago: 170, pay: [{ part: 1, method: "Cash" }] }] },
 ];
 
 const parts = [

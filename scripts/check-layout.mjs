@@ -90,7 +90,7 @@ for (const [device, viewport] of Object.entries(sizes)) {
     await page.goto(base + list, { waitUntil: "networkidle" });
     return page.locator(`a[href^="${pattern}"]`).evaluateAll((a) => a.map((x) => x.getAttribute("href")).find((h) => /\/[0-9a-f-]{36}$/.test(h)) ?? null);
   };
-  for (const path of ["/dashboard", "/board", "/orders", "/customers", "/appointments", "/inventory", "/reports", "/settings", "/profile"]) await visit(path);
+  for (const path of ["/dashboard", "/board", "/orders", "/customers", "/appointments", "/due", "/inventory", "/reports", "/settings", "/profile"]) await visit(path);
   const order = await first("/orders", "/orders/");
   if (order) { await visit(order); await visit(`${order}/invoice`); }
   // An inspection, on the first order that has one.

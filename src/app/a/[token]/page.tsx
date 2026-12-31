@@ -5,6 +5,7 @@ import { Skeleton } from "@/components/ui";
 import { customerView } from "@/lib/customer-view";
 import { anonClient } from "@/lib/supabase/anon";
 import { Approve, type CustomerInspection } from "./approve";
+import { explainerConfigured } from "@/lib/explain";
 
 const statuses = ["good", "watch", "needs_work"];
 
@@ -25,7 +26,12 @@ async function Estimate({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   // The database returns an explicit list of fields, or nothing for a wrong, expired or revoked link.
   const client = anonClient();
-  const [{ data, error }, checked] = await Promise.all([client.rpc("customer_estimate", { link_token: token }), client.rpc("customer_inspection", { link_token: token })]);
+  const [{ data, error }, checked, explainer] = await Promise.all([
+    client.rpc("customer_estimate", { link_token: token }),
+    client.rpc("customer_inspection", { link_token: token }),
+    // No key, no button: the explainer is off unless ANTHROPIC_API_KEY is set and the owner left it on.
+    explainerConfigured() ? client.rpc("customer_explainer_on", { link_token: token }) : Promise.resolve({ data: false }),
+  ]);
   if (error) throw new Error("Could not load the estimate.");
   if (!data) {
     return (
@@ -35,7 +41,7 @@ async function Estimate({ params }: { params: Promise<{ token: string }> }) {
       </div>
     );
   }
-  return <Approve token={token} view={customerView(data)} inspection={checked.error ? null : inspectionView(checked.data)} />;
+  return <Approve token={token} view={customerView(data)} inspection={checked.error ? null : inspectionView(checked.data)} explain={explainer.data === true} />;
 }
 
 export default function CustomerPage({ params }: { params: Promise<{ token: string }> }) {

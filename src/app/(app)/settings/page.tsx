@@ -3,7 +3,8 @@ import { PageHeader, Panel } from "@/components/ui";
 import { shortDate } from "@/lib/format";
 import { requireMember } from "@/lib/session";
 import type { Role } from "@/lib/types";
-import { InviteForm, PendingInvite, ShopForm, StaffLoginForm, StaffRow, TemplateForm, ChecklistForm, BookingSettingsForm } from "./forms";
+import { InviteForm, PendingInvite, ShopForm, StaffLoginForm, StaffRow, TemplateForm, ChecklistForm, BookingSettingsForm, IntervalsForm, ExplainerForm } from "./forms";
+import { explainerConfigured } from "@/lib/explain";
 import { headers } from "next/headers";
 import { getBookingSettings, getTemplates, listInspectionTemplates } from "@/lib/records";
 import { messageBlanks, messageDefaults, messageKinds, messageName } from "@/lib/messages";
@@ -27,7 +28,8 @@ export default async function SettingsPage() {
     supabase.from("invites").select("id, email, role, expires_at").is("accepted_at", null).order("created_at"),
   ]);
   if (staff.error || invites.error) throw new Error("Could not load settings.");
-  const [templates, checklists, booking, list] = await Promise.all([getTemplates(), listInspectionTemplates(), getBookingSettings(), headers()]);
+  const [templates, checklists, booking, list, intervals, ai] = await Promise.all([getTemplates(), listInspectionTemplates(), getBookingSettings(), headers(), supabase.from("service_intervals").select("name, match, months, miles").order("position"), supabase.from("ai_settings").select("explainer").maybeSingle()]);
+  if (intervals.error) throw new Error("Could not load settings.");
   const origin = process.env.NEXT_PUBLIC_SITE_URL ?? `${list.get("x-forwarded-proto") ?? "http"}://${list.get("host") ?? "localhost:3000"}`;
 
   return (
@@ -37,7 +39,7 @@ export default async function SettingsPage() {
       <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[11rem_minmax(0,1fr)]">
         <nav aria-label="Settings sections" className="hidden lg:block">
           <ul className="sticky top-28 space-y-1 text-sm">
-            {[["#shop", "Shop details"], ["#messages", "Messages"], ["#inspections", "Inspections"], ["#booking", "Online booking"], ["#staff", "Staff"], ["#add", "Add someone"], ...(invites.data.length ? [["#invites", "Pending invites"]] : [])].map(([href, label]) => (
+            {[["#shop", "Shop details"], ["#messages", "Messages"], ["#inspections", "Inspections"], ["#booking", "Online booking"], ["#intervals", "Service intervals"], ["#explainer", "Plain-English help"], ["#staff", "Staff"], ["#add", "Add someone"], ...(invites.data.length ? [["#invites", "Pending invites"]] : [])].map(([href, label]) => (
               <li key={href}><a href={href} className="flex min-h-10 items-center rounded-xl px-3 font-medium text-ink-2 hover:bg-surface hover:text-ink">{label}</a></li>
             ))}
           </ul>
@@ -79,6 +81,12 @@ export default async function SettingsPage() {
             <Panel><BookingSettingsForm settings={booking} origin={origin} /></Panel>
           </Section>
         )}
+        <Section id="intervals" title="Service intervals" blurb="How often each service comes due. Due soon lists cars whose last matching job here was that long ago.">
+          <Panel><IntervalsForm intervals={intervals.data} /></Panel>
+        </Section>
+        <Section id="explainer" title="Plain-English help" blurb="Help customers understand an estimate without a phone call.">
+          <Panel><ExplainerForm on={ai.data?.explainer ?? true} configured={explainerConfigured()} /></Panel>
+        </Section>
         <Section id="staff" title="Staff" blurb="Technicians see only their own jobs and no prices. Turn on front desk tools for one you trust. Role changes save as you pick them.">
           <Panel>
             <ul className="divide-y divide-line">

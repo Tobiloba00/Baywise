@@ -279,6 +279,22 @@ add("link B shows nothing from shop A", "anon", "select 1 where public.customer_
 add("an expired link stops working", "admin", "update public.approval_links set expires_at = now() - interval '1 minute' where order_id = ':estOrder'", { rows: 1 });
 add("an expired link shows nothing", "anon", "select 1 where public.customer_estimate(':linkOne') is null", { rows: 1 });
 add("an expired link cannot answer", "anon", "select public.customer_answer(':linkOne', jsonb_build_object(':jobOne', 'approved'))", { error: "no longer valid" });
+// Customer links the server can show again: made from a token the server derives; the database keeps only its hash.
+add("the writer makes a rebuildable link", "writer", "select public.create_derived_link(':estOrder', '00000000-0000-4000-8000-0000000000f1', sha256(convert_to('derived-token-one', 'UTF8')))", { rows: 1 });
+add("the customer opens it", "anon", "select 1 where public.customer_estimate('derived-token-one') is not null", { rows: 1 });
+add("the desk sees the live link, and that it can be rebuilt", "writer", "select id from public.live_link(':estOrder') where derived and id = '00000000-0000-4000-8000-0000000000f1'", { rows: 1 });
+add("only the hash is stored", "admin", "select 1 from public.approval_links where id = '00000000-0000-4000-8000-0000000000f1' and token_hash = sha256(convert_to('derived-token-one', 'UTF8'))", { rows: 1 });
+add("B cannot see A's live link", "ownerB", "select id from public.live_link(':estOrder')", { rows: 0 });
+add("a technician cannot see live links", "techA", "select id from public.live_link(':estOrder')", { error: "Only an owner" });
+add("a signed-out visitor cannot see live links", "anon", "select id from public.live_link(':estOrder')", { error: denied });
+add("B cannot make a link on A's order", "ownerB", "select public.create_derived_link(':estOrder', gen_random_uuid(), sha256('x'::bytea))", { error: "not found" });
+add("a technician cannot make links", "techA", "select public.create_derived_link(':estOrder', gen_random_uuid(), sha256('x'::bytea))", { error: "Only an owner" });
+add("a signed-out visitor cannot make links", "anon", "select public.create_derived_link(':estOrder', gen_random_uuid(), sha256('x'::bytea))", { error: denied });
+add("a hash must be a real hash", "writer", "select public.create_derived_link(':estOrder', gen_random_uuid(), '\\x00'::bytea)", { error: "could not be made" });
+add("a new link replaces it", "writer", "select public.create_derived_link(':estOrder', '00000000-0000-4000-8000-0000000000f2', sha256(convert_to('derived-token-two', 'UTF8')))", { rows: 1 });
+add("the old link stops working", "anon", "select 1 where public.customer_estimate('derived-token-one') is null", { rows: 1 });
+add("the new one works", "anon", "select 1 where public.customer_estimate('derived-token-two') is not null", { rows: 1 });
+
 add("a writer sends a fresh link", "writer", "select public.create_approval_link(':estOrder')", { rows: 1, save: "linkTwo" });
 add("the new link works", "anon", "select 1 where public.customer_estimate(':linkTwo') is not null", { rows: 1 });
 add("a writer revokes it", "writer", "select public.revoke_approval_link(':estOrder')", { rows: 1 });
@@ -700,8 +716,129 @@ add("with two cars at once, 9:00 opens up again", "ownerA", `select public.save_
 add("9:00 is offered for the second bay", "anon", `select 1 where ${slotsA} ? '09:00'`, { rows: 1 });
 add("but never a third car at once", "admin", `select 1 from jsonb_array_elements_text(${slotsA}) s(t) where (select count(*) from public.appointments a where a.shop_id = ':A' and a.cancelled_at is null and a.starts_at < ((':day'::date + s.t::time) at time zone (select timezone from public.shops where id = ':A')) + interval '60 minutes' and ((':day'::date + s.t::time) at time zone (select timezone from public.shops where id = ':A')) < a.starts_at + make_interval(mins => a.minutes)) >= 2`, { rows: 0 });
 
+// Missed charges: logged time, suggestions added as draft lines (never a made-up price), dismissals, and the owner's figure.
+add("the technician logs time on their order", "techA", "select public.log_hours(':orderA', 150, 'Front brakes')", { rows: 1 });
+add("the entry reads as hours for the technician", "techA", "select 1 from public.my_work_log(':orderA') where kind = 'hours' and body = '1.5 h: Front brakes'", { rows: 1 });
+add("time must be a sensible number", "techA", "select public.log_hours(':orderA', 0, '')", { error: "Enter the time" });
+add("B cannot log time on A's order", "ownerB", "select public.log_hours(':orderA', 100, '')", { error: "not found" });
+add("a signed-out visitor cannot log time", "anon", "select public.log_hours(':orderA', 100, '')", { error: denied });
+add("a suggested fee goes on the waiting job at $0", "writer", "select public.add_missed_charge(':orderA', ':jobPending', 'fee', 'Shop supplies', 100, 'brakes', 'usual_line', null)", { rows: 1 });
+add("it is a draft line with no price", "admin", "select 1 from public.line_items where job_id = ':jobPending' and description = 'Shop supplies' and unit_price_cents = 0 and unit_cost_cents = 0", { rows: 1 });
+add("on an answered job it becomes a new job that needs approval", "writer", "select public.add_missed_charge(':orderA', ':jobMain', 'fee', 'Disposal fee', 100, 'brakes', 'usual_line', null)", { rows: 1 });
+add("the new job waits for an answer", "admin", "select 1 from public.jobs j join public.line_items l on l.job_id = j.id where j.order_id = ':orderA' and j.title = 'Disposal fee' and j.approval = 'pending' and l.unit_price_cents = 0", { rows: 1 });
+add("logged hours are billed at the shop's own labor rate", "writer", "select public.add_missed_charge(':orderA', ':jobPending', 'fee', 'Labor', 150, 'brakes', 'hours', null)", { rows: 1 });
+add("as labor, at the rate from Settings", "admin", "select 1 from public.line_items l join public.shops s on s.id = l.shop_id where l.job_id = ':jobPending' and l.kind = 'labor' and l.description = 'Labor' and l.qty_hundredths = 150 and l.unit_price_cents = s.labor_rate_cents", { rows: 1 });
+add("the technician takes another part", "techA", "select public.log_part(':orderA', ':partA', 1)", { rows: 1, save: "stockEntry" });
+add("an unbilled stock part is added at the shelf price", "writer", "select public.add_missed_charge(':orderA', ':jobPending', 'fee', 'anything', 100, 'brakes', 'stock_part', ':stockEntry')", { rows: 1 });
+add("with the part's own name, cost and price", "admin", "select 1 from public.line_items l join public.work_log w on w.billed_line_id = l.id where w.id = ':stockEntry' and l.kind = 'part' and l.unit_cost_cents = 400 and l.unit_price_cents = 900", { rows: 1 });
+add("a part is added only once", "writer", "select public.add_missed_charge(':orderA', ':jobPending', 'part', 'x', 100, 'brakes', 'stock_part', ':stockEntry')", { error: "already handled" });
+add("the technician marks another item Needs work", "techA", "select public.set_inspection_item((select id from public.inspection_items where inspection_id = ':inspA' and name = 'Rear pads or shoes'), 'needs_work', 'Worn')", { rows: 1 });
+add("an open finding becomes a job", "writer", "select public.add_missed_charge(':orderA', null, 'labor', 'x', 100, 'brakes', 'inspection', (select id from public.inspection_items where inspection_id = ':inspA' and name = 'Rear pads or shoes'))", { rows: 1 });
+add("and the item now points at it", "admin", "select 1 from public.inspection_items ii join public.jobs j on j.id = ii.job_id where ii.name = 'Rear pads or shoes' and ii.inspection_id = ':inspA' and j.title = 'Rear pads or shoes' and j.approval = 'pending'", { rows: 1 });
+add("a finding is added only once", "writer", "select public.add_missed_charge(':orderA', null, 'labor', 'x', 100, 'brakes', 'inspection', (select id from public.inspection_items where inspection_id = ':inspA' and name = 'Rear pads or shoes'))", { error: "already on the estimate" });
+add("an unknown rule is refused", "writer", "select public.add_missed_charge(':orderA', ':jobPending', 'fee', 'x', 100, 'brakes', 'guess', null)", { error: "not found" });
+add("a technician cannot add suggestions", "techA", "select public.add_missed_charge(':orderA', ':jobPending', 'fee', 'x', 100, 'brakes', 'usual_line', null)", { error: "Only an owner" });
+add("B cannot add charges to A's order", "ownerB", "select public.add_missed_charge(':orderA', ':jobPending', 'fee', 'x', 100, 'brakes', 'usual_line', null)", { error: "not found" });
+add("a signed-out visitor cannot add charges", "anon", "select public.add_missed_charge(':orderA', ':jobPending', 'fee', 'x', 100, 'brakes', 'usual_line', null)", { error: denied });
+add("the writer dismisses one", "writer", "select public.dismiss_missed_charge(':orderA', 'brakes', 'usual_line', 'Brake cleaner', null)", { rows: 1 });
+add("the dismissal is kept for brake jobs", "admin", "select 1 from public.charge_log where shop_id = ':A' and job_type = 'brakes' and rule = 'usual_line' and description = 'Brake cleaner' and outcome = 'dismissed'", { rows: 1 });
+add("a technician cannot dismiss", "techA", "select public.dismiss_missed_charge(':orderA', 'brakes', 'usual_line', 'x', null)", { error: "Only an owner" });
+add("B cannot dismiss on A's order", "ownerB", "select public.dismiss_missed_charge(':orderA', 'brakes', 'usual_line', 'x', null)", { error: "not found" });
+add("a signed-out visitor cannot dismiss", "anon", "select public.dismiss_missed_charge(':orderA', 'brakes', 'usual_line', 'x', null)", { error: denied });
+for (const table of ["charge_log"]) {
+  add(`A sees its own ${table}`, "ownerA", `select 1 where exists (select 1 from public.${table})`, { rows: 1 });
+  add(`A cannot read B's ${table}`, "ownerA", `select id from public.${table} where shop_id = ':B'`, { rows: 0 });
+  add(`B cannot read A's ${table}`, "ownerB", `select id from public.${table} where shop_id = ':A'`, { rows: 0 });
+  add(`the technician reads no ${table}`, "techA", `select id from public.${table}`, { rows: 0 });
+  add(`a signed-out visitor cannot read ${table}`, "anon", `select id from public.${table}`, { error: denied });
+  add(`A cannot insert into B's ${table}`, "ownerA", `insert into public.${table} (shop_id) values (':B')`, { error: denied });
+  add(`A cannot insert into its own ${table} directly`, "ownerA", `insert into public.${table} (shop_id) values (':A')`, { error: denied });
+  add(`A cannot update B's ${table}`, "ownerA", `update public.${table} set shop_id = ':A' where shop_id = ':B'`, { error: denied });
+  add(`A cannot delete its own ${table}`, "ownerA", `delete from public.${table} where shop_id = ':A'`, { error: denied });
+}
+add("the waiting job is approved", "writer", "select public.decide_job(':jobPending', 'approved')", { rows: 1 });
+add("and invoiced", "writer", "select public.send_invoice(':orderA')", { rows: 1 });
+add("the owner sees what the suggestions brought in", "ownerA", "select 1 where public.missed_money(current_date - 1, current_date + 1) >= 900", { rows: 1 });
+add("B's figure does not include A's", "ownerB", "select 1 where public.missed_money(current_date - 1, current_date + 1) = 0", { rows: 1 });
+add("a writer cannot see the figure", "writer", "select public.missed_money(current_date - 1, current_date + 1)", { error: "Only an owner" });
+add("a signed-out visitor cannot see the figure", "anon", "select public.missed_money(current_date - 1, current_date + 1)", { error: denied });
+
+// Service reminders: intervals (owner), "Reminded on" marks (desk), the service message.
+add("every shop starts with nine service intervals", "admin", "select id from public.service_intervals where shop_id in (':A', ':B')", { rows: 18 });
+add("A changes its intervals", "ownerA", `select public.save_service_intervals('[{"name": "Oil change", "match": "oil", "months": 4, "miles": 4000}, {"name": "Brake fluid", "match": "brake fluid", "months": 24, "miles": null}]')`, { rows: 1 });
+add("A now has two", "admin", "select id from public.service_intervals where shop_id = ':A'", { rows: 2 });
+add("B kept its nine", "admin", "select id from public.service_intervals where shop_id = ':B'", { rows: 9 });
+add("an interval needs months or miles", "ownerA", `select public.save_service_intervals('[{"name": "Wash", "match": "wash", "months": null, "miles": null}]')`, { error: "months or miles" });
+add("a writer cannot change intervals", "writer", "select public.save_service_intervals('[]')", { error: "Only an owner" });
+add("a technician cannot change intervals", "techA", "select public.save_service_intervals('[]')", { error: "Only an owner" });
+add("a signed-out visitor cannot change intervals", "anon", "select public.save_service_intervals('[]')", { error: denied });
+add("the technician reads no intervals", "techA", "select id from public.service_intervals", { rows: 0 });
+add("the writer marks a reminder", "writer", "select public.mark_reminded(':carA', 'Oil change', current_date + 10)", { rows: 1 });
+add("it is kept with the date", "admin", `select 1 from public.service_reminders where vehicle_id = ':carA' and service = 'Oil change' and reminded_on is not null and shop_id = ':A'`, { rows: 1 });
+add("a technician cannot mark reminders", "techA", "select public.mark_reminded(':carA', 'Oil change', current_date)", { error: "Only an owner" });
+add("B cannot mark A's car", "ownerB", "select public.mark_reminded(':carA', 'Oil change', current_date)", { error: "not found" });
+add("a signed-out visitor cannot mark reminders", "anon", "select public.mark_reminded(':carA', 'Oil change', current_date)", { error: denied });
+add("the owner saves a service-due message", "ownerA", "select public.save_message_template('service', 'Hi {first name}, your {car} is due for {service}.')", { rows: 1 });
+for (const table of ["service_intervals", "service_reminders"]) {
+  add(`A sees its own ${table}`, "ownerA", `select 1 where exists (select 1 from public.${table})`, { rows: 1 });
+  add(`A cannot read B's ${table}`, "ownerA", `select id from public.${table} where shop_id = ':B'`, { rows: 0 });
+  add(`B cannot read A's ${table}`, "ownerB", `select id from public.${table} where shop_id = ':A'`, { rows: 0 });
+  add(`a stranger sees no ${table}`, "outsider", `select id from public.${table}`, { rows: 0 });
+  add(`a signed-out visitor cannot read ${table}`, "anon", `select id from public.${table}`, { error: denied });
+  add(`A cannot insert into B's ${table}`, "ownerA", `insert into public.${table} (shop_id) values (':B')`, { error: denied });
+  add(`A cannot insert into its own ${table} directly`, "ownerA", `insert into public.${table} (shop_id) values (':A')`, { error: denied });
+  add(`A cannot update B's ${table}`, "ownerA", `update public.${table} set shop_id = ':A' where shop_id = ':B'`, { error: denied });
+  add(`A cannot delete B's ${table}`, "ownerA", `delete from public.${table} where shop_id = ':B'`, { error: denied });
+  add(`A cannot delete its own ${table}`, "ownerA", `delete from public.${table} where shop_id = ':A'`, { error: denied });
+}
+
+// The customer's car file on their link.
+add("the customer sees their car", "anon", "select 1 where public.customer_car(':linkInsp')->'vehicle'->>'make' is not null", { rows: 1 });
+add("with only their own visits on this car", "admin", `select 1 where jsonb_array_length(public.customer_car(':linkInsp')->'visits') = (select count(*) from public.repair_orders r join public.repair_orders o on o.id = ':orderA' where r.vehicle_id = o.vehicle_id and r.customer_id = o.customer_id) and jsonb_array_length(public.customer_car(':linkInsp')->'visits') > 0`, { rows: 1 });
+add("only approved work is listed", "admin", `select 1 from jsonb_array_elements(public.customer_car(':linkInsp')->'visits') v, jsonb_array_elements(v->'work') w where w->>'title' in (select title from public.jobs where order_id = ':orderA' and approval <> 'approved' and title not in (select title from public.jobs where order_id = ':orderA' and approval = 'approved'))`, { rows: 0 });
+add("the car file has no money, notes or ids", "anon", "select 1 where public.customer_car(':linkInsp')::text !~* '(price|cost|amount|total|internal|hold|:A|:custA|:carA|email|tax)'", { rows: 1 });
+add("it carries the shop's intervals for what is due next", "anon", "select 1 where jsonb_array_length(public.customer_car(':linkInsp')->'intervals') = 2", { rows: 1 });
+add("and the booking page, which is on", "anon", "select 1 where public.customer_car(':linkInsp')->>'bookSlug' = 'rls-shop-a'", { rows: 1 });
+add("a wrong link shows no car", "anon", `select 1 where public.customer_car('${nil}') is null`, { rows: 1 });
+add("another shop's link shows only its own car", "anon", "select 1 where public.customer_car(':linkBee')::text !~ ':A'", { rows: 1 });
+
+// "What does this mean?": owner switch, title and note only, the cache, and the limits.
+const hashA = "a".repeat(64);
+add("every shop has the explainer switch, on", "admin", "select shop_id from public.ai_settings where shop_id in (':A', ':B') and explainer", { rows: 2 });
+add("the link may show the button", "anon", "select 1 where public.customer_explainer_on(':linkInsp')", { rows: 1 });
+add("a writer cannot switch it", "writer", "select public.set_explainer(false)", { error: "Only an owner" });
+add("a signed-out visitor cannot switch it", "anon", "select public.set_explainer(false)", { error: denied });
+add("the owner switches it off", "ownerA", "select public.set_explainer(false)", { rows: 1 });
+add("then the link shows no button", "anon", "select 1 where not public.customer_explainer_on(':linkInsp')", { rows: 1 });
+add("and the server gets nothing to explain", "anon", "select 1 where public.customer_explain(':linkInsp', ':jobInsp', null)->>'enabled' = 'false' and public.customer_explain(':linkInsp', ':jobInsp', null) ->> 'title' is null", { rows: 1 });
+add("B's switch is untouched", "anon", "select 1 where public.customer_explainer_on(':linkBee')", { rows: 1 });
+add("the owner switches it back on", "ownerA", "select public.set_explainer(true)", { rows: 1 });
+add("only the job title and note come back", "anon", "select 1 where (select array_agg(k order by k) from jsonb_object_keys(public.customer_explain(':linkInsp', ':jobInsp', null)) k) = array['enabled', 'note', 'title']", { rows: 1 });
+add("nothing about the shop or customer", "anon", "select 1 where public.customer_explain(':linkInsp', ':jobInsp', null)::text !~* '(:A|:custA|:carA|price|cost|phone|plate)'", { rows: 1 });
+add("a job on another order gets nothing", "anon", "select 1 where public.customer_explain(':linkInsp', ':jobCee', null) is null", { rows: 1 });
+add("a wrong link gets nothing", "anon", `select 1 where public.customer_explain('${nil}', ':jobInsp', null) is null`, { rows: 1 });
+add("a new answer may be written, and counts", "anon", `select 1 where public.customer_explain(':linkInsp', ':jobInsp', '${hashA}')->>'allowed' = 'true'`, { rows: 1 });
+add("nine more", "anon", `select g from generate_series(1, 9) g where (public.customer_explain(':linkInsp', ':jobInsp', '${hashA}') || jsonb_build_object('n', g))->>'allowed' = 'true'`, { rows: 9 });
+add("the eleventh in a day is refused", "anon", `select 1 where public.customer_explain(':linkInsp', ':jobInsp', '${hashA}')->>'allowed' = 'false'`, { rows: 1 });
+add("ten requests were counted for this link", "admin", "select id from public.explain_requests where shop_id = ':A'", { rows: 10 });
+add("the server keeps an answer", "admin", `insert into public.explanations (shop_id, job_id, source_hash, body, urgency, model) values (':A', ':jobInsp', '${"b".repeat(64)}', 'Brake pads press on the discs to stop the car.', 'now', 'test')`, { rows: 1 });
+add("a kept answer comes back without counting", "anon", `select 1 where public.customer_explain(':linkInsp', ':jobInsp', '${"b".repeat(64)}')->'cached'->>'urgency' = 'now'`, { rows: 1 });
+add("an answer cannot point at another shop's job", "admin", `insert into public.explanations (shop_id, job_id, source_hash, body, urgency, model) values (':A', ':jobCee', '${"c".repeat(64)}', 'x', 'now', 'test')`, { error: "foreign key" });
+add("a signed-out visitor cannot write answers", "anon", `insert into public.explanations (shop_id, job_id, source_hash, body, urgency, model) values (':A', ':jobInsp', '${"d".repeat(64)}', 'x', 'now', 'x')`, { error: denied });
+add("the writer cannot see the request counts", "writer", "select id from public.explain_requests", { rows: 0 });
+for (const table of ["explanations", "explain_requests"]) {
+  add(`A cannot read B's ${table}`, "ownerA", `select id from public.${table} where shop_id = ':B'`, { rows: 0 });
+  add(`B cannot read A's ${table}`, "ownerB", `select id from public.${table} where shop_id = ':A'`, { rows: 0 });
+  add(`the technician reads no ${table}`, "techA", `select id from public.${table}`, { rows: 0 });
+  add(`a signed-out visitor cannot read ${table}`, "anon", `select id from public.${table}`, { error: denied });
+  add(`A cannot insert into its own ${table} directly`, "ownerA", `insert into public.${table} (shop_id) values (':A')`, { error: denied });
+  add(`A cannot delete its own ${table}`, "ownerA", `delete from public.${table} where shop_id = ':A'`, { error: denied });
+}
+add("A cannot change B's explainer switch directly", "ownerA", "update public.ai_settings set explainer = false where shop_id = ':B'", { error: denied });
+add("a stranger sees no explainer switch", "outsider", "select shop_id from public.ai_settings", { rows: 0 });
+
 // Every table in the database, which the last test checks against the real list.
-const allTables = ["appointments", "approval_links", "booking_requests", "booking_settings", "customers", "inspection_items", "inspection_templates", "inspections", "invites", "invoice_lines", "invoices", "jobs", "line_items", "memberships", "message_templates", "order_events", "parts", "payments", "repair_orders", "shops", "stock_moves", "vehicle_ownership", "vehicles", "work_log"];
+const allTables = ["ai_settings", "appointments", "approval_links", "booking_requests", "booking_settings", "charge_log", "customers", "explain_requests", "explanations", "inspection_items", "inspection_templates", "inspections", "invites", "invoice_lines", "invoices", "jobs", "line_items", "memberships", "message_templates", "order_events", "parts", "payments", "repair_orders", "service_intervals", "service_reminders", "shops", "stock_moves", "vehicle_ownership", "vehicles", "work_log"];
 for (const table of allTables) add(`a signed-out visitor cannot read ${table} at all`, "anon", `select 1 from public.${table} limit 1`, { error: denied });
 add("an owner removes the technician", "ownerA", `delete from public.memberships where user_id = '${users.techA}'`, { rows: 1 });
 add("their orders become unassigned", "admin", "select 1 from public.repair_orders where id = ':orderA' and tech_id is null and shop_id = ':A'", { rows: 1 });

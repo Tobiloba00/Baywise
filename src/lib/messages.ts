@@ -1,8 +1,8 @@
 // Prefilled customer messages. Baywise sends nothing itself: these fill the desk's own messages app,
 // or the clipboard, and the person at the desk presses send.
 
-export type MessageKind = "estimate" | "ready" | "reminder" | "invoice" | "booking";
-export const messageKinds: MessageKind[] = ["estimate", "ready", "reminder", "invoice", "booking"];
+export type MessageKind = "estimate" | "ready" | "reminder" | "invoice" | "booking" | "service";
+export const messageKinds: MessageKind[] = ["estimate", "ready", "reminder", "invoice", "booking", "service"];
 
 export const messageName: Record<MessageKind, string> = {
   estimate: "Estimate ready",
@@ -10,6 +10,7 @@ export const messageName: Record<MessageKind, string> = {
   reminder: "Appointment reminder",
   invoice: "Invoice",
   booking: "Booking confirmed",
+  service: "Service due",
 };
 
 export const messageDefaults: Record<MessageKind, string> = {
@@ -18,6 +19,7 @@ export const messageDefaults: Record<MessageKind, string> = {
   reminder: "Hi {first name}, a reminder from {shop}: your {car} is booked in for {date} at {time}. Call {shop phone} if you need to change it.",
   invoice: "Hi {first name}, your invoice from {shop} for the {car} is ready. You can see it here: {link}\nThank you for your business.",
   booking: "Hi {first name}, {shop} here. You're booked in for {date} at {time} with your {car}. Call {shop phone} if you need to change it.",
+  service: "Hi {first name}, it's {shop}. Your {car} is due for {service}. Call {shop phone} or book online: {book link}",
 };
 
 /** The blanks a template can use, with what each one turns into. */
@@ -29,16 +31,19 @@ export const messageBlanks: [string, string][] = [
   ["{link}", "the customer link (estimate and invoice)"],
   ["{date}", "the appointment day"],
   ["{time}", "the appointment time"],
+  ["{service}", "the service that is due"],
+  ["{book link}", "your online booking page, when it is on"],
 ];
 
-export type MessageValues = { firstName?: string; shop?: string; shopPhone?: string; car?: string; link?: string; date?: string; time?: string };
+export type MessageValues = { firstName?: string; shop?: string; shopPhone?: string; car?: string; link?: string; date?: string; time?: string; service?: string; bookLink?: string };
 
 /** Fills the blanks. A blank with no value is left in place so the desk sees what is missing. */
 export function fillMessage(template: string, v: MessageValues) {
   const map: Record<string, string | undefined> = {
     "{first name}": v.firstName, "{shop}": v.shop, "{shop phone}": v.shopPhone, "{car}": v.car, "{link}": v.link, "{date}": v.date, "{time}": v.time,
+    "{service}": v.service, "{book link}": v.bookLink,
   };
-  return template.replace(/\{(first name|shop phone|shop|car|link|date|time)\}/g, (blank) => map[blank] || blank);
+  return template.replace(/\{(first name|shop phone|shop|car|link|date|time|service|book link)\}/g, (blank) => map[blank] || blank);
 }
 
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? "";

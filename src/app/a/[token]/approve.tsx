@@ -9,7 +9,7 @@ import { due, hours, shortDate } from "@/lib/format";
 import { formatPhone, phoneLink, tidyPhone } from "@/lib/phone";
 import { money, totals } from "@/lib/money";
 import type { Approval, Job } from "@/lib/types";
-import { answerEstimate } from "./actions";
+import { answerEstimate, explainJob, type Explained } from "./actions";
 
 export type CustomerInspection = { name: string; items: { id: string; section: string; name: string; status: "good" | "watch" | "needs_work"; note: string; photos: number; jobId: string | null }[] };
 
@@ -44,7 +44,32 @@ function Finding({ token, item }: { token: string; item: CustomerInspection["ite
   );
 }
 
-export function Approve({ token, view, inspection }: { token: string; view: CustomerView; inspection: CustomerInspection | null }) {
+const urgencyWords = { now: "Get this done soon: it affects safety or could leave you stranded.", soon: "Worth doing soon, before it gets worse.", can_wait: "This can wait if you need it to." } as const;
+
+/** "What does this mean?" A short explanation written by AI from the job title and the technician's note only. */
+function Explain({ token, jobId, title }: { token: string; jobId: string; title: string }) {
+  const [answer, setAnswer] = useState<Explained | null>(null);
+  const [busy, run] = useTransition();
+  if (answer?.body) {
+    return (
+      <div role="region" aria-label={`What ${title} means`} className="mt-3 rounded-2xl bg-sunken p-3 text-sm">
+        <p className="text-ink-2">{answer.body}</p>
+        {answer.urgency && <p className="mt-2 font-semibold">{urgencyWords[answer.urgency]}</p>}
+        <p className="mt-2 text-xs text-muted">Written by AI, ask the shop if unsure.</p>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-2">
+      <button type="button" className="btn btn-quiet -ml-3" disabled={busy} onClick={() => run(async () => setAnswer(await explainJob(token, jobId)))}>
+        {busy ? "Writing it in plain words…" : "What does this mean?"}
+      </button>
+      {answer?.error && <p role="status" className="text-sm text-muted">{answer.error}</p>}
+    </div>
+  );
+}
+
+export function Approve({ token, view, inspection, explain = false }: { token: string; view: CustomerView; inspection: CustomerInspection | null; explain?: boolean }) {
   const found = inspection?.items ?? [];
   const byJob = (jobId: string) => found.filter((i) => i.jobId === jobId && i.status === "needs_work");
   const [choices, setChoices] = useState<Record<string, Approval>>({});
@@ -83,6 +108,7 @@ export function Approve({ token, view, inspection }: { token: string; view: Cust
         <p className="mt-3 flex flex-wrap items-center gap-2 text-lg font-semibold"><span>{view.vehicle}</span></p>
         {/* A photo of the model so the customer knows at a glance which car this is about. */}
         {(() => { const [year, make, ...rest] = view.vehicle.split(" "); return make && rest.length ? <><CarPhoto car={{ year, make, model: rest.join(" ") }} priority className="mt-5 aspect-[16/9] w-full shadow-[var(--shadow-float)]" rounded="rounded-3xl" /><PhotoCredit car={{ year, make, model: rest.join(" ") }} note="A photo of the model, not your car." className="mt-2 text-muted" /></> : null; })()}
+        <a href={`/a/${token}/car`} className="btn btn-secondary mt-3">Your car: past visits and next service <span aria-hidden="true">&rarr;</span></a>
         <p className="mt-2 text-muted">You told us: {view.concern}</p>
         <p className="mt-3 rounded-lg border border-line-strong bg-surface px-4 py-3 text-sm font-medium">
           {view.promisedPassed ? "We'll confirm a ready time once you approve." : `We expect it ready ${due(view.promised).replace(/^T/, "t")} once you approve.`}
@@ -113,6 +139,7 @@ export function Approve({ token, view, inspection }: { token: string; view: Cust
                     <span className="text-xl font-semibold tabular-nums">{money(job.total)}</span>
                   </div>
                   {job.note && <p className="mt-2 text-ink-2">{job.note}</p>}
+                  {explain && <Explain token={token} jobId={job.id} title={job.title} />}
                   {byJob(job.id).length > 0 && (
                     <div className="mt-3 space-y-3 rounded-2xl bg-sunken p-3">
                       <p className="text-xs font-semibold text-muted">From the inspection</p>

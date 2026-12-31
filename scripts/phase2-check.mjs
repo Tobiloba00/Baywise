@@ -159,8 +159,11 @@ await owner.open(orderHref);
 await owner.getByRole("button", { name: "Text customer" }).click();
 const dlg = owner.locator("dialog[open]");
 await dlg.getByRole("radio", { name: "Estimate ready" }).click();
-const make = dlg.getByRole("button", { name: "Make link and fill it in" });
+const make = dlg.getByRole("button", { name: "Add the customer link" });
 if (await make.count()) { await make.click(); await owner.waitForTimeout(2500); }
+// A live link made before links could be shown again has to be replaced, on purpose.
+const replace = dlg.getByRole("button", { name: "New link" });
+if (await replace.count()) { await replace.click(); await owner.waitForTimeout(2500); }
 const message = await dlg.locator("textarea").inputValue();
 const link = /https?:\/\/\S+\/a\/[\w-]+/.exec(message)?.[0];
 check("the estimate text carries a fresh customer link", Boolean(link));

@@ -1,5 +1,7 @@
 import "server-only";
 import { messageDefaults, messageKinds, type MessageKind } from "./messages";
+import { dueSoon, type Due, type Interval } from "./due";
+import { missedCharges, type Suggestion } from "./missed";
 import { tidyPhone } from "./phone";
 import { getSession, requireMember } from "./session";
 import { wallClock, wallClockToUtc } from "./time";
@@ -270,7 +272,7 @@ export async function getReport(from: string, to: string): Promise<Report> {
 }
 
 export type LogRow = {
-  id: string; kind: "note" | "part"; body: string; partName: string | null; qty: number | null; author: string; at: string;
+  id: string; kind: "note" | "part" | "hours"; body: string; partName: string | null; qty: number | null; author: string; at: string;
   billed?: "billed" | "waived" | "open"; priceCents?: number | null;
 };
 
@@ -430,4 +432,73 @@ export async function listBookingRequests(): Promise<BookingRequest[]> {
     id: r.id, service: r.service, minutes: r.minutes, startsAt: wallClock(r.starts_at, shop.timezone), suggestedAt: r.suggested_at ? wallClock(r.suggested_at, shop.timezone) : null,
     name: r.name, phone: r.phone, car: `${r.car_year} ${r.car_make} ${r.car_model}`, year: r.car_year, make: r.car_make, model: r.car_model, concern: r.concern, status: r.status as "new" | "suggested", askedAt: wallClock(r.created_at, shop.timezone),
   }));
+}
+
+/** "Did you forget anything?" for one order: rules over the shop's own invoiced jobs. Desk roles only. */
+export async function getMissedCharges(orderId: string, jobs: WorkJob[]): Promise<Suggestion[]> {
+  const { supabase } = await requireMember(["owner", "service_writer"]);
+  if (!isId(orderId)) return [];
+  const [past, log, findings, dismissed] = await Promise.all([
+    supabase
+      .from("jobs")
+      .select("title, created_at, line_items!line_items_job_fkey (kind, description)")
+      .not("invoice_id", "is", null)
+      .neq("order_id", orderId)
+      .order("created_at", { ascending: false })
+      .limit(400),
+    supabase.from("work_log").select("id, kind, part_name, qty, author_name, billed_at, hours_hundredths").eq("order_id", orderId),
+    supabase.from("inspection_items").select("id, name, note, status, job_id, inspections!inspection_items_inspection_fkey!inner (order_id)").eq("inspections.order_id", orderId).eq("status", "needs_work").is("job_id", null),
+    supabase.from("charge_log").select("order_id, job_type, rule, description, ref").eq("outcome", "dismissed"),
+  ]);
+  if (past.error || log.error || findings.error || dismissed.error) throw failed();
+  const scoped = new Set(["stock_part", "hours", "inspection"]);
+  return missedCharges({
+    jobs: jobs.map((j) => ({ id: j.id, title: j.title, approval: j.approval, invoiced: Boolean(j.invoiceId), lines: j.lines.map((l) => ({ kind: l.kind, description: l.description, qtyHundredths: l.qtyHundredths })) })),
+    history: (past.data as any[]).map((j) => ({ title: j.title, lines: j.line_items })),
+    loggedParts: (log.data as any[]).filter((w) => w.kind === "part" && !w.billed_at).map((w) => ({ id: w.id, partName: w.part_name, qty: w.qty, author: w.author_name })),
+    loggedHours: (log.data as any[]).filter((w) => w.kind === "hours").reduce((s, w) => s + (w.hours_hundredths ?? 0), 0),
+    findings: (findings.data as any[]).map((f) => ({ id: f.id, name: f.name, note: f.note })),
+    dismissed: (dismissed.data as any[])
+      .filter((d) => !scoped.has(d.rule) || d.order_id === orderId)
+      .map((d) => ({ jobType: d.job_type, rule: d.rule, description: d.description, orderScoped: scoped.has(d.rule), ref: d.ref })),
+  });
+}
+
+/** What accepted "Did you forget anything?" suggestions brought in on invoices sent in the period. Owners only. */
+export async function getMissedMoney(from: string, to: string): Promise<number> {
+  const { supabase } = await requireMember(["owner"]);
+  const { data, error } = await supabase.rpc("missed_money", { from_day: from, to_day: to });
+  if (error) throw failed();
+  return Number(data ?? 0);
+}
+
+export type DueRow = { vehicleId: string; car: CarRecord; customer: { id: string; name: string; phone: string }; due: Due; reminded: string | null };
+
+/** "Due soon": cars whose next service is near, from their own approved jobs and the shop's intervals. Desk only. */
+export async function getDueList(): Promise<{ rows: DueRow[]; intervals: (Interval & { id: string })[] }> {
+  const { supabase, shop } = await requireMember(["owner", "service_writer"]);
+  const today = wallClock(new Date().toISOString(), shop.timezone).slice(0, 10);
+  const [intervals, owned, orders, visits, reminders] = await Promise.all([
+    supabase.from("service_intervals").select("id, name, match, months, miles").order("position"),
+    supabase.from("vehicle_ownership").select(`vehicle_id, customers!ownership_customer_fkey (id, name, phone), vehicles!ownership_vehicle_fkey (${CAR})`).is("ended_on", null),
+    supabase.from("repair_orders").select("vehicle_id, opened_on, mileage_in, stage, jobs!jobs_order_fkey (title, approval)"),
+    supabase.from("appointments").select("vehicle_id").is("cancelled_at", null).gte("starts_at", new Date().toISOString()),
+    supabase.from("service_reminders").select("vehicle_id, service, due_on, reminded_on").order("reminded_on", { ascending: false }),
+  ]);
+  if (intervals.error || owned.error || orders.error || visits.error || reminders.error) throw failed();
+  const booked = new Set(visits.data.map((v) => v.vehicle_id));
+  const byCar = Map.groupBy(orders.data as any[], (o) => o.vehicle_id);
+  const rows: DueRow[] = [];
+  for (const o of owned.data as any[]) {
+    const list = byCar.get(o.vehicle_id) ?? [];
+    const work = list.flatMap((r) => (r.jobs as any[]).filter((j) => j.approval === "approved").map((j) => ({ title: j.title, date: r.opened_on, mileage: r.mileage_in ?? 0 })));
+    const lastVisit = list.map((r) => r.opened_on as string).sort().at(-1) ?? null;
+    const car = o.vehicles as CarRecord;
+    for (const due of dueSoon({ work, mileage: Math.max(car.mileage, ...list.map((r) => r.mileage_in ?? 0)), lastVisit, inShop: list.some((r) => r.stage !== "closed"), booked: booked.has(o.vehicle_id) }, intervals.data as Interval[], today)) {
+      const reminded = (reminders.data as any[]).find((r) => r.vehicle_id === o.vehicle_id && r.service === due.service && r.due_on === due.dueOn);
+      rows.push({ vehicleId: o.vehicle_id, car, customer: o.customers, due, reminded: reminded?.reminded_on ?? null });
+    }
+  }
+  rows.sort((a, b) => Number(Boolean(a.reminded)) - Number(Boolean(b.reminded)) || a.due.dueOn.localeCompare(b.due.dueOn));
+  return { rows, intervals: intervals.data as (Interval & { id: string })[] };
 }

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { EmptyState, PageHeader, Panel } from "@/components/ui";
 import { hours, shortDate } from "@/lib/format";
-import { getReport, shopContext } from "@/lib/records";
+import { getMissedMoney, getReport, shopContext } from "@/lib/records";
 import { money } from "@/lib/money";
 import { redirect } from "next/navigation";
 
@@ -21,7 +21,8 @@ async function Figures({ searchParams }: { searchParams: Promise<{ days?: string
   const picked = (await searchParams).days;
   const days = ranges.find(([d]) => d === picked)?.[0] ?? "30";
   const from = addDays(today, 1 - Number(days));
-  const r = await getReport(from, today);
+  const monthStart = `${today.slice(0, 8)}01`;
+  const [r, recovered] = await Promise.all([getReport(from, today), getMissedMoney(monthStart, today)]);
   const profit = r.sales - r.cost;
   const figures = [
     ["Sales before tax", money(r.sales)],
@@ -50,6 +51,11 @@ async function Figures({ searchParams }: { searchParams: Promise<{ days?: string
           ))}
         </Glide></nav>
       </PageHeader>
+      <p data-missed-money className="mb-6 flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-3xl border border-line bg-surface px-5 py-4 shadow-[var(--shadow-card)]">
+        <span className="text-sm font-semibold">Money left on the table, caught this month</span>
+        <span className="font-display text-[2rem] leading-none font-extrabold tabular-nums">{money(recovered)}</span>
+        <span className="basis-full text-xs text-muted">Lines added from Did you forget anything? that went out on an invoice since {shortDate(monthStart)}. Suggestions you dismissed don&rsquo;t count.</span>
+      </p>
       {r.invoices.length === 0 ? (
         <div className="panel"><EmptyState art="chart" title="No invoices sent in this period">Reports fill in as invoices go out. Try a longer range.</EmptyState></div>
       ) : (

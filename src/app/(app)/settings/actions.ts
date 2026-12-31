@@ -216,3 +216,26 @@ export async function saveBooking(_: Result, form: FormData): Promise<Result> {
   await refresh("/", "layout");
   return { message: "Saved." };
 }
+
+export async function saveIntervals(_: Result, form: FormData): Promise<Result> {
+  const { supabase } = await requireMember(["owner"]);
+  const names = form.getAll("iName").map(String);
+  const matches = form.getAll("iMatch").map(String);
+  const months = form.getAll("iMonths").map(String);
+  const miles = form.getAll("iMiles").map(String);
+  const num = (v: string) => (v.trim() ? Number(v.replace(/,/g, "")) : null);
+  const list = names.map((name, i) => ({ name: name.trim(), match: (matches[i] ?? "").trim() || name.trim().toLowerCase(), months: num(months[i] ?? ""), miles: num(miles[i] ?? "") })).filter((r) => r.name);
+  if (list.some((r) => (r.months !== null && !Number.isInteger(r.months)) || (r.miles !== null && !Number.isInteger(r.miles)))) return { error: "Use whole numbers for months and miles." };
+  const { error } = await supabase.rpc("save_service_intervals", { list });
+  if (error) return { error: error.code === "P0001" ? error.message : error.code === "23514" ? "Months go from 1 to 120 and miles from 500 to 200,000." : "Something went wrong. Please try again." };
+  await refresh("/", "layout");
+  return { message: "Saved." };
+}
+
+export async function saveExplainer(_: Result, form: FormData): Promise<Result> {
+  const { supabase } = await requireMember(["owner"]);
+  const { error } = await supabase.rpc("set_explainer", { on_or_off: form.get("explainer") === "on" });
+  if (error) return { error: friendly(error) };
+  await refresh("/", "layout");
+  return { message: "Saved." };
+}

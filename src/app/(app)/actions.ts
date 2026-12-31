@@ -4,6 +4,8 @@ import { refresh } from "@/lib/fresh";
 import { parseCents } from "@/lib/money";
 import { tidyPhone } from "@/lib/phone";
 import { requireMember } from "@/lib/session";
+import { randomUUID } from "node:crypto";
+import { canRebuild, hashOf, tokenFor } from "@/lib/link-token";
 import type { Stage } from "@/lib/types";
 
 /** `to` is where the screen should go after saving. */
@@ -178,13 +180,41 @@ export async function voidPayment(paymentId: string): Promise<Saved> {
   return error ? friendly(error) : done();
 }
 
-/** The link is shown once. Only its hash is stored. */
-export async function makeLink(orderId: string): Promise<Saved & { path?: string }> {
+export type LinkResult = Saved & { path?: string; reused?: boolean; replaceable?: boolean };
+
+/**
+ * The customer link for an order. A live link is shown again when the server can rebuild it; a live link made
+ * the old way cannot be, so this answers `replaceable` and the desk must choose New link. With `fresh`, a new
+ * link is made and any older one stops working. Only hashes are stored.
+ */
+export async function customerLink(orderId: string, fresh = false): Promise<LinkResult> {
   const { supabase } = await desk();
+  if (!fresh) {
+    const live = await supabase.rpc("live_link", { target_order: orderId });
+    if (live.error) return friendly(live.error);
+    const current = (live.data as { id: string; derived: boolean }[] | null)?.[0];
+    if (current) {
+      if (current.derived && canRebuild()) return { path: `/a/${tokenFor(current.id)}`, reused: true };
+      return { replaceable: true };
+    }
+  }
+  if (canRebuild()) {
+    const id = randomUUID();
+    const token = tokenFor(id);
+    const { error } = await supabase.rpc("create_derived_link", { target_order: orderId, link_id: id, hash: hashOf(token) });
+    if (error) return friendly(error);
+    await refresh("/", "layout");
+    return { path: `/a/${token}` };
+  }
   const { data, error } = await supabase.rpc("create_approval_link", { target_order: orderId });
   if (error) return friendly(error);
   await refresh("/", "layout");
   return { path: `/a/${data}` };
+}
+
+/** A brand-new link; the old one stops working. */
+export async function makeLink(orderId: string): Promise<LinkResult> {
+  return customerLink(orderId, true);
 }
 
 export async function revokeLink(orderId: string): Promise<Saved> {
@@ -417,5 +447,37 @@ export async function suggestBookingTime(id: string, date: string, time: string)
   const { supabase } = await desk();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return { error: "Pick a day and a time." };
   const { error } = await supabase.rpc("suggest_booking_time", { target_request: id, new_start: `${date} ${time}` });
+  return error ? friendly(error) : done();
+}
+
+// "Did you forget anything?"
+
+export async function acceptMissed(orderId: string, s: { jobId: string | null; kind: "labor" | "part" | "fee"; description: string; qtyHundredths: number; jobType: string; rule: string; ref: string | null }): Promise<Saved> {
+  const { supabase } = await desk();
+  const { error } = await supabase.rpc("add_missed_charge", {
+    target_order: orderId, prefer_job: s.jobId, kind_of: s.kind, line_description: s.description, qty: s.qtyHundredths,
+    of_type: s.jobType, of_rule: s.rule, ref_id: s.ref,
+  });
+  return error ? friendly(error) : done();
+}
+
+export async function dismissMissed(orderId: string, s: { jobType: string; rule: string; description: string; ref: string | null }): Promise<Saved> {
+  const { supabase } = await desk();
+  const { error } = await supabase.rpc("dismiss_missed_charge", { target_order: orderId, of_type: s.jobType, of_rule: s.rule, line_description: s.description, ref_id: s.ref });
+  return error ? friendly(error) : done();
+}
+
+export async function logHours(orderId: string, form: FormData): Promise<Saved> {
+  const { supabase } = await requireMember();
+  const raw = text(form, "hours").replace(",", ".");
+  const hours = /^\d{1,2}(\.\d{1,2})?$/.test(raw) ? Math.round(Number(raw) * 100) : NaN;
+  if (!hours) return { error: "Enter the time as hours, for example 1.5." };
+  const { error } = await supabase.rpc("log_hours", { target_order: orderId, hours, what: text(form, "what") });
+  return error ? friendly(error) : done();
+}
+
+export async function markReminded(vehicleId: string, service: string, due: string): Promise<Saved> {
+  const { supabase } = await desk();
+  const { error } = await supabase.rpc("mark_reminded", { target_vehicle: vehicleId, service_name: service, due });
   return error ? friendly(error) : done();
 }
