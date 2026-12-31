@@ -472,6 +472,50 @@ add("the technician still cannot read line items", "techA", "select id from publ
 add("a technician cannot see lines on another shop's order", "techA", "select * from public.job_lines_for_work(':orderB')", { error: "not found" });
 add("a stranger cannot see the lines", "outsider", "select * from public.job_lines_for_work(':orderA')", { error: "not found" });
 add("a signed-out visitor cannot see the lines", "anon", "select * from public.job_lines_for_work(':orderA')", { error: denied });
+add("the technician sees lines of approved work", "techA", "select 1 where exists (select 1 from public.job_lines_for_work(':orderA') where job_id = ':jobMain')", { rows: 1 });
+add("a declined job gives the technician nothing", "techA", "select * from public.job_lines_for_work(':orderA') where job_id = ':jobDeclined'", { rows: 0 });
+add("the declined job does have a line", "admin", "select 1 from public.line_items where job_id = ':jobDeclined'", { rows: 1 });
+add("a pending job gives the technician nothing", "techA", "select * from public.job_lines_for_work(':orderA') where job_id in (select id from public.jobs where order_id = ':orderA' and approval = 'pending')", { rows: 0 });
+add("the order has a pending job with lines", "admin", "select 1 where exists (select 1 from public.jobs j join public.line_items l on l.job_id = j.id where j.order_id = ':orderA' and j.approval = 'pending')", { rows: 1 });
+
+// Message templates (owner edits, desk reads) and the order history line for an opened message.
+add("A saves a template", "ownerA", "select public.save_message_template('ready', 'Hi {first name}, your {car} is ready. {shop}')", { rows: 1 });
+add("B saves its own", "ownerB", "select public.save_message_template('ready', 'B wording')", { rows: 1 });
+add("a writer cannot change templates", "writer", "select public.save_message_template('ready', 'x')", { error: "Only an owner" });
+add("a technician cannot change templates", "techA", "select public.save_message_template('ready', 'x')", { error: "Only an owner" });
+add("an unknown template is refused", "ownerA", "select public.save_message_template('promo', 'x')", { error: "not found" });
+add("a signed-out visitor cannot change templates", "anon", "select public.save_message_template('ready', 'x')", { error: denied });
+add("the writer reads A's templates", "writer", "select kind from public.message_templates", { rows: 1 });
+add("the technician reads no templates", "techA", "select kind from public.message_templates", { rows: 0 });
+add("A cannot read B's templates", "ownerA", "select kind from public.message_templates where shop_id = ':B'", { rows: 0 });
+add("B cannot read A's templates", "ownerB", "select kind from public.message_templates where shop_id = ':A'", { rows: 0 });
+add("a stranger reads no templates", "outsider", "select kind from public.message_templates", { rows: 0 });
+add("a signed-out visitor cannot read templates", "anon", "select kind from public.message_templates", { error: denied });
+add("A cannot write templates directly", "ownerA", "insert into public.message_templates (shop_id, kind, body) values (':A', 'estimate', 'x')", { error: denied });
+add("A cannot insert into B's templates", "ownerA", "insert into public.message_templates (shop_id, kind, body) values (':B', 'estimate', 'x')", { error: denied });
+add("A cannot update B's templates", "ownerA", "update public.message_templates set body = 'taken' where shop_id = ':B'", { error: denied });
+add("A cannot delete B's templates", "ownerA", "delete from public.message_templates where shop_id = ':B'", { error: denied });
+add("B's wording is unchanged", "admin", "select 1 from public.message_templates where shop_id = ':B' and body = 'B wording'", { rows: 1 });
+add("clearing a template goes back to the built-in one", "ownerB", "select public.save_message_template('ready', null)", { rows: 1 });
+add("B's row is gone, A's stays", "admin", "select shop_id from public.message_templates where kind = 'ready' and shop_id in (':A', ':B')", { rows: 1 });
+add("the writer notes a text was opened", "writer", "select public.log_message_opened(':orderA', 'Car ready text')", { rows: 1 });
+add("a technician cannot add history", "techA", "select public.log_message_opened(':orderA', 'x')", { error: "Only an owner" });
+add("B cannot add history to A's order", "ownerB", "select public.log_message_opened(':orderA', 'x')", { error: "not found" });
+add("a signed-out visitor cannot add history", "anon", "select public.log_message_opened(':orderA', 'x')", { error: denied });
+add("the line names who opened it", "admin", `select 1 from public.order_events where order_id = ':orderA' and kind = 'message_opened' and by_user = '${users.writer}' and by_name = 'Wanda Writer' and shop_id = ':A'`, { rows: 1 });
+add("the technician reads no history", "techA", "select id from public.order_events", { rows: 0 });
+for (const table of ["order_events"]) {
+  add(`A sees its own ${table}`, "ownerA", `select 1 where exists (select 1 from public.${table})`, { rows: 1 });
+  add(`A cannot read B's ${table}`, "ownerA", `select id from public.${table} where shop_id = ':B'`, { rows: 0 });
+  add(`B cannot read A's ${table}`, "ownerB", `select id from public.${table} where shop_id = ':A'`, { rows: 0 });
+  add(`a stranger sees no ${table}`, "outsider", `select id from public.${table}`, { rows: 0 });
+  add(`a signed-out visitor cannot read ${table}`, "anon", `select id from public.${table}`, { error: denied });
+  add(`A cannot insert into B's ${table}`, "ownerA", `insert into public.${table} (shop_id) values (':B')`, { error: denied });
+  add(`A cannot insert into its own ${table} directly`, "ownerA", `insert into public.${table} (shop_id) values (':A')`, { error: denied });
+  add(`A cannot update B's ${table}`, "ownerA", `update public.${table} set shop_id = ':A' where shop_id = ':B'`, { error: denied });
+  add(`A cannot delete B's ${table}`, "ownerA", `delete from public.${table} where shop_id = ':B'`, { error: denied });
+  add(`A cannot delete its own ${table}`, "ownerA", `delete from public.${table} where shop_id = ':A'`, { error: denied });
+}
 
 // A shop's own vehicle photos: private storage, one folder per shop, desk roles upload.
 add("A uploads a photo into its own folder", "ownerA", "insert into storage.objects (bucket_id, name, owner) values ('vehicle-photos', ':A/:carA/front.jpg', auth.uid()) returning id", { rows: 1 });
@@ -492,6 +536,173 @@ add("A clears the photo", "ownerA", "select public.set_vehicle_photo(':carA', nu
 add("the technician cannot delete A's photo", "techA", "delete from storage.objects where bucket_id = 'vehicle-photos' and name like ':A/%'", { rows: 0 });
 add("A can delete its own photo", "ownerA", "delete from storage.objects where bucket_id = 'vehicle-photos' and name = ':A/:carA/front.jpg'", { rows: 1 });
 
+// Digital inspection: templates (owner), filling it in (desk, or the technician on the order), photos in a
+// private bucket per shop and order, the customer's read-only copy, and the lock once the order is closed.
+const multiA = "(select id from public.inspection_templates where shop_id = ':A' and name = 'Multi-point inspection')";
+add("every shop starts with the multi-point template", "admin", "select shop_id from public.inspection_templates where name = 'Multi-point inspection' and shop_id in (':A', ':B')", { rows: 2 });
+add("it has the seven sections", "admin", "select 1 from public.inspection_templates where shop_id = ':A' and jsonb_array_length(sections) = 7", { rows: 1 });
+add("A saves a quick template", "ownerA", `select public.save_inspection_template(null, 'Quick check', '[{"name": "Tires", "items": ["Tread depth"]}]')`, { rows: 1, save: "tmplQuick" });
+add("a writer cannot change templates", "writer", `select public.save_inspection_template(null, 'x', '[{"name": "x", "items": ["x"]}]')`, { error: "Only an owner" });
+add("a technician cannot change templates", "techA", `select public.save_inspection_template(null, 'x', '[{"name": "x", "items": ["x"]}]')`, { error: "Only an owner" });
+add("a template needs sections", "ownerA", "select public.save_inspection_template(null, 'Empty', '[]')", { error: "between 1 and 20" });
+add("a section needs items", "ownerA", `select public.save_inspection_template(null, 'Bad', '[{"name": "Tires", "items": []}]')`, { error: "between 1 and 40" });
+add("B cannot change A's template", "ownerB", `select public.save_inspection_template(':tmplQuick', 'Taken', '[{"name": "x", "items": ["x"]}]')`, { error: "not found" });
+add("B cannot remove A's template", "ownerB", "select public.remove_inspection_template(':tmplQuick')", { error: "not found" });
+add("a signed-out visitor cannot save a template", "anon", `select public.save_inspection_template(null, 'x', '[{"name": "x", "items": ["x"]}]')`, { error: denied });
+add("A removes its quick template", "ownerA", "select public.remove_inspection_template(':tmplQuick')", { rows: 1 });
+add("the technician starts an inspection on their order", "techA", `select public.start_inspection(':orderA', ${multiA})`, { rows: 1, save: "inspA" });
+add("an order has one inspection", "techA", `select public.start_inspection(':orderA', ${multiA})`, { error: "already has" });
+add("the technician cannot inspect someone else's order", "techA", `select public.start_inspection(':extraOrder', ${multiA})`, { error: "not found" });
+add("B cannot start one on A's order", "ownerB", `select public.start_inspection(':orderA', (select id from public.inspection_templates where shop_id = ':B' limit 1))`, { error: "not found" });
+add("B cannot use A's template", "ownerB", `select public.start_inspection(':orderB', ${multiA})`, { error: "template was not found" });
+add("a signed-out visitor cannot start one", "anon", `select public.start_inspection(':orderA', ${multiA})`, { error: denied });
+add("the items come from the template", "admin", "select id from public.inspection_items where inspection_id = ':inspA' and shop_id = ':A'", { rows: 29 });
+add("the technician finds an item", "techA", "select id from public.inspection_items where inspection_id = ':inspA' and name = 'Front pads'", { rows: 1, save: "itemA" });
+add("the technician marks it Needs work", "techA", "select public.set_inspection_item(':itemA', 'needs_work', 'Under 3 mm')", { rows: 1 });
+add("the writer can add to the note", "writer", "select public.set_inspection_item(':itemA', 'needs_work', 'Under 3 mm, front left worse')", { rows: 1 });
+add("only the three answers are allowed", "techA", "select public.set_inspection_item(':itemA', 'bad', '')", { error: "invalid input value" });
+add("B cannot mark A's item", "ownerB", "select public.set_inspection_item(':itemA', 'good', '')", { error: "not found" });
+add("a stranger cannot mark A's item", "outsider", "select public.set_inspection_item(':itemA', 'good', '')", { error: "not found" });
+add("a signed-out visitor cannot mark an item", "anon", "select public.set_inspection_item(':itemA', 'good', '')", { error: denied });
+add("the technician cannot write items directly", "techA", "update public.inspection_items set status = 'good' where id = ':itemA'", { error: denied });
+add("the item kept the technician's answer", "admin", "select 1 from public.inspection_items where id = ':itemA' and status = 'needs_work' and note = 'Under 3 mm, front left worse'", { rows: 1 });
+add("the technician sees the inspection", "techA", "select id from public.inspection_items where inspection_id = ':inspA'", { rows: 29 });
+for (const table of ["inspection_templates", "inspections", "inspection_items"]) {
+  add(`A sees its own ${table}`, "ownerA", `select 1 where exists (select 1 from public.${table})`, { rows: 1 });
+  add(`A cannot read B's ${table}`, "ownerA", `select id from public.${table} where shop_id = ':B'`, { rows: 0 });
+  add(`B cannot read A's ${table}`, "ownerB", `select id from public.${table} where shop_id = ':A'`, { rows: 0 });
+  add(`a stranger sees no ${table}`, "outsider", `select id from public.${table}`, { rows: 0 });
+  add(`a signed-out visitor cannot read ${table}`, "anon", `select id from public.${table}`, { error: denied });
+  add(`A cannot insert into B's ${table}`, "ownerA", `insert into public.${table} (shop_id) values (':B')`, { error: denied });
+  add(`A cannot insert into its own ${table} directly`, "ownerA", `insert into public.${table} (shop_id) values (':A')`, { error: denied });
+  add(`A cannot update B's ${table}`, "ownerA", `update public.${table} set shop_id = ':A' where shop_id = ':B'`, { error: denied });
+  add(`A cannot delete B's ${table}`, "ownerA", `delete from public.${table} where shop_id = ':B'`, { error: denied });
+  add(`A cannot delete its own ${table}`, "ownerA", `delete from public.${table} where shop_id = ':A'`, { error: denied });
+}
+add("the technician uploads a photo to their order", "techA", "insert into storage.objects (bucket_id, name, owner) values ('inspection-photos', ':A/:orderA/pads.jpg', auth.uid()) returning id", { rows: 1 });
+add("the technician cannot upload to another order", "techA", "insert into storage.objects (bucket_id, name, owner) values ('inspection-photos', ':A/:extraOrder/x.jpg', auth.uid())", { error: denied });
+add("B cannot upload into A's folder", "ownerB", "insert into storage.objects (bucket_id, name, owner) values ('inspection-photos', ':A/:orderA/b.jpg', auth.uid())", { error: denied });
+add("B cannot file A's order under its own folder", "ownerB", "insert into storage.objects (bucket_id, name, owner) values ('inspection-photos', ':B/:orderA/b.jpg', auth.uid())", { error: denied });
+add("a loose path is refused", "ownerA", "insert into storage.objects (bucket_id, name, owner) values ('inspection-photos', 'loose.jpg', auth.uid())", { error: denied });
+add("the photo is put on the item", "techA", "select public.set_inspection_photos(':itemA', array[':A/:orderA/pads.jpg'])", { rows: 1 });
+add("no more than 3 photos", "techA", "select public.set_inspection_photos(':itemA', array[':A/:orderA/1.jpg', ':A/:orderA/2.jpg', ':A/:orderA/3.jpg', ':A/:orderA/4.jpg'])", { error: "Up to 3" });
+add("a photo from another order is refused", "techA", "select public.set_inspection_photos(':itemA', array[':A/:extraOrder/x.jpg'])", { error: "does not belong" });
+add("a photo from another shop is refused", "ownerA", "select public.set_inspection_photos(':itemA', array[':B/:orderA/x.jpg'])", { error: "does not belong" });
+add("the writer sees the photo", "writer", "select id from storage.objects where bucket_id = 'inspection-photos' and name like ':A/%'", { rows: 1 });
+add("B cannot see A's inspection photos", "ownerB", "select id from storage.objects where bucket_id = 'inspection-photos' and name like ':A/%'", { rows: 0 });
+add("a stranger cannot see inspection photos", "outsider", "select id from storage.objects where bucket_id = 'inspection-photos'", { rows: 0 });
+add("B cannot delete A's inspection photo", "ownerB", "delete from storage.objects where bucket_id = 'inspection-photos' and name like ':A/%'", { rows: 0 });
+add("B cannot rename A's photo into its folder", "ownerB", "update storage.objects set name = ':B/:orderB/x.jpg' where bucket_id = 'inspection-photos' and name like ':A/%'", { rows: 0 });
+add("the desk adds the item to the estimate", "writer", "select public.add_job(':orderA', 'Front pads', 'Under 3 mm, front left worse')", { rows: 1, save: "jobInsp" });
+add("and links the job to the item", "writer", "select public.link_inspection_job(':itemA', ':jobInsp')", { rows: 1 });
+add("a technician cannot link jobs", "techA", "select public.link_inspection_job(':itemA', ':jobInsp')", { error: "Only an owner" });
+add("B cannot link A's item", "ownerB", "select public.link_inspection_job(':itemA', ':jobCee')", { error: "not found" });
+add("an item cannot point at another shop's job", "ownerA", "select public.link_inspection_job(':itemA', ':jobCee')", { error: "not on this order" });
+add("the desk makes a customer link", "writer", "select public.create_approval_link(':orderA')", { rows: 1, save: "linkInsp" });
+add("the customer sees the checked item", "anon", "select 1 where jsonb_array_length(public.customer_inspection(':linkInsp')->'items') = 1", { rows: 1 });
+add("with its answer, note and photo count", "anon", "select 1 where public.customer_inspection(':linkInsp')->'items'->0 @> '{\"name\": \"Front pads\", \"status\": \"needs_work\", \"note\": \"Under 3 mm, front left worse\", \"photos\": 1}'", { rows: 1 });
+add("next to the estimate job it became", "anon", "select 1 where public.customer_inspection(':linkInsp')->'items'->0->>'jobId' = ':jobInsp'", { rows: 1 });
+add("the customer's copy has no shop id, paths or money", "anon", "select 1 where public.customer_inspection(':linkInsp')::text !~* '(:A|cost|price|amount|total|inspection-photos|pads\\.jpg|shop)'", { rows: 1 });
+add("a wrong link sees no inspection", "anon", `select 1 where public.customer_inspection('${nil}') is null`, { rows: 1 });
+add("a link to an order without one sees nothing", "anon", "select 1 where public.customer_inspection(':linkBee') is null", { rows: 1 });
+add("the writer inspects the second order", "writer", `select public.start_inspection(':extraOrder', ${multiA})`, { rows: 1, save: "inspX" });
+add("the second order is closed", "writer", "select public.move_order(':extraOrder', 'closed')", { rows: 1 });
+add("a closed order's inspection cannot change", "writer", "select public.set_inspection_item((select id from public.inspection_items where inspection_id = ':inspX' limit 1), 'good', '')", { error: "closed" });
+add("not even directly in the database", "admin", "update public.inspection_items set note = 'x' where inspection_id = ':inspX'", { error: "cannot change" });
+add("no photos on a closed order", "writer", "insert into storage.objects (bucket_id, name, owner) values ('inspection-photos', ':A/:extraOrder/late.jpg', auth.uid())", { error: denied });
+add("no new inspection on a closed order", "ownerA", `select public.start_inspection(':extraOrder', ${multiA})`, { error: "closed" });
+add("the technician deletes their photo", "techA", "delete from storage.objects where bucket_id = 'inspection-photos' and name = ':A/:orderA/pads.jpg'", { rows: 1 });
+
+// Customer booking page: settings (owner), the public functions (anon), requests landing only in their shop,
+// free slots never overlapping appointments, rate limits, and the desk's answers.
+const hours = `{"0": [480, 1020], "1": [480, 1020], "2": [480, 1020], "3": [480, 1020], "4": [480, 1020], "5": [480, 1020], "6": [480, 1020]}`;
+const services = `[{"name": "Oil change", "minutes": 60, "priceCents": 4999}, {"name": "Brake check", "minutes": 60}]`;
+const key = (c: string) => c.repeat(64);
+const slotsA = "public.booking_slots('rls-shop-a', 0, ':day'::date)";
+const ask = (time: string, name: string, phone: string, k = "a") => `select public.request_booking('rls-shop-a', 0, ':day'::date, '${time}', '${name}', '${phone}', 2017, 'Honda', 'Civic', 'Squeal when braking', '${key(k)}')`;
+add("every shop has booking settings, switched off", "admin", "select shop_id from public.booking_settings where shop_id in (':A', ':B') and not enabled", { rows: 2 });
+add("A's web address", "admin", "select slug from public.booking_settings where shop_id = ':A'", { rows: 1, save: "slugA" });
+add("the day after tomorrow on A's clock", "admin", "select ((now() at time zone timezone)::date + 2)::text from public.shops where id = ':A'", { rows: 1, save: "day" });
+add("a page that is off shows nothing", "anon", "select 1 where public.booking_page(':slugA') is null", { rows: 1 });
+add("a writer cannot change online booking", "writer", `select public.save_booking_settings(true, 'x-shop', '${hours}', '${services}', false, true, true, 0, 30, 1)`, { error: "Only an owner" });
+add("a technician cannot change online booking", "techA", `select public.save_booking_settings(true, 'x-shop', '${hours}', '${services}', false, true, true, 0, 30, 1)`, { error: "Only an owner" });
+add("a signed-out visitor cannot change online booking", "anon", `select public.save_booking_settings(true, 'x-shop', '${hours}', '${services}', false, true, true, 0, 30, 1)`, { error: denied });
+add("A turns its page on", "ownerA", `select public.save_booking_settings(true, 'rls-shop-a', '${hours}', '${services}', false, false, false, 0, 30, 1)`, { rows: 1 });
+add("B cannot take A's web address", "ownerB", `select public.save_booking_settings(true, 'rls-shop-a', '${hours}', '${services}', false, true, true, 0, 30, 1)`, { error: "taken" });
+add("B turns its own page on", "ownerB", `select public.save_booking_settings(true, 'rls-shop-b', '${hours}', '${services}', true, true, true, 0, 30, 1)`, { rows: 1 });
+add("a web address must be plain", "ownerA", `select public.save_booking_settings(true, 'A B', '${hours}', '${services}', false, true, true, 0, 30, 1)`, { error: "lowercase" });
+add("opening hours must make sense", "ownerA", `select public.save_booking_settings(true, 'rls-shop-a', '{"1": [900, 600]}', '${services}', false, true, true, 0, 30, 1)`, { error: "opening hours" });
+add("the page shows the shop's name", "anon", "select 1 where public.booking_page('rls-shop-a')->>'name' = 'Test Shop A'", { rows: 1 });
+add("and hides what the owner chose to hide", "anon", "select 1 where public.booking_page('rls-shop-a')->>'phone' is null and public.booking_page('rls-shop-a')->>'address' is null and not (public.booking_page('rls-shop-a')->'services'->0 ? 'priceCents')", { rows: 1 });
+add("it reveals no shop id or settings", "anon", "select 1 where public.booking_page('rls-shop-a')::text !~* '(:A|capacity|notice|slug|timezone|shop_id)'", { rows: 1 });
+add("B chose to show prices", "anon", "select 1 where (public.booking_page('rls-shop-b')->'services'->0->>'priceCents')::int = 4999", { rows: 1 });
+add("an unknown address shows nothing", "anon", "select 1 where public.booking_page('no-such-shop') is null", { rows: 1 });
+add("free times are offered", "anon", `select 1 where ${slotsA} ? '09:00'`, { rows: 1 });
+add("A books a car in at 9", "ownerA", "select public.book_appointment(':carA', 'Brake noise', ':day 09:00', 60, null)", { rows: 1 });
+add("times overlapping it are gone, the ones beside it stay", "anon", `select 1 where not (${slotsA} ?| array['08:30', '09:00', '09:30']) and ${slotsA} ? '08:00' and ${slotsA} ? '10:00'`, { rows: 1 });
+add("B's times are not touched by A's booking", "anon", "select 1 where public.booking_slots('rls-shop-b', 0, ':day'::date) ? '09:00'", { rows: 1 });
+add("a customer asks for 11:00", "anon", ask("11:00", "Rita Request", "(512) 555-0142"), { rows: 1 });
+add("the request lands in A", "admin", "select 1 from public.booking_requests where name = 'Rita Request' and shop_id = ':A' and status = 'new' and phone = '(512) 555-0142'", { rows: 1 });
+add("and never in B", "admin", "select 1 from public.booking_requests where shop_id = ':B'", { rows: 0 });
+add("its time is no longer offered", "anon", `select 1 where not (${slotsA} ? '11:00')`, { rows: 1 });
+add("nobody can take the same time", "anon", ask("11:00", "Sam Second", "(512) 555-0143", "b"), { error: "just taken" });
+add("nor a time that clashes with an appointment", "anon", ask("09:00", "Sam Second", "(512) 555-0143", "b"), { error: "just taken" });
+add("no offered time overlaps an appointment", "admin", `select 1 from jsonb_array_elements_text(${slotsA}) s(t) join public.appointments a on a.shop_id = ':A' and a.cancelled_at is null and a.starts_at < ((':day'::date + s.t::time) at time zone (select timezone from public.shops where id = ':A')) + interval '60 minutes' and ((':day'::date + s.t::time) at time zone (select timezone from public.shops where id = ':A')) < a.starts_at + make_interval(mins => a.minutes)`, { rows: 0 });
+add("a short phone number is refused", "anon", ask("12:00", "Sam Second", "555-0143", "b"), { error: "10-digit" });
+add("a one-letter name is refused", "anon", ask("12:00", "S", "(512) 555-0143", "b"), { error: "your name" });
+add("a long story is refused", "anon", `select public.request_booking('rls-shop-a', 0, ':day'::date, '12:00', 'Sam Second', '(512) 555-0143', 2017, 'Honda', 'Civic', repeat('x', 501), '${key("b")}')`, { error: "under 500" });
+add("an old year is refused", "anon", `select public.request_booking('rls-shop-a', 0, ':day'::date, '12:00', 'Sam Second', '(512) 555-0143', 1800, 'Honda', 'Civic', '', '${key("b")}')`, { error: "year" });
+add("a made-up client key is refused", "anon", `select public.request_booking('rls-shop-a', 0, ':day'::date, '12:00', 'Sam Second', '(512) 555-0143', 2017, 'Honda', 'Civic', '', 'abc')`, { error: "reload" });
+add("a page that is off takes no requests", "anon", `select public.request_booking('no-such-shop', 0, ':day'::date, '12:00', 'Sam Second', '(512) 555-0143', 2017, 'Honda', 'Civic', '', '${key("b")}')`, { error: "not available" });
+add("the same customer asks again", "anon", ask("13:00", "Rita Request", "512-555-0142"), { rows: 1 });
+add("a third open request from one phone is refused", "anon", ask("14:00", "Rita Request", "5125550142", "c"), { error: "Too many" });
+add("one client, third phone", "anon", ask("14:00", "Third Person", "(512) 555-0144"), { rows: 1 });
+add("one client, fourth phone", "anon", ask("15:00", "Fourth Person", "(512) 555-0145"), { rows: 1 });
+add("one client, fifth phone", "anon", ask("16:00", "Fifth Person", "(512) 555-0146"), { rows: 1 });
+add("a sixth request in an hour from one client is refused", "anon", ask("08:00", "Sixth Person", "(512) 555-0147"), { error: "Too many" });
+add("a signed-out visitor cannot read booking requests", "anon", "select id from public.booking_requests", { error: denied });
+add("a signed-out visitor cannot read booking settings", "anon", "select shop_id from public.booking_settings", { error: denied });
+add("the writer sees A's requests", "writer", "select id from public.booking_requests", { rows: 5 });
+add("the technician sees no requests", "techA", "select id from public.booking_requests", { rows: 0 });
+add("B sees none of A's requests", "ownerB", "select id from public.booking_requests where shop_id = ':A'", { rows: 0 });
+add("B cannot read A's booking settings", "ownerB", "select shop_id from public.booking_settings where shop_id = ':A'", { rows: 0 });
+add("a stranger sees no booking settings", "outsider", "select shop_id from public.booking_settings", { rows: 0 });
+add("A cannot change B's booking settings directly", "ownerA", "update public.booking_settings set enabled = false where shop_id = ':B'", { error: denied });
+add("A cannot add booking settings directly", "ownerA", "insert into public.booking_settings (shop_id, slug) values (':B', 'sneaky')", { error: denied });
+add("A cannot delete B's booking settings", "ownerA", "delete from public.booking_settings where shop_id = ':B'", { error: denied });
+for (const table of ["booking_requests"]) {
+  add(`A cannot insert into B's ${table}`, "ownerA", `insert into public.${table} (shop_id) values (':B')`, { error: denied });
+  add(`A cannot insert into its own ${table} directly`, "ownerA", `insert into public.${table} (shop_id) values (':A')`, { error: denied });
+  add(`A cannot update B's ${table}`, "ownerA", `update public.${table} set shop_id = ':A' where shop_id = ':B'`, { error: denied });
+  add(`A cannot delete its own ${table}`, "ownerA", `delete from public.${table} where shop_id = ':A'`, { error: denied });
+}
+const rita = "(select id from public.booking_requests where name = 'Rita Request' and shop_id = ':A' order by starts_at limit 1)";
+const ritaLater = "(select id from public.booking_requests where name = 'Rita Request' and shop_id = ':A' order by starts_at desc limit 1)";
+add("a technician cannot confirm", "techA", `select public.confirm_booking(${rita}, null)`, { error: "Only an owner" });
+add("B cannot confirm A's request", "ownerB", `select public.confirm_booking((select id from public.booking_requests where shop_id = ':A' limit 1), null)`, { error: "not found" });
+add("a signed-out visitor cannot confirm", "anon", `select public.confirm_booking('${nil}', null)`, { error: denied });
+add("the writer confirms Rita", "writer", `select public.confirm_booking(${rita}, null)`, { rows: 1 });
+add("it made one customer with her phone", "admin", "select id from public.customers where shop_id = ':A' and phone = '(512) 555-0142' and name = 'Rita Request' and contact = 'Text'", { rows: 1 });
+add("one car on her file", "admin", "select v.id from public.vehicles v join public.vehicle_ownership o on o.vehicle_id = v.id and o.ended_on is null join public.customers c on c.id = o.customer_id where c.phone = '(512) 555-0142' and v.shop_id = ':A' and v.make = 'Honda' and v.model = 'Civic' and v.year = 2017", { rows: 1 });
+add("and a confirmed appointment at 11", "admin", `select 1 from public.appointments a join public.booking_requests r on r.appointment_id = a.id where r.id = ${rita} and a.confirmed and a.minutes = 60 and a.reason like 'Oil change: Squeal%'`, { rows: 1 });
+add("it cannot be confirmed twice", "writer", `select public.confirm_booking(${rita}, null)`, { error: "already answered" });
+add("the writer offers Rita another time", "writer", `select public.suggest_booking_time(${ritaLater}, ':day 15:30')`, { rows: 1 });
+add("the offered time is held", "anon", `select 1 where not (${slotsA} ? '15:30')`, { rows: 1 });
+add("confirming books the offered time", "writer", `select public.confirm_booking(${ritaLater}, null)`, { rows: 1 });
+add("still one Rita", "admin", "select id from public.customers where shop_id = ':A' and phone = '(512) 555-0142'", { rows: 1 });
+add("still one Civic", "admin", "select v.id from public.vehicles v join public.vehicle_ownership o on o.vehicle_id = v.id join public.customers c on c.id = o.customer_id where c.phone = '(512) 555-0142' and v.shop_id = ':A'", { rows: 1 });
+add("the second visit is at the offered time", "admin", `select 1 from public.appointments a join public.booking_requests r on r.appointment_id = a.id where r.id = ${ritaLater} and a.starts_at = r.suggested_at`, { rows: 1 });
+add("the writer declines one", "writer", "select public.decline_booking((select id from public.booking_requests where name = 'Third Person'))", { rows: 1 });
+add("a declined request cannot be declined again", "writer", "select public.decline_booking((select id from public.booking_requests where name = 'Third Person'))", { error: "already answered" });
+add("a declined time is offered again", "anon", `select 1 where ${slotsA} ? '14:00'`, { rows: 1 });
+add("still no offered time overlaps an appointment", "admin", `select 1 from jsonb_array_elements_text(${slotsA}) s(t) join public.appointments a on a.shop_id = ':A' and a.cancelled_at is null and a.starts_at < ((':day'::date + s.t::time) at time zone (select timezone from public.shops where id = ':A')) + interval '60 minutes' and ((':day'::date + s.t::time) at time zone (select timezone from public.shops where id = ':A')) < a.starts_at + make_interval(mins => a.minutes)`, { rows: 0 });
+add("with two cars at once, 9:00 opens up again", "ownerA", `select public.save_booking_settings(true, 'rls-shop-a', '${hours}', '${services}', false, false, false, 0, 30, 2)`, { rows: 1 });
+add("9:00 is offered for the second bay", "anon", `select 1 where ${slotsA} ? '09:00'`, { rows: 1 });
+add("but never a third car at once", "admin", `select 1 from jsonb_array_elements_text(${slotsA}) s(t) where (select count(*) from public.appointments a where a.shop_id = ':A' and a.cancelled_at is null and a.starts_at < ((':day'::date + s.t::time) at time zone (select timezone from public.shops where id = ':A')) + interval '60 minutes' and ((':day'::date + s.t::time) at time zone (select timezone from public.shops where id = ':A')) < a.starts_at + make_interval(mins => a.minutes)) >= 2`, { rows: 0 });
+
+// Every table in the database, which the last test checks against the real list.
+const allTables = ["appointments", "approval_links", "booking_requests", "booking_settings", "customers", "inspection_items", "inspection_templates", "inspections", "invites", "invoice_lines", "invoices", "jobs", "line_items", "memberships", "message_templates", "order_events", "parts", "payments", "repair_orders", "shops", "stock_moves", "vehicle_ownership", "vehicles", "work_log"];
+for (const table of allTables) add(`a signed-out visitor cannot read ${table} at all`, "anon", `select 1 from public.${table} limit 1`, { error: denied });
 add("an owner removes the technician", "ownerA", `delete from public.memberships where user_id = '${users.techA}'`, { rows: 1 });
 add("their orders become unassigned", "admin", "select 1 from public.repair_orders where id = ':orderA' and tech_id is null and shop_id = ':A'", { rows: 1 });
 
@@ -570,7 +781,7 @@ test("every public table has shop_id and row level security", async () => {
     from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relkind = 'r' order by 1`);
   // A new table must be added to the cases above before this list may change.
-  assert.deepEqual(tables, ["appointments", "approval_links", "customers", "invites", "invoice_lines", "invoices", "jobs", "line_items", "memberships", "parts", "payments", "repair_orders", "shops", "stock_moves", "vehicle_ownership", "vehicles", "work_log"].map((name) => ({ name, rls: true, shop_id: true })));
+  assert.deepEqual(tables, allTables.map((name) => ({ name, rls: true, shop_id: true })));
 });
 
 cases.forEach((c, i) => {

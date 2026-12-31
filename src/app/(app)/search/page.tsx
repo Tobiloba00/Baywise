@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { tidyPhone } from "@/lib/phone";
 import Link from "next/link";
 import { CarPhoto } from "@/components/car-photo";
 import { EmptyState, PageHeader, Plate, StageBadge } from "@/components/ui";
@@ -57,7 +58,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                     <li key={c.id}>
                       <Link href={`/customers/${c.id}`} className="block px-6 py-4 hover:bg-sunken">
                         <span className="block font-semibold">{c.name}</span>
-                        <span className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">{c.phone}{c.cars.map((v) => <span key={v.id} className="inline-flex items-center gap-1.5">{carName(v)}<Plate>{v.plate}</Plate></span>)}</span>
+                        <span className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">{c.phone ? tidyPhone(c.phone) : ""}{c.cars.map((v) => <span key={v.id} className="inline-flex items-center gap-1.5">{carName(v)}<Plate>{v.plate}</Plate></span>)}</span>
                       </Link>
                     </li>
                   ))}

@@ -1,17 +1,52 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, MapPin, Phone, ShieldCheck } from "lucide-react";
+import { Check, CircleCheck, Eye, MapPin, OctagonAlert, Phone, ShieldCheck } from "lucide-react";
 import { CarPhoto, PhotoCredit } from "@/components/car-photo";
 import { ApprovalBadge } from "@/components/ui";
 import type { CustomerView } from "@/lib/customer-view";
 import { due, hours, shortDate } from "@/lib/format";
-import { formatPhone, phoneLink } from "@/lib/phone";
+import { formatPhone, phoneLink, tidyPhone } from "@/lib/phone";
 import { money, totals } from "@/lib/money";
 import type { Approval, Job } from "@/lib/types";
 import { answerEstimate } from "./actions";
 
-export function Approve({ token, view }: { token: string; view: CustomerView }) {
+export type CustomerInspection = { name: string; items: { id: string; section: string; name: string; status: "good" | "watch" | "needs_work"; note: string; photos: number; jobId: string | null }[] };
+
+const look = {
+  needs_work: { label: "Needs work", icon: OctagonAlert, tone: "bg-bad-soft text-bad-strong ring-bad/40" },
+  watch: { label: "Keep an eye on", icon: Eye, tone: "bg-accent-soft text-accent-strong ring-accent/50" },
+  good: { label: "Good", icon: CircleCheck, tone: "bg-ok-soft text-ok-strong ring-ok/40" },
+} as const;
+
+function Status({ status }: { status: keyof typeof look }) {
+  const { label, icon: Icon, tone } = look[status];
+  return <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-semibold whitespace-nowrap ring-1 ring-inset ${tone}`}><Icon size={13} aria-hidden="true" />{label}</span>;
+}
+
+/** What the technician found on one item, with its photos. Read-only. */
+function Finding({ token, item }: { token: string; item: CustomerInspection["items"][number] }) {
+  return (
+    <div>
+      <p className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold">{item.name}</span><Status status={item.status} /></p>
+      {item.note && <p className="mt-1 text-sm text-ink-2">{item.note}</p>}
+      {item.photos > 0 && (
+        <div className="mt-2 flex gap-2">
+          {Array.from({ length: item.photos }, (_, n) => (
+            <a key={n} href={`/a/${token}/photo/${item.id}/${n}`} target="_blank" rel="noopener">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/a/${token}/photo/${item.id}/${n}`} alt={`${item.name}, photo ${n + 1}`} loading="lazy" className="size-24 rounded-xl object-cover ring-1 ring-line" />
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function Approve({ token, view, inspection }: { token: string; view: CustomerView; inspection: CustomerInspection | null }) {
+  const found = inspection?.items ?? [];
+  const byJob = (jobId: string) => found.filter((i) => i.jobId === jobId && i.status === "needs_work");
   const [choices, setChoices] = useState<Record<string, Approval>>({});
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
@@ -36,7 +71,7 @@ export function Approve({ token, view }: { token: string; view: CustomerView }) 
         <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
           <div className="space-y-1 text-sm text-surface/80">
             {view.shop.address && <p className="flex items-center gap-1.5"><MapPin size={14} aria-hidden="true" />{view.shop.address}</p>}
-            {phone && <p className="flex items-center gap-1.5"><Phone size={14} aria-hidden="true" />{phone}</p>}
+            {phone && <p className="flex items-center gap-1.5"><Phone size={14} aria-hidden="true" />{tidyPhone(phone)}</p>}
           </div>
           {phone && <a href={`tel:${phoneLink(view.shop.phone)}`} className="btn bg-surface text-ink hover:bg-sunken"><Phone size={16} aria-hidden="true" />Call the shop</a>}
         </div>
@@ -78,6 +113,12 @@ export function Approve({ token, view }: { token: string; view: CustomerView }) 
                     <span className="text-xl font-semibold tabular-nums">{money(job.total)}</span>
                   </div>
                   {job.note && <p className="mt-2 text-ink-2">{job.note}</p>}
+                  {byJob(job.id).length > 0 && (
+                    <div className="mt-3 space-y-3 rounded-2xl bg-sunken p-3">
+                      <p className="text-xs font-semibold text-muted">From the inspection</p>
+                      {byJob(job.id).map((i) => <Finding key={i.id} token={token} item={i} />)}
+                    </div>
+                  )}
                   <details className="mt-3 text-sm">
                     <summary className="cursor-pointer py-1 font-medium text-ink-2 underline underline-offset-4">See parts and labor</summary>
                     <ul className="mt-2 divide-y divide-line">
@@ -106,6 +147,24 @@ export function Approve({ token, view }: { token: string; view: CustomerView }) 
             );
           })}
         </ul>
+
+        {found.length > 0 && (
+          <section aria-labelledby="inspection" className="mt-8">
+            <h2 id="inspection" className="text-[2rem] leading-none">Inspection</h2>
+            <p className="mt-2 text-sm text-muted">What the technician checked on your {view.vehicle}. {(() => { const n = found.filter((i) => i.status === "needs_work").length; const w = found.filter((i) => i.status === "watch").length; return `${n} ${n === 1 ? "needs" : "need"} work, ${w} to keep an eye on.`; })()}</p>
+            <ul className="mt-4 space-y-3">
+              {found.filter((i) => i.status !== "good").sort((a, b) => (a.status === b.status ? 0 : a.status === "needs_work" ? -1 : 1)).map((i) => (
+                <li key={i.id} className="panel p-4"><p className="mb-1 text-xs text-muted">{i.section}</p><Finding token={token} item={i} /></li>
+              ))}
+            </ul>
+            {found.some((i) => i.status === "good") && (
+              <details className="panel mt-3 p-4 text-sm">
+                <summary className="cursor-pointer font-medium">{found.filter((i) => i.status === "good").length} items checked and good</summary>
+                <ul className="mt-3 space-y-3">{found.filter((i) => i.status === "good").map((i) => <li key={i.id}><Finding token={token} item={i} /></li>)}</ul>
+              </details>
+            )}
+          </section>
+        )}
 
         <p className="mt-6 flex items-start gap-2 text-sm text-muted"><ShieldCheck size={18} className="mt-0.5 shrink-0" aria-hidden="true" />You only pay for the work you approve. Nothing is started until you answer, and this link shows only your own estimate.</p>
       </div>

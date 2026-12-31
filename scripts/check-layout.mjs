@@ -93,6 +93,14 @@ for (const [device, viewport] of Object.entries(sizes)) {
   for (const path of ["/dashboard", "/board", "/orders", "/customers", "/appointments", "/inventory", "/reports", "/settings", "/profile"]) await visit(path);
   const order = await first("/orders", "/orders/");
   if (order) { await visit(order); await visit(`${order}/invoice`); }
+  // An inspection, on the first order that has one.
+  await page.goto(base + "/orders", { waitUntil: "networkidle" });
+  for (const href of (await page.locator('a[href^="/orders/"]').evaluateAll((a) => [...new Set(a.map((x) => x.getAttribute("href")))])).filter((h) => /\/[0-9a-f-]{36}$/.test(h)).slice(0, 10)) {
+    await page.goto(base + href, { waitUntil: "networkidle" });
+    if (await page.locator('a[href$="/inspection"]').count()) { await visit(`${href}/inspection`); break; }
+  }
+  // The public booking page (it must be switched on in Settings).
+  await visit(`/book/${process.env.BOOK_SLUG ?? "demo-auto"}`);
   const customer = await first("/customers", "/customers/");
   if (customer) await visit(customer);
   const vehicle = customer && (await page.goto(base + customer), await page.locator('a[href^="/vehicles/"]').first().getAttribute("href").catch(() => null));

@@ -8,7 +8,7 @@ import { CarPhoto } from "@/components/car-photo";
 import { Glide } from "@/components/motion/glide";
 import { Badge, EmptyState, Plate } from "@/components/ui";
 import { clock, dayName, due } from "@/lib/format";
-import { phoneLink } from "@/lib/phone";
+import { phoneLink, tidyPhone } from "@/lib/phone";
 import { isLate as pastDue } from "@/lib/schedule";
 import type { Stage } from "@/lib/types";
 import { moveOrder } from "../actions";
@@ -308,8 +308,8 @@ export function Board({ jobs: saved, now, desk }: { jobs: Job[]; now: string; de
                           </select>
                         </label>
                       )}
-                      {job.phone && <a href={`tel:${phoneLink(job.phone)}`}>Call {job.phone}</a>}
-                      {job.phone && job.contact === "Text" && <a href={`sms:${phoneLink(job.phone)}`}>Text {job.phone}</a>}
+                      {job.phone && <a href={`tel:${phoneLink(job.phone)}`}>Call {tidyPhone(job.phone)}</a>}
+                      {job.phone && job.contact === "Text" && <a href={`sms:${phoneLink(job.phone)}`}>Text {tidyPhone(job.phone)}</a>}
                       <Link href={`/orders/${job.id}`}>Open order</Link>
                     </div>
                   </li>

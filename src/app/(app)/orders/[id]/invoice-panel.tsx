@@ -52,7 +52,6 @@ export function InvoicePanel({ orderId, invoices, readyCents, waitingCents, clos
                   <div className="flex flex-wrap gap-2">
                     <Link href={`/orders/${orderId}/invoice?n=${i.number}`} className="btn btn-secondary">Open and save PDF</Link>
                     {customer?.email && <a href={`mailto:${customer.email}?subject=${encodeURIComponent(`${label} #${i.number} from ${shopName}`)}&body=${encodeURIComponent(text)}`} className="btn btn-secondary">Email</a>}
-                    {customer?.phone && <a href={`sms:${customer.phone.replace(/[^\d+]/g, "")}?&body=${encodeURIComponent(text)}`} className="btn btn-secondary">Text</a>}
                   </div>
                 </li>
               );
@@ -60,7 +59,7 @@ export function InvoicePanel({ orderId, invoices, readyCents, waitingCents, clos
           </ul>
         )}
         {invoices.length > 0 && (
-          <p className="border-t border-line px-4 py-3 text-xs text-muted">Email and Text open your own mail or messages app with the note filled in. Save the PDF first and attach it.</p>
+          <p className="border-t border-line px-4 py-3 text-xs text-muted">Email opens your own mail app with the note filled in; save the PDF first and attach it. To text the customer their link, use Text customer at the top.</p>
         )}
       </Panel>
     </div>

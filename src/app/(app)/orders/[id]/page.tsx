@@ -4,14 +4,17 @@ import { notFound } from "next/navigation";
 import { CarPhoto, PhotoCredit } from "@/components/car-photo";
 import { FormDialog } from "@/components/form-dialog";
 import { Facts, Panel, Plate, SectionNav, StageBadge, StageSteps, TagHeader } from "@/components/ui";
-import { due, longDate, miles, stageName } from "@/lib/format";
-import { phoneLink } from "@/lib/phone";
+import { clock, due, longDate, miles, stageName } from "@/lib/format";
+import { tidyPhone } from "@/lib/phone";
+import { firstName } from "@/lib/messages";
+import { CallButton, TextCustomer } from "@/components/text-customer";
 import { totals } from "@/lib/money";
-import { carName, getOrder, getWork, getWorkLog, listStaff, listStock, shopContext } from "@/lib/records";
+import { carName, getInspection, listInspectionTemplates, getOrder, getOrderEvents, getTemplates, getWork, getWorkLog, listStaff, listStock, shopContext } from "@/lib/records";
 import type { Stage } from "@/lib/types";
 import { updateOrder } from "../../actions";
 import { EstimateCard } from "./estimate-card";
 import { InvoicePanel } from "./invoice-panel";
+import { InspectionPanel } from "./inspection-panel";
 import { Jobs } from "./jobs";
 import { WorkLog } from "./work-log";
 import { StageSelect } from "./stage-select";
@@ -22,7 +25,9 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const { desk, today, shop } = await shopContext();
   const order = await getOrder((await params).id);
   if (!order) notFound();
-  const [staff, work, stock, log] = await Promise.all([desk ? listStaff() : [], getWork(order.id), listStock(), getWorkLog(order.id)]);
+  const [staff, work, stock, log, templates, history, inspection, checklists] = await Promise.all([desk ? listStaff() : [], getWork(order.id), listStock(), getWorkLog(order.id), desk ? getTemplates() : null, desk ? getOrderEvents(order.id) : [], getInspection(order.id), listInspectionTemplates()]);
+  const tally = (s: string) => inspection?.items.filter((i) => i.status === s).length ?? 0;
+  const inspected = inspection && { needsWork: tally("needs_work"), watch: tally("watch"), good: tally("good"), open: inspection.items.filter((i) => !i.status).length };
   const parts = stock.filter((p) => p.onHand > 0).map((p) => ({ value: p.id, label: `${p.name}${p.sku ? ` (${p.sku})` : ""}, ${p.onHand} on hand` }));
   const pendingJobs = work.jobs.filter((j) => j.approval === "pending" && !j.invoiceId).map((j) => ({ id: j.id, title: j.title }));
   const { customer, vehicle } = order;
@@ -54,6 +59,20 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
               : work.invoices.length > 0
                 ? <Link href={`/orders/${order.id}/invoice`} className="btn btn-secondary">Invoice</Link>
                 : <a href="#invoice" aria-disabled="true" title="Nothing is approved yet" className="btn btn-secondary opacity-50"><span>Invoice</span><span className="sr-only"> (disabled). Nothing is approved yet.</span></a>)}
+            {desk && customer?.phone && templates && (
+              <>
+                <CallButton phone={customer.phone} />
+                <TextCustomer
+                  phone={customer.phone}
+                  name={customer.name}
+                  orderId={order.id}
+                  kinds={["estimate", "ready", "invoice", "blank"]}
+                  start={order.stage === "ready" ? "ready" : work.invoices.length > 0 ? "invoice" : "estimate"}
+                  templates={templates}
+                  values={{ firstName: firstName(customer.name), shop: shop.name, shopPhone: tidyPhone(shop.phone), car: carName(vehicle) }}
+                />
+              </>
+            )}
             {canMove && <StageSelect id={order.id} stage={order.stage} choices={choices} />}
         {desk && (
           <FormDialog
@@ -81,10 +100,11 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <div className="mt-2 w-full min-w-0 basis-full"><StageSteps stage={order.stage} /></div>
       </TagHeader>
 
-      <SectionNav items={[["#jobs", "Jobs"], ["#worklog", "Work log"], ["#notes", "Notes"], ...(desk ? ([["#invoice", "Invoice"]] as [string, string][]) : [])]} />
+      <SectionNav items={[["#inspection", "Inspection"], ["#jobs", "Jobs"], ["#worklog", "Work log"], ["#notes", "Notes"], ...(desk ? ([["#invoice", "Invoice"]] as [string, string][]) : [])]} />
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="min-w-0 space-y-6">
+          <div id="inspection" className="scroll-mt-32"><InspectionPanel orderId={order.id} templates={checklists.map((t) => ({ id: t.id, name: t.name }))} summary={inspected} closed={order.stage === "closed"} /></div>
           <div id="jobs" className="scroll-mt-32"><Jobs parts={parts} orderId={order.id} jobs={work.jobs} rules={shop} desk={desk} closed={order.stage === "closed"} link={work.link} invoiceCount={work.invoices.length} /></div>
           <div id="worklog" className="scroll-mt-32"><WorkLog orderId={order.id} entries={log} stock={stock} jobs={pendingJobs} desk={desk} closed={order.stage === "closed"} unapproved={!work.jobs.some((j) => j.approval === "approved")} /></div>
           <div id="notes" className="scroll-mt-32 space-y-6">
@@ -127,9 +147,25 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             <Panel title="Customer" action={<Link href={`/customers/${customer.id}`} className="link text-sm">Open</Link>}>
               <Facts items={[
                 ["Name", customer.name],
-                ["Phone", customer.phone ? <span key="p" className="flex flex-wrap items-center gap-2"><a href={`tel:${phoneLink(customer.phone)}`} className="link">{customer.phone}</a>{customer.contact === "Text" && <a href={`sms:${phoneLink(customer.phone)}`} className="link">Text</a>}</span> : "None"],
+                ["Phone", customer.phone ? tidyPhone(customer.phone) : "None"],
                 ["Prefers", customer.contact],
               ]} />
+            </Panel>
+          )}
+          {desk && (
+            <Panel title="History">
+              {history.length === 0 ? (
+                <p className="px-4 py-3 text-sm text-muted">Nothing yet. Each time someone opens a prefilled text or copies one, a line shows here.</p>
+              ) : (
+                <ol className="divide-y divide-line text-sm">
+                  {history.map((e) => (
+                    <li key={e.id} className="px-4 py-3">
+                      <p className="font-medium">{e.detail}</p>
+                      <p className="mt-0.5 text-xs text-muted">{e.by || "Someone"}, {longDate(e.at.slice(0, 10))} at {clock(e.at.slice(11, 16))}. Baywise can&rsquo;t tell whether it was sent.</p>
+                    </li>
+                  ))}
+                </ol>
+              )}
             </Panel>
           )}
           <Panel title="Vehicle" action={<Link href={`/vehicles/${vehicle.id}`} className="link text-sm">History</Link>}>

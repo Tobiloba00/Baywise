@@ -362,3 +362,60 @@ export async function setVehiclePhoto(id: string, path: string | null): Promise<
   const { error } = await supabase.rpc("set_vehicle_photo", { target_vehicle: id, photo: path });
   return error ? friendly(error) : done();
 }
+
+/** A line on the order's history: the messages app was opened (or the words copied). It cannot know a text was sent. */
+export async function logMessageOpened(orderId: string, what: string): Promise<Saved> {
+  const { supabase } = await desk();
+  const { error } = await supabase.rpc("log_message_opened", { target_order: orderId, what });
+  return error ? friendly(error) : done();
+}
+
+// Digital inspection.
+
+export async function startInspection(orderId: string, templateId: string): Promise<Saved> {
+  const { supabase } = await requireMember();
+  const { error } = await supabase.rpc("start_inspection", { target_order: orderId, target_template: templateId });
+  return error ? friendly(error) : done(`/orders/${orderId}/inspection`);
+}
+
+export async function setInspectionItem(itemId: string, status: "good" | "watch" | "needs_work" | null, note: string): Promise<Saved> {
+  const { supabase } = await requireMember();
+  const { error } = await supabase.rpc("set_inspection_item", { target_item: itemId, new_status: status, new_note: note });
+  return error ? friendly(error) : done();
+}
+
+export async function setInspectionPhotos(itemId: string, photos: string[]): Promise<Saved> {
+  const { supabase } = await requireMember();
+  const { error } = await supabase.rpc("set_inspection_photos", { target_item: itemId, new_photos: photos });
+  return error ? friendly(error) : done();
+}
+
+/** "Add to estimate": a new job from the inspection item, remembered on the item. Prices are added by the desk afterwards. */
+export async function addJobFromInspection(orderId: string, itemId: string, form: FormData): Promise<Saved> {
+  const { supabase } = await desk();
+  const { data, error } = await supabase.rpc("add_job", { target_order: orderId, job_title: text(form, "title"), job_note: text(form, "note") });
+  if (error) return friendly(error);
+  const linked = await supabase.rpc("link_inspection_job", { target_item: itemId, target_job: data });
+  return linked.error ? friendly(linked.error) : done(`/orders/${orderId}#jobs`);
+}
+
+// Booking requests from the public page.
+
+export async function confirmBooking(id: string, tech: string | null): Promise<Saved> {
+  const { supabase } = await desk();
+  const { error } = await supabase.rpc("confirm_booking", { target_request: id, technician: tech });
+  return error ? friendly(error) : done();
+}
+
+export async function declineBooking(id: string): Promise<Saved> {
+  const { supabase } = await desk();
+  const { error } = await supabase.rpc("decline_booking", { target_request: id });
+  return error ? friendly(error) : done();
+}
+
+export async function suggestBookingTime(id: string, date: string, time: string): Promise<Saved> {
+  const { supabase } = await desk();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return { error: "Pick a day and a time." };
+  const { error } = await supabase.rpc("suggest_booking_time", { target_request: id, new_start: `${date} ${time}` });
+  return error ? friendly(error) : done();
+}

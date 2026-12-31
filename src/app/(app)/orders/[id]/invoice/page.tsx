@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PageHeader, Skeleton } from "@/components/ui";
 import { totals } from "@/lib/money";
-import { carName, getOrder, getWork, shopContext } from "@/lib/records";
+import { carName, getOrder, getTemplates, getWork, shopContext } from "@/lib/records";
 import { InvoiceView } from "./invoice-view";
 
 export const metadata: Metadata = { title: "Invoice" };
@@ -15,7 +15,8 @@ async function Invoice({ params, searchParams }: { params: Promise<{ id: string 
   const { n } = await searchParams;
   const order = await getOrder(id);
   if (!order) notFound();
-  const { invoices, jobs } = await getWork(order.id);
+  const [{ invoices, jobs }, templates] = await Promise.all([getWork(order.id), getTemplates()]);
+  const texting = { orderId: order.id, templates };
   const unbilled = jobs.filter((j) => j.approval === "approved" && !j.invoiceId);
   const wantsDraft = n === "draft" || (invoices.length === 0 && !n);
   const billing = invoices.map((i) => ({ number: i.number, kind: i.kind, total: i.total, paid: i.paid }));
@@ -45,6 +46,7 @@ async function Invoice({ params, searchParams }: { params: Promise<{ id: string 
         others={others}
         billing={billing}
         unbilled={false}
+        texting={texting}
       />
     );
   }
@@ -72,6 +74,7 @@ async function Invoice({ params, searchParams }: { params: Promise<{ id: string 
       others={invoices.length > 1 || unbilled.length > 0 ? others : []}
       billing={billing}
       unbilled={unbilled.length > 0}
+      texting={texting}
     />
   );
 }

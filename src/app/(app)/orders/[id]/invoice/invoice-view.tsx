@@ -10,6 +10,9 @@ import { money } from "@/lib/money";
 import type { PaymentRecord } from "@/lib/records";
 import { recordPayment, sendInvoice, voidPayment } from "../../../actions";
 import { messageFor } from "./share";
+import { CallButton, TextCustomer } from "@/components/text-customer";
+import { firstName, type MessageKind } from "@/lib/messages";
+import { tidyPhone } from "@/lib/phone";
 
 type Props = {
   back: string;
@@ -34,6 +37,7 @@ type Props = {
   billing: { number: number; kind: "invoice" | "supplement"; total: number; paid: number }[];
   /** Approved work that is not on any invoice yet. */
   unbilled: boolean;
+  texting: { orderId: string; templates: Record<MessageKind, string> };
 };
 
 function Void({ id }: { id: string }) {
@@ -47,7 +51,7 @@ function Void({ id }: { id: string }) {
   );
 }
 
-export function InvoiceView({ draft, billing, unbilled, back, invoiceId, number, kind, sentOn, orderNumber, shop, customer, vehicle, jobs, sums, payments, paid, today, owner, others }: Props) {
+export function InvoiceView({ texting, draft, billing, unbilled, back, invoiceId, number, kind, sentOn, orderNumber, shop, customer, vehicle, jobs, sums, payments, paid, today, owner, others }: Props) {
   const due = sums.total - paid;
   const label = kind === "supplement" ? "Supplement" : "Invoice";
   const original = billing.find((b) => b.kind === "invoice");
@@ -71,7 +75,12 @@ export function InvoiceView({ draft, billing, unbilled, back, invoiceId, number,
         <PageHeader back={{ href: back, label: `Repair order #${orderNumber}` }} title={draft ? `${label} draft` : `${label} #${number}`} meta={draft ? <span className="flex items-center gap-2"><Badge tone="neutral">Not sent yet</Badge> Review it, then send</span> : <span className="flex items-center gap-2">{due === 0 ? <Badge tone="ok">Paid</Badge> : <Badge tone="warn">Balance due</Badge>} <Badge tone="neutral">Locked</Badge> Sent {shortDate(sentOn)}</span>}>
           {draft && <Act className="btn btn-primary" run={() => sendInvoice(draft.orderId)}>{draft.first ? "Send invoice" : "Send supplement"}</Act>}
           {!draft && customer?.email && <a href={`mailto:${customer.email}?subject=${encodeURIComponent(`${label} #${number} from ${shop.name}`)}&body=${encodeURIComponent(text)}`} className="btn btn-secondary">Email</a>}
-          {!draft && customer?.phone && <a href={`sms:${customer.phone.replace(/[^\d+]/g, "")}?&body=${encodeURIComponent(text)}`} className="btn btn-secondary">Text</a>}
+          {!draft && customer?.phone && (
+            <>
+              <TextCustomer phone={customer.phone} name={customer.name} orderId={texting.orderId} kinds={["invoice", "ready", "blank"]} templates={texting.templates} values={{ firstName: firstName(customer.name), shop: shop.name, shopPhone: tidyPhone(shop.phone), car: vehicle }} />
+              <CallButton phone={customer.phone} />
+            </>
+          )}
           <button type="button" className="btn btn-secondary" onClick={savePdf}>{draft ? "Print draft" : "Save as PDF"}</button>
           {!draft && due > 0 && (
             <FormDialog
@@ -110,7 +119,7 @@ export function InvoiceView({ draft, billing, unbilled, back, invoiceId, number,
               <div>
                 <Logo className="text-[1.5rem]" />
                 <p className="mt-4 text-lg font-semibold">{shop.name}</p>
-                <p className="text-sm leading-relaxed text-muted">{shop.address}<br />{shop.city}<br />{shop.phone}</p>
+                <p className="text-sm leading-relaxed text-muted">{shop.address}<br />{shop.city}<br />{tidyPhone(shop.phone)}</p>
               </div>
               <div className="sm:text-right">
                 <p className="font-display text-[3rem] leading-none font-extrabold">{draft ? `${label} draft` : label}</p>
@@ -119,7 +128,7 @@ export function InvoiceView({ draft, billing, unbilled, back, invoiceId, number,
             </header>
 
             <dl className="mt-8 grid gap-4 rounded-2xl bg-sunken p-5 text-sm sm:grid-cols-4">
-              <div><dt className="text-xs text-muted">Billed to</dt><dd className="mt-1 font-semibold">{customer?.name}</dd><dd className="text-muted">{customer?.phone}</dd></div>
+              <div><dt className="text-xs text-muted">Billed to</dt><dd className="mt-1 font-semibold">{customer?.name}</dd><dd className="text-muted">{customer?.phone ? tidyPhone(customer.phone) : ""}</dd></div>
               <div><dt className="text-xs text-muted">Vehicle</dt><dd className="mt-1 font-semibold">{vehicle}</dd></div>
               <div><dt className="text-xs text-muted">{draft ? "Date" : "Sent"}</dt><dd className="mt-1 font-semibold">{shortDate(sentOn)}</dd></div>
               <div><dt className="text-xs text-muted">Repair order</dt><dd className="mt-1 font-semibold">#{orderNumber}</dd></div>

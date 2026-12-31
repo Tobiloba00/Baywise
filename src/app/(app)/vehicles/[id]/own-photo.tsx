@@ -4,21 +4,10 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera } from "lucide-react";
 import { browserClient } from "@/lib/supabase/browser";
+import { toJpeg } from "@/lib/photo";
 import { setVehiclePhoto } from "../../actions";
 
 const BUCKET = "vehicle-photos";
-
-/** Shrinks the picture to at most 1800px wide and saves it as a JPEG, so phone photos stay well under the 5 MB limit. */
-async function toJpeg(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("unreadable"))), "image/jpeg", 0.85));
-}
 
 /** "Use our own photo": the desk uploads a picture of this exact car into the shop's private folder. */
 export function OwnPhoto({ shopId, vehicleId, current }: { shopId: string; vehicleId: string; current: string | null }) {

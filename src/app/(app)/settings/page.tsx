@@ -3,7 +3,10 @@ import { PageHeader, Panel } from "@/components/ui";
 import { shortDate } from "@/lib/format";
 import { requireMember } from "@/lib/session";
 import type { Role } from "@/lib/types";
-import { InviteForm, PendingInvite, ShopForm, StaffLoginForm, StaffRow } from "./forms";
+import { InviteForm, PendingInvite, ShopForm, StaffLoginForm, StaffRow, TemplateForm, ChecklistForm, BookingSettingsForm } from "./forms";
+import { headers } from "next/headers";
+import { getBookingSettings, getTemplates, listInspectionTemplates } from "@/lib/records";
+import { messageBlanks, messageDefaults, messageKinds, messageName } from "@/lib/messages";
 
 function Section({ id, title, blurb, children }: { id: string; title: string; blurb: string; children: React.ReactNode }) {
   return (
@@ -24,6 +27,8 @@ export default async function SettingsPage() {
     supabase.from("invites").select("id, email, role, expires_at").is("accepted_at", null).order("created_at"),
   ]);
   if (staff.error || invites.error) throw new Error("Could not load settings.");
+  const [templates, checklists, booking, list] = await Promise.all([getTemplates(), listInspectionTemplates(), getBookingSettings(), headers()]);
+  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? `${list.get("x-forwarded-proto") ?? "http"}://${list.get("host") ?? "localhost:3000"}`;
 
   return (
     <>
@@ -32,7 +37,7 @@ export default async function SettingsPage() {
       <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[11rem_minmax(0,1fr)]">
         <nav aria-label="Settings sections" className="hidden lg:block">
           <ul className="sticky top-28 space-y-1 text-sm">
-            {[["#shop", "Shop details"], ["#staff", "Staff"], ["#add", "Add someone"], ...(invites.data.length ? [["#invites", "Pending invites"]] : [])].map(([href, label]) => (
+            {[["#shop", "Shop details"], ["#messages", "Messages"], ["#inspections", "Inspections"], ["#booking", "Online booking"], ["#staff", "Staff"], ["#add", "Add someone"], ...(invites.data.length ? [["#invites", "Pending invites"]] : [])].map(([href, label]) => (
               <li key={href}><a href={href} className="flex min-h-10 items-center rounded-xl px-3 font-medium text-ink-2 hover:bg-surface hover:text-ink">{label}</a></li>
             ))}
           </ul>
@@ -43,6 +48,37 @@ export default async function SettingsPage() {
             <ShopForm shop={shop} />
           </Panel>
         </Section>
+        <Section id="messages" title="Messages" blurb="The words that fill in when the desk taps Text customer. Baywise does not send them: your messages app opens with the words in, and you press send.">
+          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_15rem]">
+            <Panel>
+              <div className="divide-y divide-line">
+                {messageKinds.map((k) => <TemplateForm key={k} kind={k} name={messageName[k]} body={templates[k]} standard={messageDefaults[k]} />)}
+              </div>
+            </Panel>
+            <div className="text-sm xl:sticky xl:top-28 xl:self-start">
+              <p className="mb-2 font-medium">Blanks you can use</p>
+              <dl className="space-y-1.5">
+                {messageBlanks.map(([blank, means]) => <div key={blank}><dt className="font-mono text-[13px]">{blank}</dt><dd className="text-muted">{means}</dd></div>)}
+              </dl>
+            </div>
+          </div>
+        </Section>
+        <Section id="inspections" title="Inspections" blurb="The checklists a technician works through on a repair order. Changes apply to inspections started after you save.">
+          <Panel>
+            <div className="divide-y divide-line">
+              {checklists.map((c) => <ChecklistForm key={c.id} id={c.id} name={c.name} sections={c.sections} />)}
+              <details className="group">
+                <summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-semibold">Add another checklist</summary>
+                <ChecklistForm />
+              </details>
+            </div>
+          </Panel>
+        </Section>
+        {booking && (
+          <Section id="booking" title="Online booking" blurb="A page where customers ask for a time, with no account. Each one arrives as a request at the top of Appointments; nothing is booked until you confirm it.">
+            <Panel><BookingSettingsForm settings={booking} origin={origin} /></Panel>
+          </Section>
+        )}
         <Section id="staff" title="Staff" blurb="Technicians see only their own jobs and no prices. Turn on front desk tools for one you trust. Role changes save as you pick them.">
           <Panel>
             <ul className="divide-y divide-line">

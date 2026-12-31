@@ -1,4 +1,5 @@
 import "server-only";
+import { messageDefaults, messageKinds, type MessageKind } from "./messages";
 import { tidyPhone } from "./phone";
 import { getSession, requireMember } from "./session";
 import { wallClock, wallClockToUtc } from "./time";
@@ -25,8 +26,8 @@ export type Order = {
 export const isId = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 export const carName = (v: Pick<CarRecord, "year" | "make" | "model">) => `${v.year} ${v.make} ${v.model}`;
 
-// All columns, so the shop's own photo path comes along once that column exists. Vehicles hold no money.
-const CAR = "*";
+// An explicit list, so a column added later never reaches the screens by accident.
+const CAR = "id, year, make, model, trim, vin, plate, mileage, photo_path";
 const ORDER = `id, number, stage, bay, opened_on, promised_at, concern, internal_note, hold_note, mileage_in, tech_id,
   vehicles!orders_vehicle_fkey (${CAR}),
   customers!orders_customer_fkey (id, name, phone, email, contact),
@@ -228,7 +229,7 @@ export async function getWork(orderId: string) {
   } satisfies typeof empty;
 }
 
-export type Visit = { id: string; startsAt: string; minutes: number; reason: string; confirmed: boolean; customer: string; car: CarRecord; tech: string | null };
+export type Visit = { id: string; startsAt: string; minutes: number; reason: string; confirmed: boolean; customer: string; phone: string; car: CarRecord; tech: string | null };
 
 /** Live appointments starting on or after `from` and before `to` (shop calendar days). The database refuses technicians. */
 export async function listVisits(from: string, to: string): Promise<Visit[]> {
@@ -236,13 +237,13 @@ export async function listVisits(from: string, to: string): Promise<Visit[]> {
   const edge = (day: string) => new Date(wallClockToUtc(day, shop.timezone)).toISOString();
   const { data, error } = await supabase
     .from("appointments")
-    .select(`id, starts_at, minutes, reason, confirmed, customers!appointments_customer_fkey (name), vehicles!appointments_vehicle_fkey (${CAR}), tech:memberships!appointments_tech_fkey (name)`)
+    .select(`id, starts_at, minutes, reason, confirmed, customers!appointments_customer_fkey (name, phone), vehicles!appointments_vehicle_fkey (${CAR}), tech:memberships!appointments_tech_fkey (name)`)
     .is("cancelled_at", null)
     .gte("starts_at", edge(from))
     .lt("starts_at", edge(to))
     .order("starts_at");
   if (error) throw failed();
-  return data.map((r: any) => ({ id: r.id, startsAt: wallClock(r.starts_at, shop.timezone), minutes: r.minutes, reason: r.reason, confirmed: r.confirmed, customer: r.customers.name, car: r.vehicles, tech: r.tech?.name ?? null }));
+  return data.map((r: any) => ({ id: r.id, startsAt: wallClock(r.starts_at, shop.timezone), minutes: r.minutes, reason: r.reason, confirmed: r.confirmed, customer: r.customers.name, phone: r.customers.phone ?? "", car: r.vehicles, tech: r.tech?.name ?? null }));
 }
 
 export type PartRecord = { id: string; name: string; sku: string; location: string; onHand: number; reorderAt: number; costCents: number; priceCents: number };
@@ -345,4 +346,88 @@ export async function getVehicleFile(orderIds: string[]): Promise<{ jobs: FileJo
       paid: (i.payments as any[]).filter((p) => !p.voided_at).reduce((sum: number, p: any) => sum + p.amount_cents, 0),
     })),
   };
+}
+
+/** The shop's message wording: the owner's own where saved, the built-in wording otherwise. Desk roles only. */
+export async function getTemplates(): Promise<Record<MessageKind, string>> {
+  const { supabase } = await requireMember(["owner", "service_writer"]);
+  const { data, error } = await supabase.from("message_templates").select("kind, body");
+  if (error) throw failed();
+  const saved = Object.fromEntries(data.map((t) => [t.kind, t.body]));
+  return Object.fromEntries(messageKinds.map((k) => [k, saved[k] ?? messageDefaults[k]])) as Record<MessageKind, string>;
+}
+
+export type OrderEvent = { id: string; detail: string; by: string; at: string };
+
+/** The order's history lines, oldest first, on the shop's clock. Desk roles only. */
+export async function getOrderEvents(orderId: string): Promise<OrderEvent[]> {
+  const { supabase, shop } = await requireMember(["owner", "service_writer"]);
+  if (!isId(orderId)) return [];
+  const { data, error } = await supabase.from("order_events").select("id, detail, by_name, at").eq("order_id", orderId).order("at");
+  if (error) throw failed();
+  return data.map((e) => ({ id: e.id, detail: e.detail, by: e.by_name, at: wallClock(e.at, shop.timezone) }));
+}
+
+export type InspectionStatus = "good" | "watch" | "needs_work";
+export type InspectionItem = { id: string; section: string; name: string; status: InspectionStatus | null; note: string; photos: string[]; jobId: string | null; by: string };
+export type Inspection = { id: string; name: string; startedBy: string; startedAt: string; items: InspectionItem[] };
+
+/** The order's inspection, if one was started. The database shows it to whoever can see the order. No money in it. */
+export async function getInspection(orderId: string): Promise<Inspection | null> {
+  const { supabase, shop } = await requireMember();
+  if (!isId(orderId)) return null;
+  const { data, error } = await supabase
+    .from("inspections")
+    .select("id, template_name, started_by_name, started_at, inspection_items!inspection_items_inspection_fkey (id, section, name, position, status, note, photos, job_id, updated_by_name)")
+    .eq("order_id", orderId)
+    .maybeSingle();
+  if (error) throw failed();
+  if (!data) return null;
+  const items = [...(data.inspection_items as any[])].sort((a, b) => a.position - b.position);
+  return {
+    id: data.id,
+    name: data.template_name,
+    startedBy: data.started_by_name,
+    startedAt: wallClock(data.started_at, shop.timezone),
+    items: items.map((i) => ({ id: i.id, section: i.section, name: i.name, status: i.status, note: i.note, photos: i.photos ?? [], jobId: i.job_id, by: i.updated_by_name })),
+  };
+}
+
+export type InspectionTemplate = { id: string; name: string; sections: { name: string; items: string[] }[] };
+
+export async function listInspectionTemplates(): Promise<InspectionTemplate[]> {
+  const { supabase } = await requireMember();
+  const { data, error } = await supabase.from("inspection_templates").select("id, name, sections").order("created_at");
+  if (error) throw failed();
+  return data as InspectionTemplate[];
+}
+
+export type BookingSettings = {
+  enabled: boolean; slug: string; hours: Record<string, [number, number]>; services: { name: string; minutes: number; priceCents?: number }[];
+  showPrices: boolean; showPhone: boolean; showAddress: boolean; noticeHours: number; daysAhead: number; capacity: number;
+};
+
+export async function getBookingSettings(): Promise<BookingSettings | null> {
+  const { supabase } = await requireMember(["owner", "service_writer"]);
+  const { data, error } = await supabase.from("booking_settings").select("enabled, slug, hours, services, show_prices, show_phone, show_address, min_notice_hours, max_days_ahead, capacity").maybeSingle();
+  if (error) throw failed();
+  if (!data) return null;
+  return { enabled: data.enabled, slug: data.slug, hours: data.hours, services: data.services, showPrices: data.show_prices, showPhone: data.show_phone, showAddress: data.show_address, noticeHours: data.min_notice_hours, daysAhead: data.max_days_ahead, capacity: data.capacity };
+}
+
+export type BookingRequest = { id: string; service: string; minutes: number; startsAt: string; suggestedAt: string | null; name: string; phone: string; car: string; year: number; make: string; model: string; concern: string; status: "new" | "suggested"; askedAt: string };
+
+/** Requests from the booking page that still need an answer, soonest first. Desk roles only. */
+export async function listBookingRequests(): Promise<BookingRequest[]> {
+  const { supabase, shop } = await requireMember(["owner", "service_writer"]);
+  const { data, error } = await supabase
+    .from("booking_requests")
+    .select("id, service, minutes, starts_at, suggested_at, name, phone, car_year, car_make, car_model, concern, status, created_at")
+    .in("status", ["new", "suggested"])
+    .order("starts_at");
+  if (error) throw failed();
+  return data.map((r) => ({
+    id: r.id, service: r.service, minutes: r.minutes, startsAt: wallClock(r.starts_at, shop.timezone), suggestedAt: r.suggested_at ? wallClock(r.suggested_at, shop.timezone) : null,
+    name: r.name, phone: r.phone, car: `${r.car_year} ${r.car_make} ${r.car_model}`, year: r.car_year, make: r.car_make, model: r.car_model, concern: r.concern, status: r.status as "new" | "suggested", askedAt: wallClock(r.created_at, shop.timezone),
+  }));
 }

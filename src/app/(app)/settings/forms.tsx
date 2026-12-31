@@ -6,7 +6,7 @@ import { useSubmit } from "@/components/use-submit";
 import { roleName } from "@/lib/data";
 import { formatPhone } from "@/lib/phone";
 import type { Role, Shop } from "@/lib/types";
-import { changeRole, createStaff, inviteStaff, removeStaff, resetStaffPassword, revokeInvite, setDeskAccess, updateShop, type Result } from "./actions";
+import { changeRole, createStaff, inviteStaff, removeChecklist, removeStaff, resetStaffPassword, revokeInvite, saveBooking, saveChecklist, saveTemplate, setDeskAccess, updateShop, type Result } from "./actions";
 
 const zones = [["America/New_York", "Eastern"], ["America/Chicago", "Central"], ["America/Denver", "Mountain"], ["America/Phoenix", "Arizona"], ["America/Los_Angeles", "Pacific"], ["America/Anchorage", "Alaska"], ["Pacific/Honolulu", "Hawaii"]];
 const roleOptions = Object.entries(roleName).map(([value, label]) => <option key={value} value={value}>{label}</option>);
@@ -181,5 +181,143 @@ export function PendingInvite({ id, email, role, expires }: { id: string; email:
       </form>
       <Notice state={state} />
     </li>
+  );
+}
+
+/** One prefilled message the desk can open in its messages app. */
+export function TemplateForm({ kind, name, body, standard }: { kind: string; name: string; body: string; standard: string }) {
+  const [state, onSubmit, pending] = useSubmit<Result>(saveTemplate, {});
+  const [text, setText] = useState(body);
+  return (
+    <form className="space-y-3 px-4 py-4" onSubmit={onSubmit}>
+      <input type="hidden" name="kind" value={kind} />
+      <label className="block">
+        <span className="mb-1.5 flex items-baseline justify-between gap-3 text-sm font-medium">{name}<span className="text-xs font-normal text-muted tabular-nums">{text.length}/800</span></span>
+        <textarea className="input min-h-28 leading-relaxed" name="body" value={text} onChange={(e) => setText(e.target.value)} maxLength={800} />
+      </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="submit" disabled={pending || text === body} className="btn btn-secondary">{pending ? "Saving" : "Save"}</button>
+        {text !== standard && <button type="button" className="btn btn-quiet" onClick={() => setText(standard)}>Use the built-in wording</button>}
+        <Notice state={state} />
+      </div>
+    </form>
+  );
+}
+
+const asLines = (sections: { name: string; items: string[] }[]) => sections.map((s) => [s.name, ...s.items.map((i) => `- ${i}`)].join("\n")).join("\n");
+
+/** One inspection checklist, edited as plain lines. */
+export function ChecklistForm({ id, name, sections }: { id?: string; name?: string; sections?: { name: string; items: string[] }[] }) {
+  const [state, onSubmit, pending] = useSubmit<Result>(saveChecklist, {});
+  const [removed, onRemove, removing] = useSubmit<Result>(removeChecklist, {});
+  const start = sections ? asLines(sections) : "Brakes\n- Front pads\n- Rear pads";
+  return (
+    <div className="px-4 py-4">
+      <form className="space-y-3" onSubmit={onSubmit}>
+        {id && <input type="hidden" name="id" value={id} />}
+        <Field label="Checklist name"><input className="input" name="name" defaultValue={name ?? ""} maxLength={80} required placeholder="Multi-point inspection" /></Field>
+        <Field label="Sections and items" hint="A section name on its own line, then each item on a line starting with a dash.">
+          <textarea className="input min-h-56 font-mono text-[13px] leading-relaxed" name="lines" defaultValue={start} />
+        </Field>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="submit" disabled={pending} className="btn btn-secondary">{pending ? "Saving" : id ? "Save checklist" : "Add checklist"}</button>
+          <Notice state={state} />
+        </div>
+      </form>
+      {id && (
+        <form className="mt-2 flex flex-wrap items-center gap-2" onSubmit={onRemove}>
+          <input type="hidden" name="id" value={id} />
+          <button type="submit" disabled={removing} className="btn btn-quiet -ml-3">{removing ? "Removing" : "Remove this checklist"}</button>
+          <Notice state={removed} />
+        </form>
+      )}
+    </div>
+  );
+}
+
+const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+
+type BookingForm = {
+  enabled: boolean; slug: string; hours: Record<string, [number, number]>; services: { name: string; minutes: number; priceCents?: number }[];
+  showPrices: boolean; showPhone: boolean; showAddress: boolean; noticeHours: number; daysAhead: number; capacity: number;
+};
+
+/** The owner's switch and settings for the public booking page. */
+export function BookingSettingsForm({ settings, origin }: { settings: BookingForm; origin: string }) {
+  const [state, onSubmit, pending] = useSubmit<Result>(saveBooking, {});
+  const [slug, setSlug] = useState(settings.slug);
+  const [rows, setRows] = useState(settings.services.map((s, i) => ({ key: i, ...s })));
+  const [next, setNext] = useState(settings.services.length);
+  const url = `${origin}/book/${slug}`;
+  return (
+    <form className="space-y-6 p-4" onSubmit={onSubmit}>
+      <label className="flex min-h-11 items-center gap-3 font-semibold">
+        <input type="checkbox" name="enabled" defaultChecked={settings.enabled} className="size-5 accent-ink" />
+        Take booking requests online
+      </label>
+
+      <Field label="Web address" hint="Lowercase letters, numbers and dashes. Put this link on your website, Google listing or a sign at the counter.">
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="hidden shrink-0 text-sm text-muted sm:inline">{origin}/book/</span>
+          <input className="input" name="slug" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))} maxLength={40} required />
+        </span>
+      </Field>
+      {settings.enabled && <p className="-mt-3 text-sm"><a className="link break-all" href={`/book/${settings.slug}`} target="_blank" rel="noopener">{url}</a></p>}
+
+      <fieldset>
+        <legend className="mb-2 text-sm font-semibold">Opening hours for bookings</legend>
+        <div className="divide-y divide-line rounded-2xl border border-line">
+          {weekdays.map((name, d) => {
+            const h = settings.hours[String(d)];
+            return (
+              <div key={name} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2">
+                <label className="flex min-h-11 w-32 items-center gap-2 text-sm font-medium"><input type="checkbox" name={`open${d}`} defaultChecked={Boolean(h)} className="size-5 accent-ink" />{name}</label>
+                <span className="flex items-center gap-2 text-sm">
+                  <input type="time" step={1800} className="input w-32" name={`from${d}`} defaultValue={hhmm(h?.[0] ?? 480)} aria-label={`${name} opens`} />
+                  <span className="text-muted">to</span>
+                  <input type="time" step={1800} className="input w-32" name={`to${d}`} defaultValue={hhmm(h?.[1] ?? 1020)} aria-label={`${name} closes`} />
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend className="mb-2 text-sm font-semibold">Services customers can pick</legend>
+        <div className="space-y-2">
+          {rows.map((r) => (
+            <div key={r.key} className="grid grid-cols-[minmax(0,1fr)_6.5rem_6.5rem_auto] items-center gap-2">
+              <input className="input" name="serviceName" defaultValue={r.name} maxLength={80} aria-label="Service" placeholder="Oil change" />
+              <input className="input" name="serviceMinutes" type="number" min={15} max={600} step={15} defaultValue={r.minutes} aria-label="Minutes" />
+              <input className="input" name="servicePrice" inputMode="decimal" defaultValue={r.priceCents !== undefined ? (r.priceCents / 100).toFixed(2) : ""} aria-label="Price from (optional)" placeholder="Price" />
+              <button type="button" className="btn btn-icon" aria-label={`Remove ${r.name || "service"}`} onClick={() => setRows(rows.filter((x) => x.key !== r.key))}>×</button>
+            </div>
+          ))}
+        </div>
+        <p className="mt-1 text-xs text-muted">Name, rough minutes, and a starting price if you want one shown.</p>
+        <button type="button" className="btn btn-quiet mt-1 -ml-3" onClick={() => { setRows([...rows, { key: next, name: "", minutes: 60 }]); setNext(next + 1); }}>Add a service</button>
+      </fieldset>
+
+      <fieldset className="space-y-1 text-sm">
+        <legend className="mb-1 font-semibold">Show on the page</legend>
+        <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="prices" defaultChecked={settings.showPrices} className="size-5 accent-ink" />Starting prices</label>
+        <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="phone" defaultChecked={settings.showPhone} className="size-5 accent-ink" />Shop phone</label>
+        <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="address" defaultChecked={settings.showAddress} className="size-5 accent-ink" />Shop address</label>
+      </fieldset>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Soonest, hours ahead"><input className="input" name="notice" type="number" min={0} max={168} defaultValue={settings.noticeHours} required /></Field>
+        <Field label="Furthest, days ahead"><input className="input" name="ahead" type="number" min={1} max={90} defaultValue={settings.daysAhead} required /></Field>
+        <Field label="Cars at once"><input className="input" name="capacity" type="number" min={1} max={20} defaultValue={settings.capacity} required /></Field>
+      </div>
+      <p className="-mt-2 text-xs text-muted">A time is offered while fewer than that many appointments and open requests overlap it.</p>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" disabled={pending} className="btn btn-primary">{pending ? "Saving" : "Save booking settings"}</button>
+        <Notice state={state} />
+      </div>
+    </form>
   );
 }

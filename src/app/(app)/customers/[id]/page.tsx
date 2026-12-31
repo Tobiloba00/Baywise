@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { CarPhoto } from "@/components/car-photo";
-import { PhoneActions } from "@/components/phone-actions";
+import { CallButton, TextCustomer } from "@/components/text-customer";
+import { firstName } from "@/lib/messages";
+import { phoneLink, tidyPhone } from "@/lib/phone";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FormDialog } from "@/components/form-dialog";
 import { EmptyState, Facts, PageHeader, Panel, Plate, StageBadge } from "@/components/ui";
 import { longDate, miles } from "@/lib/format";
-import { carName, getCustomer, listInvoiceNumbers, listOrders } from "@/lib/records";
+import { carName, getCustomer, getTemplates, listInvoiceNumbers, listOrders } from "@/lib/records";
 import { requireMember } from "@/lib/session";
 import { addVehicle, updateCustomer } from "../../actions";
 import { vehicleFields } from "../../vehicles/fields";
@@ -15,16 +17,18 @@ import { customerFields } from "../fields";
 export const metadata: Metadata = { title: "Customer" };
 
 export default async function CustomerDetail({ params }: { params: Promise<{ id: string }> }) {
-  await requireMember(["owner", "service_writer"]);
+  const { shop } = await requireMember(["owner", "service_writer"]);
   const customer = await getCustomer((await params).id);
   if (!customer) notFound();
   const history = await listOrders({ customerId: customer.id });
-  const invoices = await listInvoiceNumbers(history.map((o) => o.id));
+  const [invoices, templates] = await Promise.all([listInvoiceNumbers(history.map((o) => o.id)), getTemplates()]);
+  const car = customer.cars.find((v) => !v.past);
 
   return (
     <>
       <PageHeader back={{ href: "/customers", label: "Customers" }} title={customer.name} meta={`Customer since ${longDate(customer.since)}`}>
-        <PhoneActions phone={customer.phone} contact={customer.contact} />
+        <TextCustomer phone={customer.phone} name={customer.name} kinds={car ? ["blank", "ready"] : ["blank"]} templates={templates} values={{ firstName: firstName(customer.name), shop: shop.name, shopPhone: tidyPhone(shop.phone), car: car ? carName(car) : undefined }} />
+        <CallButton phone={customer.phone} />
         <FormDialog trigger="Edit" title="Edit customer" action={updateCustomer.bind(null, customer.id)} fields={customerFields(customer)} />
         <FormDialog trigger="Add vehicle" title="Add vehicle" variant="primary" action={addVehicle.bind(null, customer.id)} fields={vehicleFields()} />
       </PageHeader>
@@ -92,8 +96,7 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
           </Panel>
         </div>
         <Panel title="Contact">
-          <Facts items={[["Phone", customer.phone || "None"], ["Email", customer.email ? <a key="e" href={`mailto:${customer.email}`} className="link">{customer.email}</a> : "None"], ["Prefers", customer.contact], ["Customer since", longDate(customer.since)]]} />
-          {customer.phone && <div className="flex flex-wrap gap-2 border-t border-line px-5 py-4"><PhoneActions phone={customer.phone} contact={customer.contact} /></div>}
+          <Facts items={[["Phone", customer.phone ? <a key="p" href={`tel:${phoneLink(customer.phone)}`} className="link">{tidyPhone(customer.phone)}</a> : "None"], ["Email", customer.email ? <a key="e" href={`mailto:${customer.email}`} className="link">{customer.email}</a> : "None"], ["Prefers", customer.contact], ["Customer since", longDate(customer.since)]]} />
         </Panel>
       </div>
     </>

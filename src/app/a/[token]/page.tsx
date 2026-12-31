@@ -1,16 +1,31 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- raw JSON from a database function, narrowed field by field below */
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui";
 import { customerView } from "@/lib/customer-view";
 import { anonClient } from "@/lib/supabase/anon";
-import { Approve } from "./approve";
+import { Approve, type CustomerInspection } from "./approve";
+
+const statuses = ["good", "watch", "needs_work"];
+
+/** Only these fields of the inspection reach the page. */
+function inspectionView(raw: any): CustomerInspection | null {
+  if (!raw || !Array.isArray(raw.items)) return null;
+  return {
+    name: String(raw.name ?? "Inspection"),
+    items: raw.items
+      .filter((i: any) => statuses.includes(i.status))
+      .map((i: any) => ({ id: String(i.id), section: String(i.section), name: String(i.name), status: i.status, note: String(i.note ?? ""), photos: Math.min(3, Number(i.photos) || 0), jobId: i.jobId ? String(i.jobId) : null })),
+  };
+}
 
 export const metadata: Metadata = { title: "Your estimate", robots: { index: false, follow: false } };
 
 async function Estimate({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   // The database returns an explicit list of fields, or nothing for a wrong, expired or revoked link.
-  const { data, error } = await anonClient().rpc("customer_estimate", { link_token: token });
+  const client = anonClient();
+  const [{ data, error }, checked] = await Promise.all([client.rpc("customer_estimate", { link_token: token }), client.rpc("customer_inspection", { link_token: token })]);
   if (error) throw new Error("Could not load the estimate.");
   if (!data) {
     return (
@@ -20,7 +35,7 @@ async function Estimate({ params }: { params: Promise<{ token: string }> }) {
       </div>
     );
   }
-  return <Approve token={token} view={customerView(data)} />;
+  return <Approve token={token} view={customerView(data)} inspection={checked.error ? null : inspectionView(checked.data)} />;
 }
 
 export default function CustomerPage({ params }: { params: Promise<{ token: string }> }) {

@@ -8,7 +8,11 @@ import { Act } from "@/components/act";
 import { Badge, PageHeader, Plate } from "@/components/ui";
 import { clock, dayName, shortDate } from "@/lib/format";
 import { visitReasons } from "@/lib/suggest";
-import { carName, listCustomers, listStaff, listVisits, shopContext } from "@/lib/records";
+import { BookingRequests } from "./requests";
+import { carName, getBookingSettings, listBookingRequests, getTemplates, listCustomers, listStaff, listVisits, shopContext } from "@/lib/records";
+import { CallButton, TextCustomer } from "@/components/text-customer";
+import { firstName } from "@/lib/messages";
+import { tidyPhone } from "@/lib/phone";
 import { cancelAppointment, confirmAppointment } from "../actions";
 import { BookDialog } from "./book-dialog";
 import { WeekGrid } from "./week-grid";
@@ -19,7 +23,7 @@ const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00
 const weekday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay(); // 0 is Sunday
 
 async function Week({ searchParams }: { searchParams: Promise<{ w?: string; d?: string }> }) {
-  const { desk, today } = await shopContext();
+  const { desk, today, shop } = await shopContext();
   if (!desk) return <p className="panel p-6">Appointments are handled by the front desk.</p>;
   const query = await searchParams;
   const offset = Math.max(-26, Math.min(26, Number(query.w) || 0));
@@ -27,7 +31,7 @@ async function Week({ searchParams }: { searchParams: Promise<{ w?: string; d?: 
   const monday = addDays(weekday(today) === 0 ? today : addDays(today, 1 - weekday(today)), offset * 7);
   const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   // Fetch a few weeks so the booking form can see clashes and find the next free time past this week.
-  const [seen, customers, staff] = await Promise.all([listVisits(monday < today ? monday : today, addDays(monday > today ? monday : today, 35)), listCustomers(), listStaff()]);
+  const [seen, customers, staff, templates, requests, booking] = await Promise.all([listVisits(monday < today ? monday : today, addDays(monday > today ? monday : today, 35)), listCustomers(), listStaff(), getTemplates(), listBookingRequests(), getBookingSettings()]);
   const visits = seen.filter((v) => v.startsAt.slice(0, 10) >= monday && v.startsAt.slice(0, 10) < addDays(monday, 7));
   const booked = seen.map((v) => ({ date: v.startsAt.slice(0, 10), start: Number(v.startsAt.slice(11, 13)) * 60 + Number(v.startsAt.slice(14, 16)), minutes: v.minutes, tech: v.tech }));
   const days = week.filter((d) => weekday(d) !== 0 || d === today || visits.some((v) => v.startsAt.startsWith(d))); // Sunday only when something is on
@@ -45,6 +49,7 @@ async function Week({ searchParams }: { searchParams: Promise<{ w?: string; d?: 
         </nav>
         {cars.length > 0 && <BookDialog cars={cars} staff={staff.map((m) => ({ id: m.id, name: m.name }))} reasons={visitReasons} today={today} booked={booked} />}
       </PageHeader>
+      <BookingRequests requests={requests} pageOn={Boolean(booking?.enabled)} kit={{ templates, shop: shop.name, shopPhone: tidyPhone(shop.phone) }} />
       {cars.length === 0 && <p className="panel mb-4 p-4 text-sm">Add a customer and vehicle first, then you can book them in.</p>}
 
       {/* The week as a strip of days; pick one to see its agenda. */}
@@ -83,6 +88,12 @@ async function Week({ searchParams }: { searchParams: Promise<{ w?: string; d?: 
                     </div>
                   </div>
                   <p className="mt-3 rounded-2xl bg-sunken px-3 py-2 text-sm">{a.reason}</p>
+                  {a.phone && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <TextCustomer phone={a.phone} name={a.customer} kinds={["reminder", "booking", "blank"]} templates={templates} values={{ firstName: firstName(a.customer), shop: shop.name, shopPhone: tidyPhone(shop.phone), car: carName(a.car), date: dayName(a.startsAt.slice(0, 10)), time: clock(a.startsAt.slice(11, 16)) }} label="Text" />
+                      <CallButton phone={a.phone} />
+                    </div>
+                  )}
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
                     <span className="text-muted">{a.tech ?? "Unassigned"}</span>
                     <span className="flex flex-wrap items-center gap-2">
