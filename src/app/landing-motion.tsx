@@ -22,7 +22,7 @@ const events: Event[] = [
   { who: "2019 Toyota Camry", what: "Customer approved front brakes, $542.00", tone: "ok", word: "Approved" },
   { who: "2018 Ford Explorer", what: "Parts arrived, back on the lift", tone: "ours", word: "In progress" },
   { who: "2022 Mazda CX-5", what: "Ready for pickup, customer texted", tone: "ok", word: "Ready" },
-  { who: "2016 Chevrolet Silverado", what: "Estimate sent by text", tone: "accent", word: "Waiting" },
+  { who: "2016 Chevrolet Silverado", what: "Estimate link texted to the customer", tone: "accent", word: "Waiting" },
   { who: "Invoice #2006", what: "Paid by check, $509.80", tone: "ok", word: "Paid" },
   { who: "2013 Jeep Wrangler", what: "Promised 4:00 PM, running late", tone: "bad", word: "Late" },
 ];

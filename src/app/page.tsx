@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     title: "Baywise: auto repair shop software",
-    description: "Repair orders, customer approvals from a text link, the job board, appointments, parts and invoices for independent auto repair shops.",
+    description: "Repair orders, customer approval links, the job board, appointments, parts and invoices for independent auto repair shops.",
     url: "/",
     siteName: "Baywise",
   },
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
 
 const faqs: [string, string][] = [
   ["What is Baywise?", "Baywise is shop management software for independent auto repair shops. It keeps customers, vehicles and their service history, repair orders, estimates and approvals, the job board, appointments, parts inventory, invoices and payments in one place, on a laptop at the front desk and on phones in the bays."],
-  ["Can customers approve an estimate from their phone?", "Yes. You send a private link by text or email. The customer sees what you found and the price of each job, and approves or declines each one. They never see your cost or margin, and the link expires and can be turned off."],
+  ["Can customers approve an estimate from their phone?", "Yes. Baywise makes a private link; you send it from your own phone or email (Baywise does not send texts or emails itself). The customer sees what you found and the price of each job, and approves or declines each one. They never see your cost or margin, and the link expires and can be turned off."],
   ["Does Baywise take card payments?", "No. Payments are recorded by hand: cash, check, a card run on your own terminal, bank transfer or other. You can record part payments, and a paid invoice is marked as paid."],
   ["Can my technicians use it?", "Yes. Technicians sign in with a staff ID, see the jobs assigned to them, move cars between in progress, waiting on parts and ready, and log their work and the parts they used. They never see costs, prices or reports."],
   ["What happens when more work is found after an invoice is sent?", "A sent invoice is never changed. New approved work goes out as a supplement, and the order shows the original invoice, the additional work and the new total."],
@@ -47,12 +47,12 @@ const faqs: [string, string][] = [
   ["Is my shop's data kept separate?", "Yes. Each shop's records are walled off from every other shop's in the database itself, and each person only sees what their role allows."],
 ];
 
-const keywords = ["Repair orders", "Digital estimates", "Customer approvals by text", "Auto repair invoicing", "Job board", "Appointment scheduling", "Parts inventory", "Technician work log", "Vehicle service history", "Shop reports", "Staff roles", "Live updates"];
+const keywords = ["Repair orders", "Digital estimates", "Customer approval links", "Auto repair invoicing", "Job board", "Appointment scheduling", "Parts inventory", "Technician work log", "Vehicle service history", "Shop reports", "Staff roles", "Live updates"];
 
 const features: { icon: typeof Wrench; title: string; body: string; id: string }[] = [
   { id: "repair-orders", icon: ClipboardList, title: "Repair order software", body: "Open a repair order in seconds from the customer and their car. Jobs, labor, parts and fees, with cost and price copied onto every line so old orders never change." },
-  { id: "estimates", icon: MessageSquareText, title: "Estimates customers approve by text", body: "Send one link. The customer approves or declines each job from their phone, and you see it on the board the moment they answer." },
-  { id: "invoicing", icon: FileText, title: "Auto repair invoicing", body: "Turn approved work into an invoice with tax worked out for parts and labor. Print or save a PDF, email or text it, and record cash, check or card payments." },
+  { id: "estimates", icon: MessageSquareText, title: "Estimates customers approve from their phone", body: "Make one link and text or email it from your own phone. The customer approves or declines each job from theirs, and you see it on the board the moment they answer." },
+  { id: "invoicing", icon: FileText, title: "Auto repair invoicing", body: "Turn approved work into an invoice with tax worked out for parts and labor. Print or save a PDF, open it in your own email or messages app to send, and record cash, check or card payments." },
   { id: "job-board", icon: Columns3, title: "A job board for the whole floor", body: "Every car by stage: estimate, waiting on approval, in progress, waiting on parts, ready. Drag a card to move it. Late cars are flagged in red." },
   { id: "scheduling", icon: CalendarDays, title: "Appointment scheduling", body: "A week planner with time slots, quick durations and a warning when a technician is double booked, with the next free time suggested." },
   { id: "inventory", icon: Package, title: "Parts inventory", body: "Cost, price, margin, location and reorder level for every part. Parts used on a job come off the shelf, and every stock change keeps its reason." },
@@ -67,7 +67,7 @@ const features: { icon: typeof Wrench; title: string; body: string; id: string }
 // Each step with the part of the real screen that shows it: which capture, and where to look in it.
 const steps: [string, string, string, string][] = [
   ["Check the car in", "Find the customer or add them, pick their car or add it by year, make and model, and write down what they told you.", "today", "50% 22%"],
-  ["Estimate and approval", "Add jobs with labor and parts. Send the estimate by text; the customer approves each job from their phone.", "approval", "phone"],
+  ["Estimate and approval", "Add jobs with labor and parts. Text the estimate link from your phone; the customer approves each job from theirs.", "approval", "phone"],
   ["Work the job", "The car moves across the board from approved to in progress to ready. Technicians log their work and parts.", "board", "50% 28%"],
   ["Invoice and get paid", "Send the invoice, record the payment, and the car's history keeps every line for next time.", "invoice", "50% 40%"],
 ];
@@ -103,7 +103,7 @@ export default function Home() {
       applicationSubCategory: "Auto repair shop management software",
       operatingSystem: "Web, iOS, Android",
       url: site,
-      description: "Shop management software for independent auto repair shops: repair orders, estimates with customer approval by text, job board, appointments, parts inventory, invoices and payments.",
+      description: "Shop management software for independent auto repair shops: repair orders, estimates customers approve from a link on their phone, job board, appointments, parts inventory, invoices and payments.",
       featureList: features.map((f) => f.title),
     },
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
@@ -145,7 +145,7 @@ export default function Home() {
               <a href="#how-it-works" className="btn btn-secondary min-h-13 px-7 text-base">See how it works</a>
             </div>
             <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-2">
-              {["Repair orders and estimates", "Approval by text", "Invoices and payments", "Works on phones"].map((t) => (
+              {["Repair orders and estimates", "Approval from the customer’s phone", "Invoices and payments", "Works on phones"].map((t) => (
                 <li key={t} className="flex items-center gap-2"><span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />{t}</li>
               ))}
             </ul>
@@ -217,7 +217,7 @@ export default function Home() {
                 <Image src="/landing/service-advisor.jpg" alt="A service advisor going over a car with a customer" fill sizes="(min-width: 1024px) 45vw, 90vw" className="object-cover" />
               </div>
               <Float className="-top-6 right-4 w-60" delay="0.6s">
-                <p className="text-xs text-muted">Estimate sent by text</p>
+                <p className="text-xs text-muted">Estimate link texted</p>
                 <p className="mt-1 font-semibold">Hi Aaliyah, here is your estimate</p>
                 <p className="mt-2 text-xs text-ink-2">2 jobs, $716.81 with tax</p>
               </Float>
@@ -234,7 +234,7 @@ export default function Home() {
             <div className="order-1 lg:order-2">
               <p className="text-sm font-semibold text-muted">For the front desk</p>
               <h2 className="mt-3 text-[3rem] leading-[0.9] lg:text-[4.5rem]">Answer the phone with the answer.</h2>
-              <p className="mt-5 text-lg text-ink-2">When a customer calls, their car, its history and where it stands are one search away. Estimates go out by text, approvals come back on their own, and the board shows what is waiting on whom.</p>
+              <p className="mt-5 text-lg text-ink-2">When a customer calls, their car, its history and where it stands are one search away. You text the estimate link from your phone, approvals come back on their own, and the board shows what is waiting on whom.</p>
               <ul className="mt-6 space-y-3 text-ink-2">
                 {["Search by name, phone, plate, VIN or order number", "Customer approval page with no cost or margin shown", "Supplements for work found after the invoice", "Tap to call or text the customer from the order"].map((t) => (
                   <li key={t} className="flex gap-3"><span aria-hidden="true" className="mt-2 size-2 shrink-0 rotate-45 bg-brand" />{t}</li>
@@ -250,9 +250,9 @@ export default function Home() {
             <div>
               <p className="text-sm font-semibold text-muted">For the bays</p>
               <h2 className="mt-3 text-[3rem] leading-[0.9] lg:text-[4.5rem]">Technicians see the job, not the prices.</h2>
-              <p className="mt-5 text-lg text-ink-2">Each technician signs in with a staff ID, sees the cars assigned to them, moves them along the board, and logs what they did and the parts they took off the shelf. The desk bills it.</p>
+              <p className="mt-5 text-lg text-ink-2">Each technician signs in (with a staff ID if they have no email), sees the cars assigned to them, moves them along the board, and logs what they did and the parts they took off the shelf. The desk bills it.</p>
               <ul className="mt-6 space-y-3 text-ink-2">
-                {["Big buttons that work with gloves on", "Parts used come off the inventory count", "A warning before logging parts on work the customer has not approved", "No cost, price or report on their screen"].map((t) => (
+                {["Large buttons for the shop floor", "Parts used come off the inventory count", "A warning before logging parts on work the customer has not approved", "No cost, price or report on their screen"].map((t) => (
                   <li key={t} className="flex gap-3"><span aria-hidden="true" className="mt-2 size-2 shrink-0 rotate-45 bg-brand" />{t}</li>
                 ))}
               </ul>
@@ -365,7 +365,7 @@ export default function Home() {
         </div>
         <div className="mt-10 flex flex-wrap justify-between gap-3 text-xs text-muted">
           <span>Product screens show a sample shop with made-up customers.</span>
-          <span>Photos by Sten Rademaker, Vitaly Gariev, Kate Ibragimova and Winston Chen on Unsplash.</span>
+          <span>Photos by Sten Rademaker, Vitaly Gariev, Kate Ibragimova and Winston Chen on Unsplash. <Link href="/credits" className="underline underline-offset-2">Photo credits and licenses</Link></span>
         </div>
       </footer>
     </>

@@ -3,7 +3,7 @@ import { CountUp } from "@/components/motion/count-up";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarCheck, ClipboardList, Gauge, Receipt } from "lucide-react";
-import { CarPhoto } from "@/components/car-photo";
+import { CarPhoto, PhotoCredit } from "@/components/car-photo";
 import { FormDialog } from "@/components/form-dialog";
 import { Plate, StageBadge } from "@/components/ui";
 import { due, longDate } from "@/lib/format";
@@ -83,7 +83,7 @@ export default async function VehiclePage({ params }: { params: Promise<{ id: st
         <div className="relative order-1 lg:order-2">
           <div aria-hidden="true" className="absolute inset-x-[8%] -bottom-3 h-10 rounded-[50%] bg-chrome/25 blur-2xl" />
           <CarPhoto car={vehicle} priority className="relative aspect-[16/10] w-full shadow-[var(--shadow-float)]" rounded="rounded-[2rem]" />
-          <p className="mt-3 text-center text-xs text-muted">Photo of the model, not this exact car.</p>
+          <PhotoCredit car={vehicle} note="A photo of the model, not this exact car." className="mt-3 text-center text-muted" />
         </div>
         <div className="order-3 grid grid-cols-2 gap-3 lg:grid-cols-1">
           {open ? (

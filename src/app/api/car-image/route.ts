@@ -137,6 +137,34 @@ async function wikipedia(make: string, model: string) {
   return titles.length ? thumbFor(titles) : null;
 }
 
+export type PhotoCredit = { author: string; license: string; licenseUrl: string; page: string; source: string };
+const credits = new Map<string, PhotoCredit>();
+const strip = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
+
+/** Who took the photo and under which license, from the file's own page on Wikimedia Commons. */
+async function creditFor(src: string): Promise<PhotoCredit> {
+  const hit = credits.get(src);
+  if (hit) return hit;
+  const m = /\/commons\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^/?]+)/.exec(src);
+  const file = m ? decodeURIComponent(m[1]) : "";
+  const fallback = { author: "Unknown photographer", license: "See the file page", licenseUrl: "", page: file ? `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}` : "https://commons.wikimedia.org", source: "Wikimedia Commons" };
+  if (!file) return fallback;
+  const res = await get(`${COMMONS}?action=query&format=json&formatversion=2&prop=imageinfo&iiprop=extmetadata|url&iiextmetadatafilter=Artist|LicenseShortName|LicenseUrl&titles=${encodeURIComponent(`File:${file}`)}`);
+  const text = await res.text();
+  if (!res.ok || !text.startsWith("{")) throw new Busy(`Commons answered ${res.status}`);
+  const info = (JSON.parse(text) as { query?: { pages?: { imageinfo?: { descriptionurl?: string; extmetadata?: Record<string, { value?: string }> }[] }[] } }).query?.pages?.[0]?.imageinfo?.[0];
+  const meta = info?.extmetadata ?? {};
+  const credit = {
+    author: strip(meta.Artist?.value ?? "") || fallback.author,
+    license: strip(meta.LicenseShortName?.value ?? "") || fallback.license,
+    licenseUrl: meta.LicenseUrl?.value ?? "",
+    page: info?.descriptionurl ?? fallback.page,
+    source: "Wikimedia Commons",
+  };
+  credits.set(src, credit);
+  return credit;
+}
+
 export async function GET(request: NextRequest) {
   const q = request.nextUrl.searchParams;
   const make = clean(q.get("make"));
@@ -145,7 +173,13 @@ export async function GET(request: NextRequest) {
   const angle = clean(q.get("angle")).replace(/\D/g, "").slice(0, 2) || "01";
   if (!make || !model) return new NextResponse(null, { status: 400 });
 
+  // ?credit=1 answers who took the photo and its license, as JSON; ?page=1 goes to the photo's own page.
+  const wantsCredit = q.get("credit") === "1", wantsPage = q.get("page") === "1";
   const studio = process.env.IMAGIN_CUSTOMER;
+  if (studio && (wantsCredit || wantsPage)) {
+    const credit = { author: "imagin.studio", license: "Licensed to this shop by imagin.studio", licenseUrl: "https://www.imagin.studio", page: "https://www.imagin.studio", source: "imagin.studio" };
+    return wantsPage ? NextResponse.redirect(credit.page, 302) : NextResponse.json(credit, { headers: { "Cache-Control": "public, max-age=604800" } });
+  }
   if (studio) {
     const params = new URLSearchParams({ customer: studio, make, modelFamily: model.split(" ")[0], zoomType: "fullscreen", angle, width: "1600" });
     if (year) params.set("modelYear", year);
@@ -177,6 +211,14 @@ export async function GET(request: NextRequest) {
   }
   const src = found.get(key);
   if (!src) return new NextResponse(null, { status: 404, headers: { "Cache-Control": "public, max-age=86400" } });
+  if (wantsCredit || wantsPage) {
+    try {
+      const credit = await creditFor(src);
+      return wantsPage ? NextResponse.redirect(credit.page, 302) : NextResponse.json(credit, { headers: { "Cache-Control": "public, max-age=604800" } });
+    } catch {
+      return new NextResponse(null, { status: 503, headers: { "Cache-Control": "no-store" } });
+    }
+  }
   // Browsers and Vercel's edge keep the answer for a week, then look again (so new model-year photos appear by themselves).
   const keep = provisional.has(key) ? "public, max-age=3600" : "public, max-age=604800, s-maxage=604800, stale-while-revalidate=2592000";
   return NextResponse.redirect(src, { status: 302, headers: { "Cache-Control": keep } });

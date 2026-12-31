@@ -185,7 +185,7 @@ export function Board({ jobs: saved, now, desk }: { jobs: Job[]; now: string; de
                             <span className="ro">#{job.number}</span>
                             {late ? <Badge tone="bad">Late {clock(job.promised.slice(11))}</Badge> : <span className="font-medium text-ink-2">{due(job.promised, today).replace(/,? \d+:\d+ [AP]M$/, "")} {clock(job.promised.slice(11))}</span>}
                           </p>
-                          <Link href={`/orders/${job.id}`} tabIndex={-1} aria-hidden="true" className="mt-2.5 block"><CarPhoto car={job.car} className="aspect-[16/9] w-full" rounded="rounded-xl" /></Link>
+                          <Link href={`/orders/${job.id}`} tabIndex={-1} aria-hidden="true" className="mt-2.5 block"><CarPhoto car={job.car} credit className="aspect-[16/9] w-full" rounded="rounded-xl" /></Link>
                           <Link href={`/orders/${job.id}`} title={job.vehicle} className="mt-2.5 block truncate font-display text-[1.375rem] leading-tight font-extrabold hover:underline hover:decoration-brand hover:decoration-2 hover:underline-offset-4">{job.vehicle}</Link>
                           <p className="mt-1.5 flex min-w-0 items-center gap-2 text-xs text-muted"><Plate>{job.plate}</Plate><span className="truncate">{job.customer ?? job.concern}</span></p>
                           <p className="mt-2 line-clamp-2 text-xs text-pretty text-ink-2">{job.note || holding[job.stage]}</p>

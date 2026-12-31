@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Check, MapPin, Phone, ShieldCheck } from "lucide-react";
-import { CarPhoto } from "@/components/car-photo";
+import { CarPhoto, PhotoCredit } from "@/components/car-photo";
 import { ApprovalBadge } from "@/components/ui";
 import type { CustomerView } from "@/lib/customer-view";
 import { due, hours, shortDate } from "@/lib/format";
@@ -47,7 +47,7 @@ export function Approve({ token, view }: { token: string; view: CustomerView }) 
         <h1 className="mt-2 text-[2.5rem] leading-[0.95] font-extrabold">{view.firstName}, here is your estimate</h1>
         <p className="mt-3 flex flex-wrap items-center gap-2 text-lg font-semibold"><span>{view.vehicle}</span></p>
         {/* A photo of the model so the customer knows at a glance which car this is about. */}
-        {(() => { const [year, make, ...rest] = view.vehicle.split(" "); return make && rest.length ? <CarPhoto car={{ year, make, model: rest.join(" ") }} priority className="mt-5 aspect-[16/9] w-full shadow-[var(--shadow-float)]" rounded="rounded-3xl" /> : null; })()}
+        {(() => { const [year, make, ...rest] = view.vehicle.split(" "); return make && rest.length ? <><CarPhoto car={{ year, make, model: rest.join(" ") }} priority className="mt-5 aspect-[16/9] w-full shadow-[var(--shadow-float)]" rounded="rounded-3xl" /><PhotoCredit car={{ year, make, model: rest.join(" ") }} note="A photo of the model, not your car." className="mt-2 text-muted" /></> : null; })()}
         <p className="mt-2 text-muted">You told us: {view.concern}</p>
         <p className="mt-3 rounded-lg border border-line-strong bg-surface px-4 py-3 text-sm font-medium">
           {view.promisedPassed ? "We'll confirm a ready time once you approve." : `We expect it ready ${due(view.promised).replace(/^T/, "t")} once you approve.`}

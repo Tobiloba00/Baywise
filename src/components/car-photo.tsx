@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Car = { make: string; model: string; year?: number | string | null };
 
@@ -11,7 +11,38 @@ export const carPhotoUrl = ({ make, model, year }: Car, angle?: string) =>
  * A real photo of the car, found from its make and model. A quiet drawing sits underneath, so the frame is never
  * empty while the photo loads, and stays if no photo is found.
  */
-export function CarPhoto({ car, className = "", rounded = "rounded-2xl", priority = false, fit = "cover" }: { car: Car; className?: string; rounded?: string; priority?: boolean; fit?: "cover" | "contain" }) {
+type Credit = { author: string; license: string; licenseUrl: string; page: string; source: string };
+
+/** Who took the photo and its license, asked once per car model (the answer is cached for a week). */
+function useCredit(car: Car, on: boolean) {
+  const [credit, setCredit] = useState<Credit | null>(null);
+  const url = carPhotoUrl(car) + "&credit=1";
+  useEffect(() => {
+    if (!on) return;
+    let live = true;
+    fetch(url).then((r) => (r.ok ? r.json() : null)).then((c) => { if (live && c) setCredit(c); }).catch(() => {});
+    return () => { live = false; };
+  }, [url, on]);
+  return credit;
+}
+
+/** The photo's credit as a line of text with links to its source and license. Place it outside any link. */
+export function PhotoCredit({ car, note, className = "text-muted" }: { car: Car; note?: string; className?: string }) {
+  const credit = useCredit(car, true);
+  return (
+    <p className={`text-xs ${className}`}>
+      {note && <>{note} </>}
+      {credit ? (
+        <>Photo: <a href={credit.page} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">{credit.author}</a>{credit.licenseUrl ? <>, <a href={credit.licenseUrl} target="_blank" rel="noopener noreferrer license" className="underline underline-offset-2">{credit.license}</a></> : <>, {credit.license}</>}, via {credit.source}. <a href="/credits" className="underline underline-offset-2">Credits</a></>
+      ) : (
+        <>Photo via Wikimedia Commons. <a href="/credits" className="underline underline-offset-2">Credits</a></>
+      )}
+    </p>
+  );
+}
+
+export function CarPhoto({ car, className = "", rounded = "rounded-2xl", priority = false, fit = "cover", credit: showCredit = false }: { car: Car; className?: string; rounded?: string; priority?: boolean; fit?: "cover" | "contain"; /** The photographer's name on the photo itself (plain text, safe inside a link). */ credit?: boolean }) {
+  const credit = useCredit(car, showCredit);
   // One quiet retry: the photo service sometimes refuses a burst of requests.
   const [tries, setTries] = useState(0);
   const missing = tries > 1;
@@ -39,6 +70,7 @@ export function CarPhoto({ car, className = "", rounded = "rounded-2xl", priorit
         />
       )}
       {missing && <span className="sr-only">{alt}</span>}
+      {showCredit && !missing && credit && <span className="absolute right-1.5 bottom-1.5 max-w-[85%] truncate rounded-full bg-chrome/70 px-2 py-0.5 text-[10px] leading-4 text-surface" title={`Photo: ${credit.author}, ${credit.license}, via ${credit.source}`}>© {credit.author}, {credit.license}</span>}
     </span>
   );
 }

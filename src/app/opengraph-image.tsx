@@ -15,7 +15,7 @@ export default function OpenGraphImage() {
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <div style={{ fontSize: 76, fontWeight: 800, lineHeight: 1.02 }}>Auto repair shop software</div>
-          <div style={{ fontSize: 34, color: "rgba(244,241,234,0.75)" }}>Repair orders, estimates approved by text, the job board, appointments, parts and invoices.</div>
+          <div style={{ fontSize: 34, color: "rgba(244,241,234,0.75)" }}>Repair orders, estimates approved from the customer’s phone, the job board, appointments, parts and invoices.</div>
         </div>
       </div>
     ),

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CarPhoto } from "@/components/car-photo";
+import { CarPhoto, PhotoCredit } from "@/components/car-photo";
 import { FormDialog } from "@/components/form-dialog";
 import { Facts, Panel, Plate, SectionNav, StageBadge, StageSteps, TagHeader } from "@/components/ui";
 import { due, longDate, miles, stageName } from "@/lib/format";
@@ -39,10 +39,13 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         kicker={`Repair order #${order.number}`}
         title={carName(vehicle)}
         media={
+          <div>
           <Link href={`/vehicles/${vehicle.id}`} className="group relative block">
             <CarPhoto car={vehicle} priority className="aspect-[16/10] w-full transition-transform duration-500 group-hover:scale-[1.01]" />
             <span className="absolute bottom-3 left-3 inline-flex min-h-9 items-center gap-2 rounded-full bg-surface/95 px-4 text-sm font-semibold text-ink shadow-[var(--shadow-card)] transition-transform group-hover:-translate-y-0.5">Car history, repairs and maintenance <span aria-hidden="true">&rarr;</span></span>
           </Link>
+          <PhotoCredit car={vehicle} className="mt-2 text-muted" />
+          </div>
         }
         actions={
           <>

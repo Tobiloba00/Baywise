@@ -50,7 +50,7 @@ export default async function CustomerDetail({ params }: { params: Promise<{ id:
                 {customer.cars.map((v, i) => (
                   <li key={`${v.id}-${i}`}>
                     <Link href={`/vehicles/${v.id}`} className={`block h-full rounded-2xl border p-3 transition-[border-color,box-shadow] hover:border-chrome hover:shadow-[var(--shadow-card)] ${v.past ? "border-dashed border-line-strong opacity-75" : "border-line bg-surface"}`}>
-                      <CarPhoto car={v} className="mb-3 aspect-[16/9] w-full" rounded="rounded-xl" />
+                      <CarPhoto car={v} credit className="mb-3 aspect-[16/9] w-full" rounded="rounded-xl" />
                       <span className="flex items-start justify-between gap-2 px-1">
                         <span className="font-display text-2xl leading-none font-extrabold">{carName(v)}</span>
                         <span className="shrink-0 text-xs text-muted">{v.past ? "Sold or passed on" : "Theirs now"}</span>
